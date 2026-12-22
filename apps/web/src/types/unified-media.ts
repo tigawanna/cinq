@@ -20,7 +20,9 @@ export interface UnifiedMediaItem {
   watched?: boolean;
 }
 
-export function isMovie(item: UnifiedMediaItem): item is UnifiedMediaItem & { media_type: "movie" } {
+export function isMovie(
+  item: UnifiedMediaItem,
+): item is UnifiedMediaItem & { media_type: "movie" } {
   return item.media_type === "movie";
 }
 
@@ -37,7 +39,10 @@ export function getReleaseYear(item: UnifiedMediaItem): string | undefined {
   return new Date(date).getFullYear().toString();
 }
 
-export function getPosterUrl(path: string | null, size: "w185" | "w342" | "w500" = "w342"): string | null {
+export function getPosterUrl(
+  path: string | null,
+  size: "w185" | "w342" | "w500" = "w342",
+): string | null {
   if (!path) return null;
   return `https://image.tmdb.org/t/p/${size}${path}`;
 }

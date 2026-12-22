@@ -1,12 +1,7 @@
 import { createDb } from "@/db/postgres";
 import { getAuth } from "@/lib/auth";
-import {
-  mediaItems,
-  watchedEntries,
-  watchlistEntries,
-  watchlists,
-} from "@cinefam/db/schema";
-import type { LibrarySnapshot } from "@cinefam/db/types";
+import { mediaItems, watchedEntries, watchlistEntries, watchlists } from "@cinq/db/schema";
+import type { LibrarySnapshot } from "@cinq/db/types";
 import { and, eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
 

@@ -1,0 +1,16 @@
+rules_version = '2';
+
+// Each signed-in user can read and write only their own saved titles,
+// stored at users/{uid}/collection/{media_type}:{tmdb_id}.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/collection/{itemId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.media_type in ['movie', 'tv']
+        && request.resource.data.id is int
+        && itemId == request.resource.data.media_type + ':' + string(request.resource.data.id);
+    }
+  }
+}

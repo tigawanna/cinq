@@ -1,2 +1,2 @@
 export * from "./auth-schema";
-export * from "@cinefam/db/schema";
+export * from "@cinq/db/schema";

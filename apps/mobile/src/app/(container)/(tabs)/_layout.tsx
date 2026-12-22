@@ -1,59 +1,20 @@
-import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { Tabs } from "expo-router";
+import { FloatingTabBar } from "@/components/shared/ui/FloatingTabBar";
 
+export const unstable_settings = { anchor: "index" };
+
+/** Collection | Discover | Settings. Discover stays the landing tab in the middle. */
 export default function TabsLayout() {
   return (
     <Tabs
-      screenOptions={{
-        headerShown: true,
-        tabBarActiveTintColor: "#7c3aed",
-      }}
+      // Back from Collection/Settings returns to Discover (the anchor), not the first tab.
+      backBehavior="initialRoute"
+      tabBar={(props) => <FloatingTabBar {...props} />}
+      screenOptions={{ headerShown: false }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: "Watchlist",
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="playlist-play" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="discover"
-        options={{
-          title: "Discover",
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="movie-open" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="community"
-        options={{
-          title: "Community",
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="account-group" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: "Profile",
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="account" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: "Settings",
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="cog" color={color} size={size} />
-          ),
-        }}
-      />
+      <Tabs.Screen name="collection" options={{ title: "Collection" }} />
+      <Tabs.Screen name="index" options={{ title: "Discover" }} />
+      <Tabs.Screen name="settings" options={{ title: "Settings" }} />
     </Tabs>
   );
 }

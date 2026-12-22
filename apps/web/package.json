@@ -15,7 +15,7 @@
     "secrets:auth": "wrangler secret put BETTER_AUTH_SECRET"
   },
   "dependencies": {
-    "@cinefam/db": "workspace:*",
+    "@cinq/db": "workspace:*",
     "@cloudflare/vite-plugin": "^1.30.1",
     "@hookform/resolvers": "^5.4.0",
     "@tailwindcss/vite": "^4.3.0",
@@ -38,21 +38,21 @@
     "lucide-react": "^0.561.0",
     "postgres": "^3.4.7",
     "radix-ui": "^1.4.3",
-    "react": "^19.2.5",
-    "react-dom": "^19.2.5",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
     "react-hook-form": "^7.78.0",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.4.0",
     "tailwindcss": "^4.3.0",
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20260408.1",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@tanstack/devtools-vite": "^0.7.0",
     "@tanstack/react-devtools": "^0.10.5",
     "@tanstack/react-query-devtools": "^5.101.0",
     "@types/node": "^25.2.0",
-    "@types/react": "^19.2.14",
+    "@types/react": "~19.3.4",
     "@types/react-dom": "^19.2.3",
     "@typescript/native-preview": "7.0.0-dev.20260519.1",
     "@vitejs/plugin-react": "^5.1.3",

@@ -1,0 +1,148 @@
+/**
+ * The poster grid is React Native (FlatList + expo-image), not a Compose
+ * LazyColumn:
+ * - FlatList virtualizes + recycles RN views and `onEndReached` drives
+ *   `fetchNextPage` from the live infinite query directly.
+ * - expo-image gives a shared memory/disk cache and recycling keys; a Compose
+ *   list hosting hundreds of posters would need every image to cross the
+ *   RN <-> Compose boundary.
+ * - `numColumns` + the responsive hook reflow on rotation/tablets for free.
+ * Compose (Expo UI) is used for the chrome around it: app bar, segmented tabs,
+ * search field, chips, bottom sheet, loading indicator and buttons.
+ */
+import { useCallback } from "react";
+import { FlatList, RefreshControl, StyleSheet, Text, View, type ListRenderItem } from "react-native";
+import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
+import { ErrorScreen } from "@/components/state-screens/ErrorScreen";
+import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
+import { ActionButton } from "@/components/shared/ui/ActionButton";
+import { Spinner } from "@/components/shared/ui/Spinner";
+import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { MediaCard } from "@/components/tmdb/MediaCard";
+import type { DiscoverFeed, DiscoverRow } from "@/data-access-layer/tmdb/collections";
+import { useDiscoverFeed } from "@/data-access-layer/tmdb/live-queries";
+import type { MediaType } from "@/data-access-layer/tmdb/types";
+import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import type { ListOrientation } from "@/hooks/use-responsive-list-view";
+
+interface DiscoverListProps {
+  type: MediaType;
+  feed: DiscoverFeed;
+  columns: number;
+  itemWidth: number;
+  gap: number;
+  orientation: ListOrientation;
+  hasActiveFilters: boolean;
+  onResetFilters: () => void;
+}
+
+export function DiscoverList({
+  type,
+  feed,
+  columns,
+  itemWidth,
+  gap,
+  orientation,
+  hasActiveFilters,
+  onResetFilters,
+}: DiscoverListProps) {
+  const { colors } = useAppTheme();
+  const bottomInset = useFloatingTabBarInset();
+  const {
+    items,
+    isLoading,
+    isLoadingError,
+    isSyncError,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isRefreshing,
+    refresh,
+    retry,
+  } = useDiscoverFeed(type, feed);
+
+  const renderItem = useCallback<ListRenderItem<DiscoverRow>>(
+    ({ item }) => <MediaCard item={item} width={itemWidth} orientation={orientation} />,
+    [itemWidth, orientation],
+  );
+
+  const onEndReached = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage && !isSyncError) void fetchNextPage();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, isSyncError]);
+
+  if (isLoading && items.length === 0) {
+    return <LoadingScreen label={type === "movie" ? "Finding the latest movies…" : "Finding the latest shows…"} />;
+  }
+
+  if (isLoadingError && items.length === 0) {
+    return <ErrorScreen error={error} onRetry={() => void retry()} />;
+  }
+
+  const footer = isFetchingNextPage ? (
+    <View style={styles.footer}>
+      <Spinner size="small" />
+    </View>
+  ) : isSyncError && error ? (
+    <View style={styles.footer}>
+      <Text style={[styles.footerText, { color: colors.onSurfaceVariant }]}>
+        {error.isRateLimited
+          ? `Slow down a little${error.retryAfter ? `, try again in ${error.retryAfter}s` : ""}.`
+          : "Couldn't load more titles."}
+      </Text>
+      <ActionButton label="Retry" variant="text" onPress={() => void retry()} />
+    </View>
+  ) : !hasNextPage && items.length > 0 ? (
+    <View style={styles.footer}>
+      <Text style={[styles.footerText, { color: colors.outline }]}>You&apos;ve reached the end</Text>
+    </View>
+  ) : undefined;
+
+  return (
+    <FlatList
+      // Changing numColumns requires a fresh FlatList.
+      key={`${orientation}-${columns}`}
+      data={items}
+      keyExtractor={(item) => item.key}
+      renderItem={renderItem}
+      numColumns={columns}
+      columnWrapperStyle={columns > 1 ? { gap } : undefined}
+      contentContainerStyle={[styles.content, { gap, paddingBottom: bottomInset }]}
+      onEndReached={onEndReached}
+      onEndReachedThreshold={1.5}
+      removeClippedSubviews
+      windowSize={11}
+      initialNumToRender={orientation === "grid" ? columns * 4 : 8}
+      showsVerticalScrollIndicator={false}
+      keyboardDismissMode="on-drag"
+      refreshControl={
+        <RefreshControl
+          refreshing={isRefreshing}
+          onRefresh={() => void refresh()}
+          colors={[colors.primary]}
+          tintColor={colors.primary}
+          progressBackgroundColor={colors.surfaceContainerHigh}
+        />
+      }
+      ListFooterComponent={footer}
+      ListEmptyComponent={
+        <EmptyScreen
+          title={type === "movie" ? "No movies found" : "No shows found"}
+          message={
+            hasActiveFilters
+              ? "Nothing matches these filters. Try loosening them."
+              : "Nothing new right now. Pull down to refresh."
+          }
+          actionLabel={hasActiveFilters ? "Reset filters" : undefined}
+          onAction={hasActiveFilters ? onResetFilters : undefined}
+        />
+      }
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { paddingHorizontal: 12, paddingTop: 8, flexGrow: 1 },
+  footer: { paddingVertical: 24, alignItems: "center", gap: 8 },
+  footerText: { fontSize: 13 },
+});

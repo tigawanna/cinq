@@ -61,7 +61,7 @@ function main() {
     console.error("  GOOGLE_SERVICES_JSON='<json>' or GOOGLE_SERVICES_JSON=/absolute/path/to/file");
     console.error("");
     console.error("Download it from Firebase Console for package:");
-    console.error("  com.tigawanna.cinefam");
+    console.error("  com.tigawanna.cinq");
     process.exit(1);
   }
 

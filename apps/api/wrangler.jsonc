@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cinq-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-09-02",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Not secrets. TMDB_API_KEY is a secret: `wrangler secret put TMDB_API_KEY`.
+  "vars": {
+    "FIREBASE_PROJECT_ID": "cinq-8ecc6",
+    "CORS_ORIGINS": "http://localhost:3074,http://localhost:3072",
+  },
+  // Workers Rate Limiting binding. `namespace_id` is any positive integer string
+  // that is unique per limiter in your account. `period` must be 10 or 60.
+  "ratelimits": [
+    {
+      "name": "ANON_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 60, "period": 60 },
+    },
+    {
+      "name": "USER_RATE_LIMITER",
+      "namespace_id": "1002",
+      "simple": { "limit": 300, "period": 60 },
+    },
+  ],
+}

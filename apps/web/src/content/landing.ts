@@ -13,7 +13,7 @@ export const landingHero = {
   eyebrow: "Your cinema companion",
   title: "Track what you watch. Share what you love.",
   description:
-    "Cinefam blends live movie and TV data with your personal watchlists and watched history — local SQLite on device, Postgres in the cloud, synced your way.",
+    "Cinq blends live movie and TV data with your personal watchlists and watched history — local SQLite on device, Postgres in the cloud, synced your way.",
   primaryCta: "Get started",
   secondaryCta: "Open dashboard",
   navPanel: {
@@ -38,12 +38,14 @@ export const landingFeatures = {
     {
       icon: ListVideo,
       title: "Watchlists that sync",
-      description: "Build lists like Want to Watch and share them with public or followers-only visibility.",
+      description:
+        "Build lists like Want to Watch and share them with public or followers-only visibility.",
     },
     {
       icon: Sparkles,
       title: "Watched history",
-      description: "Mark titles as watched, rate them, and keep notes — synced across your devices.",
+      description:
+        "Mark titles as watched, rate them, and keep notes — synced across your devices.",
     },
     {
       icon: Share2,
@@ -66,7 +68,8 @@ export const landingFeatures = {
 
 export const landingShowcase = {
   heading: "From discovery to done",
-  description: "Search TMDB, add to a list, mark watched — TanStack DB joins live metadata with your synced data.",
+  description:
+    "Search TMDB, add to a list, mark watched — TanStack DB joins live metadata with your synced data.",
   steps: [
     {
       id: "01",
@@ -92,7 +95,8 @@ export const landingShowcase = {
 export const landingCta = {
   title: "Start your cinema journal",
   highlight: "journal",
-  description: "Create an account to sync watchlists across web and mobile, or open the dashboard to explore.",
+  description:
+    "Create an account to sync watchlists across web and mobile, or open the dashboard to explore.",
   primaryCta: "Create account",
   secondaryCta: "Sign in",
 } as const;

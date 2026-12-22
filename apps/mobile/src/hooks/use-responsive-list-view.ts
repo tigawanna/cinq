@@ -1,0 +1,76 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useCallback, useEffect, useState } from "react";
+import { useWindowDimensions } from "react-native";
+
+export type ListOrientation = "grid" | "list";
+
+interface Options {
+  /** Storage key for the persisted grid/list choice. */
+  key: string;
+  /** Minimum poster card width in dp. */
+  minItemWidth?: number;
+  maxColumns?: number;
+  /** Horizontal padding of the list container (both sides together). */
+  horizontalPadding?: number;
+  /** Gap between columns. */
+  gap?: number;
+}
+
+/**
+ * Responsive columns plus a persisted grid/list toggle (ported from moots'
+ * useWebCompatibleListView). Columns follow the window width, so rotation and
+ * foldables/tablets reflow without extra code.
+ */
+export function useResponsiveListView({
+  key,
+  minItemWidth = 150,
+  maxColumns = 6,
+  horizontalPadding = 24,
+  gap = 12,
+}: Options) {
+  const storageKey = `listview_${key}`;
+  const { width } = useWindowDimensions();
+  const [orientation, setOrientationState] = useState<ListOrientation>("grid");
+  const [isLoadingOrientation, setIsLoadingOrientation] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    AsyncStorage.getItem(storageKey)
+      .then((stored) => {
+        if (!cancelled && (stored === "grid" || stored === "list")) setOrientationState(stored);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setIsLoadingOrientation(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [storageKey]);
+
+  const setOrientation = useCallback(
+    (next: ListOrientation) => {
+      setOrientationState(next);
+      AsyncStorage.setItem(storageKey, next).catch(() => undefined);
+    },
+    [storageKey],
+  );
+
+  const available = width - horizontalPadding;
+  const gridColumns = Math.max(2, Math.min(maxColumns, Math.floor((available + gap) / (minItemWidth + gap))));
+  // List mode: one column on phones, two on wide screens.
+  const columns = orientation === "grid" ? gridColumns : width >= 900 ? 2 : 1;
+  const itemWidth = (available - gap * (columns - 1)) / columns;
+
+  return {
+    orientation,
+    setOrientation,
+    toggleOrientation: () => setOrientation(orientation === "grid" ? "list" : "grid"),
+    columns,
+    itemWidth,
+    gap,
+    screenWidth: width,
+    isTablet: width >= 768,
+    isLoadingOrientation,
+  };
+}

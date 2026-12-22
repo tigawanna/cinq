@@ -1,9 +1,6 @@
 import { useEffect } from "react";
 import { Platform } from "react-native";
-
-function isCrashlyticsEnabled() {
-  return process.env.APP_VARIANT === "production" && !__DEV__;
-}
+import { getAppVariant, isCrashlyticsEnabled } from "../config";
 
 export async function registerCrashalytics() {
   if (!isCrashlyticsEnabled()) {
@@ -20,7 +17,7 @@ export async function registerCrashalytics() {
   setCrashlyticsCollectionEnabled(crashlytics, true);
   setAttribute(crashlytics, "framework", "expo");
   setAttribute(crashlytics, "platform", Platform.OS);
-  setAttribute(crashlytics, "environment", process.env.APP_VARIANT ?? "production");
+  setAttribute(crashlytics, "environment", getAppVariant());
 }
 
 export function useRegisterCrashalytics() {

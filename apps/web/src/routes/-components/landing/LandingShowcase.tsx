@@ -17,9 +17,13 @@ export function LandingShowcase() {
               key={step.id}
               className="relative overflow-hidden rounded-3xl bg-base-200 p-8 ring-1 ring-base-300"
             >
-              <span className="text-xs font-semibold tracking-widest text-primary">{step.label}</span>
+              <span className="text-xs font-semibold tracking-widest text-primary">
+                {step.label}
+              </span>
               <h3 className="mt-3 text-xl font-semibold text-base-content">{step.title}</h3>
-              <p className="mt-3 text-sm leading-relaxed text-neutral-content">{step.description}</p>
+              <p className="mt-3 text-sm leading-relaxed text-neutral-content">
+                {step.description}
+              </p>
               <span className="absolute -right-2 -bottom-4 text-8xl font-bold text-base-content/5">
                 {step.id}
               </span>

@@ -23,7 +23,9 @@ export function LandingFeatures() {
                   <Icon className="size-5" />
                 </span>
                 <h3 className="mt-4 text-lg font-semibold text-base-content">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-neutral-content">{item.description}</p>
+                <p className="mt-2 text-sm leading-relaxed text-neutral-content">
+                  {item.description}
+                </p>
               </article>
             );
           })}

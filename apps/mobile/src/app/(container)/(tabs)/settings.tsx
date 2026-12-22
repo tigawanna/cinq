@@ -1,12 +1,5 @@
-import { Text, View } from "react-native";
+import { SettingsScreen } from "@/components/settings/SettingsScreen";
 
-export default function SettingsScreen() {
-  return (
-    <View style={{ flex: 1, padding: 16 }}>
-      <Text style={{ fontSize: 24, fontWeight: "700" }}>Settings</Text>
-      <Text style={{ marginTop: 8, color: "#888" }}>
-        Theme, sync status, and account settings.
-      </Text>
-    </View>
-  );
+export default function SettingsRoute() {
+  return <SettingsScreen />;
 }

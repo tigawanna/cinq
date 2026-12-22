@@ -1,9 +1,10 @@
 {
-  "name": "cinefam",
+  "name": "cinq",
   "private": true,
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "dev:mobile": "turbo run dev --filter=mobile --filter=@cinq/api",
     "lint": "vp lint .",
     "lint:fix": "vp lint --fix .",
     "format": "vp fmt .",
@@ -37,6 +38,8 @@
   "pnpm": {
     "overrides": {
       "esbuild": "0.25.12",
+      "@cloudflare/workers-types": "^5.20261217.1",
+      "@react-native/metro-config": "0.88.2",
       "vite": "npm:@voidzero-dev/vite-plus-core@latest",
       "vitest": "npm:@voidzero-dev/vite-plus-test@^0.1.20"
     },

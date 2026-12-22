@@ -28,7 +28,7 @@ export const apiRoutes = new Hono<ApiBindings>()
   .get("/health", (c) =>
     c.json({
       ok: true,
-      service: "cinefam",
+      service: "cinq",
     }),
   )
   .route("/tmdb", tmdbRoutes)

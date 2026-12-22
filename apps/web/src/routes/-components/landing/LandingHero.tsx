@@ -21,10 +21,24 @@ const TONE_BG: Record<PosterCard["tone"], string> = {
 };
 
 const POSTERS: PosterCard[] = [
-  { title: "Dune: Part Two", year: "2024", rating: "8.6", tone: "amber", rotate: "-2deg", delay: "0ms" },
+  {
+    title: "Dune: Part Two",
+    year: "2024",
+    rating: "8.6",
+    tone: "amber",
+    rotate: "-2deg",
+    delay: "0ms",
+  },
   { title: "Shōgun", year: "2024", rating: "8.7", tone: "rose", rotate: "1.5deg", delay: "400ms" },
   { title: "The Bear", year: "2023", rating: "8.5", tone: "sky", rotate: "-1deg", delay: "800ms" },
-  { title: "Oppenheimer", year: "2023", rating: "8.3", tone: "violet", rotate: "2deg", delay: "1200ms" },
+  {
+    title: "Oppenheimer",
+    year: "2023",
+    rating: "8.3",
+    tone: "violet",
+    rotate: "2deg",
+    delay: "1200ms",
+  },
 ];
 
 export function LandingHero() {
@@ -93,7 +107,7 @@ function LibraryMockup() {
         {POSTERS.map((poster) => (
           <div
             key={poster.title}
-            className="flex animate-note-float aspect-[2/3] flex-col justify-end overflow-hidden rounded-2xl bg-linear-to-b p-4 ring-1 ring-base-300"
+            className="flex aspect-[2/3] animate-note-float flex-col justify-end overflow-hidden rounded-2xl bg-linear-to-b p-4 ring-1 ring-base-300"
             style={
               {
                 "--note-rotate": poster.rotate,

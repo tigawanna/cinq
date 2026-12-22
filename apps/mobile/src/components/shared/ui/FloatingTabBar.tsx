@@ -1,0 +1,170 @@
+import type { Tabs } from "expo-router";
+import type { ComponentProps } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AppIcon } from "@/components/shared/icons/AppIcon";
+import type { AppIconName } from "@/components/shared/icons/app-icons";
+import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
+
+/** expo-router does not re-export its tab bar props, so take them from `Tabs`. */
+type BottomTabBarProps = Parameters<
+  NonNullable<ComponentProps<typeof Tabs>["tabBar"]>
+>[0];
+
+const BAR_HEIGHT = 72;
+const BAR_MARGIN = 12;
+
+const TAB_ICONS: Record<
+  string,
+  { icon: AppIconName; activeIcon?: AppIconName }
+> = {
+  settings: { icon: "settings" },
+  index: { icon: "explore" },
+  collection: { icon: "bookmark_border", activeIcon: "bookmark" },
+};
+
+/**
+ * Space a scrolling tab screen must leave at the bottom so its last row can
+ * scroll clear of the floating bar.
+ */
+export function useFloatingTabBarInset() {
+  const { bottom } = useSafeAreaInsets();
+  return BAR_HEIGHT + BAR_MARGIN * 2 + bottom;
+}
+
+/** A rounded tab bar that floats above the content instead of docking to the edge. */
+export function FloatingTabBar({
+  state,
+  descriptors,
+  emitter,
+  navigateToTab,
+}: BottomTabBarProps) {
+  const { colors } = useAppTheme();
+  const { bottom } = useSafeAreaInsets();
+
+  // Hide on screens that ask for it (none today, but keeps the option working).
+  const focusedOptions = descriptors[state.routes[state.index].key].options;
+  if (
+    (focusedOptions.tabBarStyle as { display?: string } | undefined)
+      ?.display === "none"
+  )
+    return null;
+
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[styles.wrapper, { paddingBottom: bottom + BAR_MARGIN }]}
+    >
+      <View
+        style={[
+          styles.bar,
+          {
+            backgroundColor: colors.surfaceContainer,
+            borderColor: colors.outlineVariant,
+            shadowColor: "#000",
+          },
+        ]}
+      >
+        {state.routes.map((route, index) => {
+          const { options } = descriptors[route.key];
+          const focused = state.index === index;
+          const label =
+            typeof options.title === "string" ? options.title : route.name;
+          const icons = TAB_ICONS[route.name] ?? { icon: "movie" as const };
+          const tint = focused ? colors.onSurface : colors.onSurfaceVariant;
+
+          const onPress = () => {
+            const event = emitter.emit({
+              type: "tabPress",
+              target: route.key,
+              canPreventDefault: true,
+            });
+            if (!focused && !event.defaultPrevented) navigateToTab(route.key);
+          };
+
+          return (
+            <Pressable
+              key={route.key}
+              onPress={onPress}
+              onLongPress={() =>
+                emitter.emit({ type: "tabLongPress", target: route.key })
+              }
+              style={styles.tab}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: focused }}
+              accessibilityLabel={label}
+            >
+              {({ pressed }) => (
+                <>
+                  <View
+                    style={[
+                      styles.indicator,
+                      {
+                        backgroundColor: focused
+                          ? colors.secondaryContainer
+                          : pressed
+                            ? withAlpha(colors.onSurface, 0.1)
+                            : "transparent",
+                      },
+                    ]}
+                  >
+                    <AppIcon
+                      name={
+                        focused && icons.activeIcon
+                          ? icons.activeIcon
+                          : icons.icon
+                      }
+                      size={24}
+                      color={focused ? colors.onSecondaryContainer : tint}
+                    />
+                  </View>
+                  <Text
+                    style={[
+                      styles.label,
+                      { color: tint, fontWeight: focused ? "700" : "500" },
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrapper: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: "center",
+  },
+  bar: {
+    flexDirection: "row",
+    height: BAR_HEIGHT,
+    width: "86%",
+    maxWidth: 440,
+    borderRadius: BAR_HEIGHT / 2,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 8,
+    elevation: 6,
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2 },
+  indicator: {
+    width: 64,
+    height: 32,
+    borderRadius: 16,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  label: { fontSize: 12, letterSpacing: 0.2 },
+});

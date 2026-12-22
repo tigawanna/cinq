@@ -1,5 +1,5 @@
 {
-  "name": "@cinefam/db",
+  "name": "@cinq/db",
   "version": "0.0.0",
   "private": true,
   "type": "module",

@@ -1,0 +1,31 @@
+{
+  "name": "@cinq/api",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./contract": "./src/contract.ts",
+    "./app-type": "./src/app-type.ts"
+  },
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy",
+    "test": "vp test run",
+    "test:live": "LIVE_TMDB=1 vp test run test/live.test.ts",
+    "check-types": "tsgo --noEmit",
+    "cf:typegen": "wrangler types --env-interface CloudflareBindings"
+  },
+  "dependencies": {
+    "@scalar/hono-api-reference": "^0.12.34",
+    "hono": "^4.13.27",
+    "hono-openapi": "^1.7.0",
+    "jose": "^6.2.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "^22.10.2",
+    "@typescript/native-preview": "7.0.0-dev.20260621.1",
+    "vitest": "^4.1.5",
+    "wrangler": "^4.100.0"
+  }
+}

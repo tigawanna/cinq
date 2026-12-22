@@ -1,0 +1,3 @@
+# Copy to .dev.vars for local dev (git-ignored). Never commit real values.
+# TMDB v3 api key OR v4 read-access token (starts with eyJ) both work.
+TMDB_API_KEY=

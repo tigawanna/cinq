@@ -3,4 +3,4 @@ BETTER_AUTH_URL=http://localhost:3074
 CORS_ORIGINS=http://localhost:3074,http://localhost:8081
 ADMIN_EMAIL=you@example.com
 TMDB_API_KEY=your-tmdb-api-key
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/cinefam
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/cinq

@@ -1,0 +1,114 @@
+/**
+ * Request schemas: they validate and normalize input, and document it in the
+ * OpenAPI spec. Error messages are what the client sees in a 400.
+ */
+import { z } from "zod";
+import {
+  DEFAULT_MIN_VOTES,
+  DISCOVER_SORTS,
+  MAX_PAGE,
+  MAX_QUERY_LENGTH,
+  clampPage,
+} from "../data-access-layer/tmdb/params";
+
+/** Blank or whitespace-only query values count as absent; others are trimmed. */
+const optionalText = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (typeof v === "string" ? v.trim() || undefined : v), schema.optional());
+
+/* ---------- path params ---------- */
+
+export const mediaTypeParam = z.object({
+  type: z.enum(["movie", "tv"], { error: `type must be "movie" or "tv"` }),
+});
+
+export const mediaIdParam = mediaTypeParam.extend({
+  id: z
+    .string()
+    .regex(/^\d{1,10}$/, "id must be a positive integer")
+    .refine((v) => Number(v) > 0, "id must be a positive integer")
+    .transform((v) => String(Number(v)))
+    .meta({ description: "TMDB id.", example: "550" }),
+});
+
+/* ---------- shared query params ---------- */
+
+export const commonQuery = z.object({
+  page: z
+    .string()
+    .optional()
+    .transform(clampPage)
+    .meta({
+      description: `1..${MAX_PAGE}. Out of range or invalid values are clamped.`,
+      example: "1",
+    }),
+  language: optionalText(
+    z.string().regex(/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/, "language must look like en or en-US"),
+  ).meta({ example: "en-US" }),
+  region: optionalText(
+    z
+      .string()
+      .regex(/^([A-Za-z]{2}|global)$/i, "region must be an ISO 3166-1 code like KE")
+      .transform((r) => (r.toLowerCase() === "global" ? undefined : r.toUpperCase())),
+  ).meta({ description: 'ISO 3166-1 alpha-2. "global" means no region.', example: "KE" }),
+});
+
+/** Routes that only take a language (details, genres). */
+export const languageQuery = commonQuery.pick({ language: true });
+
+/** Recommendations take a page and a language, no region. */
+export const pageLanguageQuery = commonQuery.pick({ page: true, language: true });
+
+/* ---------- /trending/:type ---------- */
+
+export const trendingQuery = commonQuery.extend({
+  window: optionalText(z.enum(["day", "week"], { error: `window must be "day" or "week"` }))
+    .transform((w) => w ?? "week")
+    .meta({ description: 'Default "week".' }),
+});
+
+/* ---------- /discover/:type ---------- */
+
+const allSorts = [...new Set([...DISCOVER_SORTS.movie, ...DISCOVER_SORTS.tv])] as [
+  string,
+  ...string[],
+];
+
+export const discoverQuery = commonQuery.extend({
+  sort_by: optionalText(
+    z.enum(allSorts, { error: `sort_by must be one of ${allSorts.join(", ")}` }),
+  ).meta({
+    description: `Default: newest released first. movie: ${DISCOVER_SORTS.movie.join(", ")}. tv: ${DISCOVER_SORTS.tv.join(", ")}.`,
+  }),
+  with_genres: optionalText(
+    z.string().regex(/^\d+([,|]\d+)*$/, "with_genres must be genre ids separated by , or |"),
+  ).meta({ description: "Comma (AND) or pipe (OR) separated genre ids.", example: "28,12" }),
+  with_original_language: optionalText(
+    z.string().regex(/^[a-z]{2}$/, "with_original_language must be an ISO 639-1 code"),
+  ).meta({ example: "en" }),
+  "vote_count.gte": optionalText(
+    z
+      .string()
+      .regex(/^\d{1,7}$/, "vote_count.gte must be a non-negative integer")
+      .transform((v) => String(Number(v))),
+  ).meta({ description: `Default ${DEFAULT_MIN_VOTES}.` }),
+});
+
+/* ---------- /search ---------- */
+
+export const searchQuery = commonQuery.extend({
+  query: z
+    .string({ error: "query is required" })
+    .trim()
+    .min(1, "query is required")
+    .max(MAX_QUERY_LENGTH, `query must be at most ${MAX_QUERY_LENGTH} characters`)
+    .meta({ example: "dune" }),
+  type: optionalText(
+    z.enum(["multi", "movie", "tv"], { error: `type must be "multi", "movie" or "tv"` }),
+  )
+    .transform((t) => t ?? "multi")
+    .meta({ description: 'Default "multi" (movies and tv, never people).' }),
+});
+
+export type CommonQueryOut = z.output<typeof commonQuery>;
+export type DiscoverQueryOut = z.output<typeof discoverQuery>;
+export type SearchQueryOut = z.output<typeof searchQuery>;

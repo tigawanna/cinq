@@ -1,10 +1,8 @@
-function isCrashlyticsEnabled() {
-  return process.env.APP_VARIANT === "production" && !__DEV__;
-}
+import { isCrashlyticsEnabled } from "../config";
 
-async function getCrashlyticsInstance() {
-  const { default: crashlytics } = await import("@react-native-firebase/crashlytics");
-  return crashlytics();
+async function loadCrashlytics() {
+  const crashlytics = await import("@react-native-firebase/crashlytics");
+  return { ...crashlytics, instance: crashlytics.getCrashlytics() };
 }
 
 export async function logError(error: Error, context?: string) {
@@ -12,11 +10,11 @@ export async function logError(error: Error, context?: string) {
     return;
   }
 
-  const crashlytics = await getCrashlyticsInstance();
+  const { instance, log, recordError } = await loadCrashlytics();
   if (context) {
-    crashlytics.log(`Error in ${context}`);
+    log(instance, `Error in ${context}`);
   }
-  crashlytics.recordError(error);
+  recordError(instance, error);
 }
 
 export async function setUserId(userId: string) {
@@ -24,8 +22,8 @@ export async function setUserId(userId: string) {
     return;
   }
 
-  const crashlytics = await getCrashlyticsInstance();
-  crashlytics.setUserId(userId);
+  const { instance, setUserId: setCrashlyticsUserId } = await loadCrashlytics();
+  await setCrashlyticsUserId(instance, userId);
 }
 
 export async function setAttribute(key: string, value: string) {
@@ -33,8 +31,8 @@ export async function setAttribute(key: string, value: string) {
     return;
   }
 
-  const crashlytics = await getCrashlyticsInstance();
-  crashlytics.setAttribute(key, value);
+  const { instance, setAttribute: setCrashlyticsAttribute } = await loadCrashlytics();
+  await setCrashlyticsAttribute(instance, key, value);
 }
 
 export async function log(message: string) {
@@ -42,8 +40,8 @@ export async function log(message: string) {
     return;
   }
 
-  const crashlytics = await getCrashlyticsInstance();
-  crashlytics.log(message);
+  const { instance, log: logCrashlytics } = await loadCrashlytics();
+  logCrashlytics(instance, message);
 }
 
 export async function testCrash() {
@@ -51,7 +49,7 @@ export async function testCrash() {
     return;
   }
 
-  const crashlytics = await getCrashlyticsInstance();
-  crashlytics.log("Testing crash from development");
-  crashlytics.crash();
+  const { instance, log: logCrashlytics, crash } = await loadCrashlytics();
+  logCrashlytics(instance, "Testing crash from development");
+  crash(instance);
 }

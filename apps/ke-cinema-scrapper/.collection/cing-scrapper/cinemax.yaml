@@ -1,3 +1,0 @@
-name: cinemax
-method: GET
-url: http://localhost:7000/cinemax

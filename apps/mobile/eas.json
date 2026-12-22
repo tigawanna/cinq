@@ -31,10 +31,12 @@
       "env": {
         "TMPDIR": "/home/dennis/tmp-build",
         "GRADLE_USER_HOME": "/home/dennis/.gradle-tmp-build"
-      }
+      },
+      "channel": "preview:local"
     },
     "preview:eas": {
-      "extends": "preview"
+      "extends": "preview",
+      "channel": "preview:eas"
     },
     "preview-arm64": {
       "extends": "preview",
@@ -73,7 +75,8 @@
       "env": {
         "TMPDIR": "/home/dennis/tmp-build",
         "GRADLE_USER_HOME": "/home/dennis/.gradle-tmp-build"
-      }
+      },
+      "channel": "production:local"
     }
   },
   "submit": {
