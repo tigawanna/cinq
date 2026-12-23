@@ -11,12 +11,12 @@ describe("OpenAPI", () => {
     expect(Object.keys(spec.paths)).toEqual(
       expect.arrayContaining([
         "/v1/health",
-        "/v1/discover/{type}",
-        "/v1/trending/{type}",
-        "/v1/search",
-        "/v1/genres/{type}",
-        "/v1/{type}/{id}",
-        "/v1/{type}/{id}/recommendations",
+        "/v1/tmdb/discover/{type}",
+        "/v1/tmdb/trending/{type}",
+        "/v1/tmdb/search",
+        "/v1/tmdb/genres/{type}",
+        "/v1/tmdb/{type}/{id}",
+        "/v1/tmdb/{type}/{id}/recommendations",
       ]),
     );
     expect(spec.paths).not.toHaveProperty("/openapi.json");

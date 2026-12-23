@@ -25,10 +25,10 @@ describe.skipIf(!live)("live TMDB smoke", () => {
   const env = { TMDB_API_KEY: vars.TMDB_API_KEY, FIREBASE_PROJECT_ID: "cinq-8ecc6" };
 
   it.each(["movie", "tv"] as const)(
-    "/v1/discover/%s returns latest released titles",
+    "/v1/tmdb/discover/%s returns latest released titles",
     async (type) => {
       expect(Boolean(env.TMDB_API_KEY)).toBe(true);
-      const res = await app.request(`/v1/discover/${type}`, {}, env);
+      const res = await app.request(`/v1/tmdb/discover/${type}`, {}, env);
       const text = await res.text();
       // Assert on booleans so a failure can never print the key.
       expect(text.includes(env.TMDB_API_KEY ?? "\u0000")).toBe(false);

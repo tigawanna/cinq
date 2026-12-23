@@ -36,7 +36,7 @@ describe("Firebase auth (optional)", () => {
   it("no header: anonymous, IP bucket", async () => {
     mockTmdb();
     const { env, anon, user } = envWithLimiters();
-    const res = await request("/v1/discover/movie", {
+    const res = await request("/v1/tmdb/discover/movie", {
       env,
       headers: { "cf-connecting-ip": "1.2.3.4" },
     });
@@ -49,7 +49,7 @@ describe("Firebase auth (optional)", () => {
     mockTmdb();
     const { env, anon, user } = envWithLimiters();
     const token = await signToken(signer, { sub: "uid-42" });
-    const res = await request("/v1/discover/movie", { env, headers: bearer(token) });
+    const res = await request("/v1/tmdb/discover/movie", { env, headers: bearer(token) });
     expect(res.status).toBe(200);
     expect(user.limit).toHaveBeenCalledWith({ key: "uid:uid-42" });
     expect(anon.limit).not.toHaveBeenCalled();
@@ -66,7 +66,7 @@ describe("Firebase auth (optional)", () => {
   ])("%s token: 401 (not downgraded to anonymous)", async (_name, make) => {
     const fetchMock = mockTmdb();
     const { env, anon, user } = envWithLimiters();
-    const res = await request("/v1/discover/movie", { env, headers: bearer(await make()) });
+    const res = await request("/v1/tmdb/discover/movie", { env, headers: bearer(await make()) });
     expect(res.status).toBe(401);
     expect(await res.json()).toMatchObject({ error: { code: "unauthorized" } });
     expect(fetchMock).not.toHaveBeenCalled();
@@ -76,7 +76,9 @@ describe("Firebase auth (optional)", () => {
 
   it("malformed Authorization header: 401", async () => {
     mockTmdb();
-    const res = await request("/v1/discover/movie", { headers: { Authorization: "Basic abc" } });
+    const res = await request("/v1/tmdb/discover/movie", {
+      headers: { Authorization: "Basic abc" },
+    });
     expect(res.status).toBe(401);
   });
 
@@ -91,7 +93,7 @@ describe("Firebase auth (optional)", () => {
       .setExpirationTime(now + 60)
       .sign(new TextEncoder().encode("0123456789abcdef0123456789abcdef"));
     mockTmdb();
-    const res = await request("/v1/discover/movie", { headers: bearer(token) });
+    const res = await request("/v1/tmdb/discover/movie", { headers: bearer(token) });
     expect(res.status).toBe(401);
   });
 });
@@ -116,7 +118,7 @@ describe("rate limiting", () => {
       ANON_RATE_LIMITER: makeLimiter(false),
       USER_RATE_LIMITER: makeLimiter(true),
     });
-    const res = await request("/v1/discover/movie", { env });
+    const res = await request("/v1/tmdb/discover/movie", { env });
     expect(res.status).toBe(429);
     expect(res.headers.get("retry-after")).toBe("60");
     expect(await res.json()).toEqual({
@@ -131,7 +133,7 @@ describe("rate limiting", () => {
       ANON_RATE_LIMITER: makeLimiter(false),
       USER_RATE_LIMITER: makeLimiter(true),
     });
-    const res = await request("/v1/discover/movie", {
+    const res = await request("/v1/tmdb/discover/movie", {
       env,
       headers: bearer(await signToken(signer)),
     });
@@ -144,7 +146,10 @@ describe("rate limiting", () => {
       ANON_RATE_LIMITER: makeLimiter(true),
       USER_RATE_LIMITER: makeLimiter(false),
     });
-    const res = await request("/v1/trending/tv", { env, headers: bearer(await signToken(signer)) });
+    const res = await request("/v1/tmdb/trending/tv", {
+      env,
+      headers: bearer(await signToken(signer)),
+    });
     expect(res.status).toBe(429);
     expect(res.headers.get("retry-after")).toBe("60");
   });
@@ -159,8 +164,8 @@ describe("rate limiting", () => {
   it("missing binding: request allowed, warns once", async () => {
     mockTmdb();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect((await request("/v1/discover/movie")).status).toBe(200);
-    expect((await request("/v1/discover/tv")).status).toBe(200);
+    expect((await request("/v1/tmdb/discover/movie")).status).toBe(200);
+    expect((await request("/v1/tmdb/discover/tv")).status).toBe(200);
     expect(warn.mock.calls.filter((c) => String(c[0]).includes("ANON_RATE_LIMITER"))).toHaveLength(
       1,
     );

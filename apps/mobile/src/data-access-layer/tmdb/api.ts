@@ -23,7 +23,7 @@ export function fetchDiscoverPage(
   params: DiscoverParams,
   signal?: AbortSignal,
 ) {
-  return apiGet<PagedResponse<MediaSummary>>(`/v1/discover/${type}`, {
+  return apiGet<PagedResponse<MediaSummary>>(`/v1/tmdb/discover/${type}`, {
     params: { ...params },
     signal,
   });
@@ -35,7 +35,7 @@ export function fetchTrendingPage(
   params: CommonParams = {},
   signal?: AbortSignal,
 ) {
-  return apiGet<PagedResponse<MediaSummary>>(`/v1/trending/${type}`, {
+  return apiGet<PagedResponse<MediaSummary>>(`/v1/tmdb/trending/${type}`, {
     params: { ...params, window },
     signal,
   });
@@ -47,14 +47,14 @@ export function fetchSearchPage(
   params: CommonParams = {},
   signal?: AbortSignal,
 ) {
-  return apiGet<PagedResponse<MediaSummary>>("/v1/search", {
+  return apiGet<PagedResponse<MediaSummary>>("/v1/tmdb/search", {
     params: { ...params, query, type },
     signal,
   });
 }
 
 export function fetchDetails(type: MediaType, id: number, signal?: AbortSignal) {
-  return apiGet<MediaDetails>(`/v1/${type}/${id}`, { signal });
+  return apiGet<MediaDetails>(`/v1/tmdb/${type}/${id}`, { signal });
 }
 
 export function fetchRecommendationsPage(
@@ -63,12 +63,12 @@ export function fetchRecommendationsPage(
   params: CommonParams = {},
   signal?: AbortSignal,
 ) {
-  return apiGet<PagedResponse<MediaSummary>>(`/v1/${type}/${id}/recommendations`, {
+  return apiGet<PagedResponse<MediaSummary>>(`/v1/tmdb/${type}/${id}/recommendations`, {
     params: { ...params },
     signal,
   });
 }
 
 export function fetchGenres(type: MediaType, signal?: AbortSignal) {
-  return apiGet<GenresResponse>(`/v1/genres/${type}`, { signal });
+  return apiGet<GenresResponse>(`/v1/tmdb/genres/${type}`, { signal });
 }

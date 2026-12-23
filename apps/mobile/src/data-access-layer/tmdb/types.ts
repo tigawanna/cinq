@@ -65,7 +65,7 @@ export type TvSortBy = "popularity.desc" | "vote_average.desc" | "first_air_date
 
 export type DiscoverSortBy = MovieSortBy | TvSortBy;
 
-/** `GET /v1/discover/:type`: latest released titles, newest first by default. */
+/** `GET /v1/tmdb/discover/:type`: latest released titles, newest first by default. */
 export interface DiscoverParams extends CommonParams {
   /** Comma-separated genre ids (AND), as TMDB expects. */
   with_genres?: string;
@@ -76,7 +76,7 @@ export interface DiscoverParams extends CommonParams {
 
 export type TrendingWindow = "day" | "week";
 
-/** `GET /v1/search?type=` (multi excludes people). */
+/** `GET /v1/tmdb/search?type=` (multi excludes people). */
 export type SearchType = "multi" | MediaType;
 
 export interface Genre {
@@ -84,7 +84,7 @@ export interface Genre {
   name: string;
 }
 
-/** `GET /v1/genres/:type` */
+/** `GET /v1/tmdb/genres/:type` */
 export interface GenresResponse {
   genres: Genre[];
 }
@@ -150,5 +150,5 @@ export interface TvDetails extends Omit<TvSummary, "genre_ids">, DetailsAppends 
   last_air_date?: string | null;
 }
 
-/** `GET /v1/:type/:id` */
+/** `GET /v1/tmdb/:type/:id` */
 export type MediaDetails = MovieDetails | TvDetails;

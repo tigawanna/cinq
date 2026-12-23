@@ -39,7 +39,7 @@ q.from({ item: discoverCollections[type] })
 
 - **`where` becomes the API params.** Each `eq` on a feed field is read back
   with `parseLoadSubsetOptions` and turned into `sort_by`, `with_genres`,
-  `with_original_language` and `vote_count.gte` for `GET /v1/discover/:type`.
+  `with_original_language` and `vote_count.gte` for `GET /v1/tmdb/discover/:type`.
   `queryFn` stamps the same values onto every returned row, so the local
   filter matches them.
 - **`rank` carries the server's order.** TMDB sorts on the server and we must
@@ -61,7 +61,7 @@ q.from({ item: discoverCollections[type] })
 - **Row key: `${feedId}|${media_type}:${id}`.** A title can be in several feeds
   (for example Latest and Popular) with different `rank` and feed fields. With
   a plain `media_type:id` key, the two feeds would overwrite each other's row.
-  One collection per media type matches the API's `/discover/:type` resource.
+  One collection per media type matches the API's `/tmdb/discover/:type` resource.
 
 Verified in Node against the installed `@tanstack/db@1.0.0-rc.1.10` and
 `@tanstack/query-db-collection@1.5.5` with a fake 5-page API. Growing the window
@@ -70,13 +70,13 @@ Verified in Node against the installed `@tanstack/db@1.0.0-rc.1.10` and
 ### Details (`detailsCollection`)
 
 `where(and(eq(media_type, type), eq(id, id))).findOne()` becomes
-`GET /v1/:type/:id`. The key is `${media_type}:${id}`. A subset that doesn't
+`GET /v1/tmdb/:type/:id`. The key is `${media_type}:${id}`. A subset that doesn't
 name one title loads nothing; the catalogue is never fetched in full.
 
 ### Recommendations (`recommendationsCollection`)
 
 `where(eq(source, "movie:123")).orderBy(rank).limit(20)` becomes the first page
-of `GET /v1/:type/:id/recommendations`, ranked the same way as Discover.
+of `GET /v1/tmdb/:type/:id/recommendations`, ranked the same way as Discover.
 
 ### Genres and search: plain TanStack Query
 

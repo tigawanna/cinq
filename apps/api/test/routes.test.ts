@@ -29,10 +29,10 @@ describe("GET /v1/health", () => {
   });
 });
 
-describe("GET /v1/discover/:type", () => {
+describe("GET /v1/tmdb/discover/:type", () => {
   it("movie: newest released first, up to today UTC", async () => {
     const fetchMock = mockTmdb(paged([movie]));
-    const res = await request("/v1/discover/movie");
+    const res = await request("/v1/tmdb/discover/movie");
     expect(res.status).toBe(200);
     const url = calledUrl(fetchMock);
     expect(url.origin + url.pathname).toBe("https://api.themoviedb.org/3/discover/movie");
@@ -53,7 +53,7 @@ describe("GET /v1/discover/:type", () => {
 
   it("tv: first_air_date desc, up to today", async () => {
     const fetchMock = mockTmdb(paged([tv]));
-    const res = await request("/v1/discover/tv?page=2&language=en-US&region=ke");
+    const res = await request("/v1/tmdb/discover/tv?page=2&language=en-US&region=ke");
     const p = Object.fromEntries(calledUrl(fetchMock).searchParams);
     expect(calledUrl(fetchMock).pathname).toBe("/3/discover/tv");
     expect(p).toMatchObject({
@@ -74,7 +74,7 @@ describe("GET /v1/discover/:type", () => {
   it("passes through whitelisted filters", async () => {
     const fetchMock = mockTmdb(paged([]));
     await request(
-      "/v1/discover/movie?with_genres=28,12&with_original_language=en&sort_by=revenue.desc&vote_count.gte=100&evil=1",
+      "/v1/tmdb/discover/movie?with_genres=28,12&with_original_language=en&sort_by=revenue.desc&vote_count.gte=100&evil=1",
     );
     const p = Object.fromEntries(calledUrl(fetchMock).searchParams);
     expect(p).toMatchObject({
@@ -87,13 +87,13 @@ describe("GET /v1/discover/:type", () => {
   });
 
   it.each([
-    ["/v1/discover/anime"],
-    ["/v1/discover/tv?sort_by=revenue.desc"],
-    ["/v1/discover/movie?sort_by=title.asc"],
-    ["/v1/discover/movie?with_genres=abc"],
-    ["/v1/discover/movie?vote_count.gte=-1"],
-    ["/v1/discover/movie?language=english!"],
-    ["/v1/discover/movie?region=KEN"],
+    ["/v1/tmdb/discover/anime"],
+    ["/v1/tmdb/discover/tv?sort_by=revenue.desc"],
+    ["/v1/tmdb/discover/movie?sort_by=title.asc"],
+    ["/v1/tmdb/discover/movie?with_genres=abc"],
+    ["/v1/tmdb/discover/movie?vote_count.gte=-1"],
+    ["/v1/tmdb/discover/movie?language=english!"],
+    ["/v1/tmdb/discover/movie?region=KEN"],
   ])("400 for %s", async (path) => {
     const fetchMock = mockTmdb();
     const res = await request(path);
@@ -110,15 +110,15 @@ describe("GET /v1/discover/:type", () => {
     ["42", "42"],
   ])("clamps page=%s to %s", async (input, expected) => {
     const fetchMock = mockTmdb(paged([]));
-    await request(`/v1/discover/movie?page=${input}`);
+    await request(`/v1/tmdb/discover/movie?page=${input}`);
     expect(calledUrl(fetchMock).searchParams.get("page")).toBe(expected);
   });
 });
 
-describe("GET /v1/trending/:type", () => {
+describe("GET /v1/tmdb/trending/:type", () => {
   it("defaults to week and tags media_type", async () => {
     const fetchMock = mockTmdb(paged([movie]));
-    const res = await request("/v1/trending/movie");
+    const res = await request("/v1/tmdb/trending/movie");
     expect(calledUrl(fetchMock).pathname).toBe("/3/trending/movie/week");
     const body = (await res.json()) as { results: Array<{ media_type: string }> };
     expect(body.results[0]?.media_type).toBe("movie");
@@ -126,17 +126,17 @@ describe("GET /v1/trending/:type", () => {
 
   it("supports window=day", async () => {
     const fetchMock = mockTmdb(paged([]));
-    await request("/v1/trending/tv?window=day");
+    await request("/v1/tmdb/trending/tv?window=day");
     expect(calledUrl(fetchMock).pathname).toBe("/3/trending/tv/day");
   });
 
   it("400 on bad window", async () => {
     mockTmdb();
-    expect((await request("/v1/trending/tv?window=month")).status).toBe(400);
+    expect((await request("/v1/tmdb/trending/tv?window=month")).status).toBe(400);
   });
 });
 
-describe("GET /v1/search", () => {
+describe("GET /v1/tmdb/search", () => {
   it("multi drops person results", async () => {
     const fetchMock = mockTmdb(
       paged([
@@ -145,7 +145,7 @@ describe("GET /v1/search", () => {
         { ...tv, media_type: "tv" },
       ]),
     );
-    const res = await request("/v1/search?query=%20dune%20");
+    const res = await request("/v1/tmdb/search?query=%20dune%20");
     const url = calledUrl(fetchMock);
     expect(url.pathname).toBe("/3/search/multi");
     expect(url.searchParams.get("query")).toBe("dune");
@@ -156,27 +156,28 @@ describe("GET /v1/search", () => {
 
   it("type=tv searches tv and tags results", async () => {
     const fetchMock = mockTmdb(paged([tv]));
-    const res = await request("/v1/search?query=x&type=tv");
+    const res = await request("/v1/tmdb/search?query=x&type=tv");
     expect(calledUrl(fetchMock).pathname).toBe("/3/search/tv");
     const body = (await res.json()) as { results: Array<{ media_type: string }> };
     expect(body.results[0]?.media_type).toBe("tv");
   });
 
-  it.each([["/v1/search"], ["/v1/search?query=%20%20"], ["/v1/search?query=x&type=person"]])(
-    "400 for %s",
-    async (path) => {
-      mockTmdb();
-      const res = await request(path);
-      expect(res.status).toBe(400);
-      expect(await res.json()).toMatchObject({ error: { code: "bad_request" } });
-    },
-  );
+  it.each([
+    ["/v1/tmdb/search"],
+    ["/v1/tmdb/search?query=%20%20"],
+    ["/v1/tmdb/search?query=x&type=person"],
+  ])("400 for %s", async (path) => {
+    mockTmdb();
+    const res = await request(path);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: { code: "bad_request" } });
+  });
 });
 
 describe("details, recommendations, genres", () => {
   it("details append videos, credits, external_ids", async () => {
     const fetchMock = mockTmdb({ id: 550, title: "Fight Club" });
-    const res = await request("/v1/movie/550?language=en-US");
+    const res = await request("/v1/tmdb/movie/550?language=en-US");
     const url = calledUrl(fetchMock);
     expect(url.pathname).toBe("/3/movie/550");
     expect(url.searchParams.get("append_to_response")).toBe("videos,credits,external_ids");
@@ -187,29 +188,31 @@ describe("details, recommendations, genres", () => {
 
   it("tv details", async () => {
     const fetchMock = mockTmdb({ id: 1399, name: "GoT" });
-    await request("/v1/tv/1399");
+    await request("/v1/tmdb/tv/1399");
     expect(calledUrl(fetchMock).pathname).toBe("/3/tv/1399");
   });
 
-  it.each([["/v1/movie/abc"], ["/v1/tv/12.5"], ["/v1/movie/0"], ["/v1/movie/abc/recommendations"]])(
-    "400 for non-numeric id %s",
-    async (path) => {
-      const fetchMock = mockTmdb();
-      expect((await request(path)).status).toBe(400);
-      expect(fetchMock).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    ["/v1/tmdb/movie/abc"],
+    ["/v1/tmdb/tv/12.5"],
+    ["/v1/tmdb/movie/0"],
+    ["/v1/tmdb/movie/abc/recommendations"],
+  ])("400 for non-numeric id %s", async (path) => {
+    const fetchMock = mockTmdb();
+    expect((await request(path)).status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
   it("unknown type in details path is 404", async () => {
     mockTmdb();
-    const res = await request("/v1/person/1");
+    const res = await request("/v1/tmdb/person/1");
     expect(res.status).toBe(404);
     expect(await res.json()).toMatchObject({ error: { code: "not_found" } });
   });
 
   it("recommendations are tagged", async () => {
     const fetchMock = mockTmdb(paged([tv]));
-    const res = await request("/v1/tv/1399/recommendations?page=3");
+    const res = await request("/v1/tmdb/tv/1399/recommendations?page=3");
     const url = calledUrl(fetchMock);
     expect(url.pathname).toBe("/3/tv/1399/recommendations");
     expect(url.searchParams.get("page")).toBe("3");
@@ -219,7 +222,7 @@ describe("details, recommendations, genres", () => {
 
   it("genres", async () => {
     const fetchMock = mockTmdb({ genres: [{ id: 28, name: "Action" }] });
-    const res = await request("/v1/genres/movie");
+    const res = await request("/v1/tmdb/genres/movie");
     expect(calledUrl(fetchMock).pathname).toBe("/3/genre/movie/list");
     expect(calledUrl(fetchMock).searchParams.has("page")).toBe(false);
     expect(await res.json()).toEqual({ genres: [{ id: 28, name: "Action" }] });
@@ -231,7 +234,7 @@ describe("TMDB key handling and errors", () => {
   it("v4 token is sent as Bearer header, not in the URL", async () => {
     const v4 = "eyJhbGciOiJIUzI1NiJ9.fake.v4token";
     const fetchMock = mockTmdb(paged([]));
-    await request("/v1/discover/movie", { env: makeEnv({ TMDB_API_KEY: v4 }) });
+    await request("/v1/tmdb/discover/movie", { env: makeEnv({ TMDB_API_KEY: v4 }) });
     const url = calledUrl(fetchMock);
     expect(url.searchParams.has("api_key")).toBe(false);
     const init = fetchMock.mock.calls[0]?.[1] as { headers: Record<string, string> };
@@ -240,7 +243,7 @@ describe("TMDB key handling and errors", () => {
 
   it("missing key gives 503", async () => {
     const fetchMock = mockTmdb();
-    const res = await request("/v1/discover/movie", { env: makeEnv({ TMDB_API_KEY: "  " }) });
+    const res = await request("/v1/tmdb/discover/movie", { env: makeEnv({ TMDB_API_KEY: "  " }) });
     expect(res.status).toBe(503);
     expect(await res.json()).toMatchObject({ error: { code: "tmdb_not_configured" } });
     expect(fetchMock).not.toHaveBeenCalled();
@@ -248,7 +251,7 @@ describe("TMDB key handling and errors", () => {
 
   it.each([500, 401, 429])("TMDB %s gives 502", async (status) => {
     mockTmdb({ status_message: `Invalid API key: ${FAKE_KEY}` }, status);
-    const res = await request("/v1/discover/tv");
+    const res = await request("/v1/tmdb/discover/tv");
     expect(res.status).toBe(502);
     const text = await res.text();
     expect(JSON.parse(text)).toMatchObject({ error: { code: "upstream_error" } });
@@ -257,7 +260,7 @@ describe("TMDB key handling and errors", () => {
 
   it("TMDB 404 gives 404", async () => {
     mockTmdb({ status_message: "not found" }, 404);
-    const res = await request("/v1/movie/999999999");
+    const res = await request("/v1/tmdb/movie/999999999");
     expect(res.status).toBe(404);
   });
 
@@ -269,7 +272,7 @@ describe("TMDB key handling and errors", () => {
         throw new TypeError(`fetch failed for ${url}`);
       }),
     );
-    const res = await request("/v1/discover/movie");
+    const res = await request("/v1/tmdb/discover/movie");
     expect(res.status).toBe(502);
     expect(await res.text()).not.toContain(FAKE_KEY);
   });
@@ -277,15 +280,15 @@ describe("TMDB key handling and errors", () => {
   it("the key never appears in any response body or header", async () => {
     const paths = [
       "/v1/health",
-      "/v1/discover/movie",
-      "/v1/discover/tv",
-      "/v1/trending/movie",
-      "/v1/search?query=x",
-      "/v1/movie/1",
-      "/v1/tv/1/recommendations",
-      "/v1/genres/tv",
+      "/v1/tmdb/discover/movie",
+      "/v1/tmdb/discover/tv",
+      "/v1/tmdb/trending/movie",
+      "/v1/tmdb/search?query=x",
+      "/v1/tmdb/movie/1",
+      "/v1/tmdb/tv/1/recommendations",
+      "/v1/tmdb/genres/tv",
       "/v1/nope",
-      "/v1/discover/bad",
+      "/v1/tmdb/discover/bad",
     ];
     for (const path of paths) {
       mockTmdb(paged([movie]));
@@ -306,7 +309,7 @@ describe("TMDB key handling and errors", () => {
 describe("CORS", () => {
   it("allows configured origins and exposes Retry-After", async () => {
     mockTmdb(paged([]));
-    const res = await request("/v1/discover/movie", {
+    const res = await request("/v1/tmdb/discover/movie", {
       headers: { Origin: "http://localhost:3074" },
     });
     expect(res.headers.get("access-control-allow-origin")).toBe("http://localhost:3074");
@@ -315,7 +318,7 @@ describe("CORS", () => {
 
   it("does not echo unknown origins", async () => {
     mockTmdb(paged([]));
-    const res = await request("/v1/discover/movie", {
+    const res = await request("/v1/tmdb/discover/movie", {
       headers: { Origin: "https://evil.example" },
     });
     expect(res.headers.get("access-control-allow-origin")).toBeNull();
@@ -324,7 +327,7 @@ describe("CORS", () => {
   it("preflight allows Authorization", async () => {
     const { default: app } = await import("../src/index");
     const res = await app.request(
-      "/v1/discover/movie",
+      "/v1/tmdb/discover/movie",
       {
         method: "OPTIONS",
         headers: {

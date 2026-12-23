@@ -12,14 +12,14 @@ describe("edge cache", () => {
     const fetchMock = mockTmdb(body);
 
     const first = makeCtx();
-    const res1 = await request("/v1/discover/movie?page=2&language=en-US", { ctx: first.ctx });
+    const res1 = await request("/v1/tmdb/discover/movie?page=2&language=en-US", { ctx: first.ctx });
     expect(res1.status).toBe(200);
     expect(res1.headers.get("x-cache")).toBe("MISS");
     await first.flush();
     expect(cache.put).toHaveBeenCalledTimes(1);
 
     // Same query, different param order: same cache entry.
-    const res2 = await request("/v1/discover/movie?language=en-US&page=2");
+    const res2 = await request("/v1/tmdb/discover/movie?language=en-US&page=2");
     expect(res2.status).toBe(200);
     expect(res2.headers.get("x-cache")).toBe("HIT");
     expect(await res2.json()).toEqual(await res1.json());
@@ -36,9 +36,9 @@ describe("edge cache", () => {
     stubCaches();
     mockTmdb(body);
     const warm = makeCtx();
-    await request("/v1/genres/movie", { ctx: warm.ctx });
+    await request("/v1/tmdb/genres/movie", { ctx: warm.ctx });
     await warm.flush();
-    const res = await request("/v1/genres/movie", {
+    const res = await request("/v1/tmdb/genres/movie", {
       env: makeEnv({ ANON_RATE_LIMITER: makeLimiter(false) }),
     });
     expect(res.status).toBe(429);
@@ -48,14 +48,14 @@ describe("edge cache", () => {
     const { cache } = stubCaches();
     mockTmdb({}, 500);
     const ctx = makeCtx();
-    expect((await request("/v1/discover/movie", { ctx: ctx.ctx })).status).toBe(502);
+    expect((await request("/v1/tmdb/discover/movie", { ctx: ctx.ctx })).status).toBe(502);
     await ctx.flush();
     expect(cache.put).not.toHaveBeenCalled();
   });
 
   it("cache key is the sorted URL with nothing else", () => {
-    expect(cacheKey("https://api.example/v1/search?type=tv&query=x#frag").url).toBe(
-      "https://api.example/v1/search?query=x&type=tv",
+    expect(cacheKey("https://api.example/v1/tmdb/search?type=tv&query=x#frag").url).toBe(
+      "https://api.example/v1/tmdb/search?query=x&type=tv",
     );
   });
 
@@ -63,9 +63,9 @@ describe("edge cache", () => {
     stubCaches();
     mockTmdb(body);
     const warm = makeCtx();
-    await request("/v1/trending/movie", { ctx: warm.ctx });
+    await request("/v1/tmdb/trending/movie", { ctx: warm.ctx });
     await warm.flush();
-    const res = await request("/v1/trending/movie", {
+    const res = await request("/v1/tmdb/trending/movie", {
       headers: { Origin: "http://localhost:3074" },
     });
     expect(res.headers.get("x-cache")).toBe("HIT");

@@ -198,12 +198,13 @@ export interface SearchQuery extends CommonQuery {
 /** Path builders, handy for clients. */
 export const apiPaths = {
   health: () => `/v1/health`,
-  discover: (type: MediaType) => `/v1/discover/${type}`,
-  trending: (type: MediaType) => `/v1/trending/${type}`,
-  search: () => `/v1/search`,
-  details: (type: MediaType, id: number | string) => `/v1/${type}/${id}`,
-  recommendations: (type: MediaType, id: number | string) => `/v1/${type}/${id}/recommendations`,
-  genres: (type: MediaType) => `/v1/genres/${type}`,
+  discover: (type: MediaType) => `/v1/tmdb/discover/${type}`,
+  trending: (type: MediaType) => `/v1/tmdb/trending/${type}`,
+  search: () => `/v1/tmdb/search`,
+  details: (type: MediaType, id: number | string) => `/v1/tmdb/${type}/${id}`,
+  recommendations: (type: MediaType, id: number | string) =>
+    `/v1/tmdb/${type}/${id}/recommendations`,
+  genres: (type: MediaType) => `/v1/tmdb/genres/${type}`,
 } as const;
 
 /** TMDB image CDN helper. */

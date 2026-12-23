@@ -23,7 +23,7 @@ const v1 = new Hono<AppEnv>()
   .use("*", rateLimit)
   .use("*", edgeCacheMiddleware)
   .route("/", healthRoutes)
-  .route("/", tmdbRoutes);
+  .route("/tmdb", tmdbRoutes);
 
 const app = new Hono<AppEnv>()
   .use(
@@ -39,12 +39,22 @@ const app = new Hono<AppEnv>()
   )
   .route("/v1", v1);
 
+// Scalar sidebar sections; a tag left out of every group is hidden. Spread into
+// the document because `x-tagGroups` is not in hono-openapi's types.
+const tagGroups = {
+  "x-tagGroups": [
+    { name: "meta", tags: ["meta"] },
+    { name: "tmdb", tags: ["discover", "search", "genres", "details"] },
+  ],
+};
+
 // Docs live outside /v1 so auth, rate limit and edge cache do not apply, and
 // are added without chaining so they stay out of the RPC `AppType`.
 app.get(
   "/openapi.json",
   openAPIRouteHandler(app, {
     documentation: {
+      ...tagGroups,
       info: { title: "cinq API", version: "1.0.0", description: "TMDB proxy for the cinq apps." },
       components: {
         securitySchemes: {

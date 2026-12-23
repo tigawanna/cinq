@@ -124,7 +124,7 @@ function fetchPageCached<T>(queryKey: readonly unknown[], fetcher: (signal: Abor
 /**
  * The server-side filters of a discover feed. They are stamped onto every row
  * so the live query can filter on them with plain `eq(...)`, and `queryFn`
- * reads them back out of `where` to build `/v1/discover/:type` params.
+ * reads them back out of `where` to build `/v1/tmdb/discover/:type` params.
  * Empty string / 0 mean "not set".
  */
 export interface DiscoverFeed {
