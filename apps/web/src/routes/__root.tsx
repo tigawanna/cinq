@@ -1,42 +1,51 @@
-import { lazy, Suspense } from "react";
+import paginationCss from "#/components/pagination/pagination.css?url";
 import {
   TanstackQueryProvider,
   getTanstackQueryContext,
-} from "@/lib/tanstack/query/query-provider";
+} from "#/lib/tanstack/query/query-provider";
+import { ErrorPage } from "#/routes/-components/ErrorPage";
+import { NotFoundPage } from "#/routes/-components/NotFoundPage";
+import appCss from "#/styles.css?url";
+import { AppConfig } from "#/utils/system";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/lib/tanstack/router/theme-provider";
-import { viewerqueryOptions, type TViewer } from "@/data-access-layer/auth/viewer";
-import { AppConfig } from "@/utils/system";
 import type { QueryClient } from "@tanstack/react-query";
 import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from "@tanstack/react-router";
-import { Toaster } from "@/components/ui/sonner";
-import appCss from "../styles.css?url";
+import { lazy, Suspense } from "react";
 
-const TanstackDevtools = lazy(() =>
-  import("@/lib/tanstack/devtools/devtools").then((module) => ({
-    default: module.TanstackDevtools,
-  })),
-);
+const AppDevtools = import.meta.env.DEV
+  ? lazy(() =>
+      import("#/lib/tanstack/devtools/app-devtools").then((module) => ({
+        default: module.AppDevtools,
+      })),
+    )
+  : null;
 
 interface RouterContext {
   queryClient: QueryClient;
-  viewer?: TViewer;
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-  beforeLoad: async ({ context }) => {
-    const viewer = await context.queryClient.ensureQueryData(viewerqueryOptions);
-    return { viewer: viewer.data ?? undefined };
-  },
+  errorComponent: ErrorPage,
+  notFoundComponent: NotFoundPage,
   head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: AppConfig.name },
       { name: "description", content: AppConfig.description },
+      { property: "og:type", content: "website" },
+      { property: "og:title", content: AppConfig.name },
+      { property: "og:description", content: AppConfig.description },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      { rel: "stylesheet", href: paginationCss },
+      { rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
       { rel: "icon", href: "/favicon.png", type: "image/png", sizes: "48x48" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      { rel: "manifest", href: "/manifest.json" },
     ],
   }),
   component: RootDocument,
@@ -50,14 +59,16 @@ function RootDocument() {
       <head>
         <HeadContent />
       </head>
-      <body>
+      <body className="min-h-dvh bg-background font-sans wrap-anywhere text-foreground antialiased">
         <ThemeProvider storageKey={AppConfig.themeStorageKey}>
           <TanstackQueryProvider queryClient={queryClient}>
-            <Outlet />
-            <Toaster position="bottom-left" />
-            {import.meta.env.DEV ? (
+            <TooltipProvider>
+              <Outlet />
+              <Toaster />
+            </TooltipProvider>
+            {AppDevtools ? (
               <Suspense fallback={null}>
-                <TanstackDevtools />
+                <AppDevtools />
               </Suspense>
             ) : null}
           </TanstackQueryProvider>

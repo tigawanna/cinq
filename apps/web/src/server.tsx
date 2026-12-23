@@ -1,5 +1,5 @@
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
-import { honoApp } from "@/server/api-routes";
+import { honoApp } from "#/server/api-routes";
 
 type RequestContext = {
   isServer: true;
@@ -21,14 +21,9 @@ type CloudflareServerEntry = {
   ) => Promise<Response> | Response;
 };
 
-function isHonoApiRoute(pathname: string): boolean {
-  return pathname.startsWith("/api") && !pathname.startsWith("/api/auth");
-}
-
 const serverEntry: CloudflareServerEntry = {
-  async fetch(request, env, ctx) {
-    const pathname = new URL(request.url).pathname;
-    if (isHonoApiRoute(pathname)) {
+  fetch(request, env, ctx) {
+    if (new URL(request.url).pathname.startsWith("/api/tmdb")) {
       return honoApp.fetch(request, env, ctx);
     }
 

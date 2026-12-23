@@ -2,13 +2,8 @@ import { SiteIcon } from "@/components/icon/SiteIcon";
 
 export const AppConfig = {
   name: "Cinq",
-  wordmark: "CF",
-  brief: "",
-  description: "Track movies and shows, build watchlists, and share with friends.",
+  wordmark: "Cinq",
+  description: "Browse films, save favorites, and build your watchlist.",
   themeStorageKey: "cinq.theme",
-  links: {
-    github: "https://github.com/tigawanna/cinq",
-    mail: "",
-  },
   icon: SiteIcon,
 };

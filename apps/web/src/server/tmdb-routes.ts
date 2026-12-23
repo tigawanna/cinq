@@ -1,53 +1,112 @@
+import type { MovieDetails200 } from "#/data-access-layer/tmdb/models/MovieDetails";
+import type { TmdbPagedResponse, TmdbMovieResult } from "#/types/tmdb";
+import type { MovieNowPlayingListQueryResponse } from "#/data-access-layer/tmdb/models/MovieNowPlayingList";
+import type { MoviePopularListQueryResponse } from "#/data-access-layer/tmdb/models/MoviePopularList";
+import type { SearchMovieQueryResponse } from "#/data-access-layer/tmdb/models/SearchMovie";
 import { Hono } from "hono";
+import { tmdbFetch } from "./tmdb-client";
 
 type TmdbBindings = { Bindings: CloudflareBindings };
 
-const TMDB_BASE = "https://api.themoviedb.org/3";
+function listParams(c: {
+  req: { query: (key: string) => string | undefined };
+}): Record<string, string> {
+  const params: Record<string, string> = { page: c.req.query("page") ?? "1" };
 
-async function tmdbFetch(path: string, apiKey: string, search = "") {
-  const url = new URL(`${TMDB_BASE}${path}`);
-  url.searchParams.set("api_key", apiKey);
-  if (search) {
-    const extra = new URLSearchParams(search);
-    extra.forEach((value, key) => url.searchParams.set(key, value));
+  const region = c.req.query("region")?.trim();
+  if (region && region !== "global") {
+    params.region = region.toUpperCase();
   }
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw Object.assign(new Error(`TMDB request failed: ${response.status}`), {
-      status: response.status,
-    });
+
+  const language = c.req.query("language")?.trim();
+  if (language) {
+    params.language = language;
   }
-  return response.json();
+
+  const sortBy = c.req.query("sort_by")?.trim();
+  if (sortBy) {
+    params.sort_by = sortBy;
+  }
+
+  return params;
 }
 
 export const tmdbRoutes = new Hono<TmdbBindings>()
-  .get("/discover/movie", async (c) => {
-    const apiKey = c.env.TMDB_API_KEY;
-    if (!apiKey) return c.json({ message: "TMDB_API_KEY not configured" }, 503);
-    const data = await tmdbFetch("/discover/movie", apiKey, c.req.url.split("?")[1] ?? "");
+  .get("/health", (c) =>
+    c.json({
+      ok: true,
+      service: "cinq-web",
+      tmdbConfigured: Boolean(c.env.TMDB_API_KEY),
+    }),
+  )
+  .get("/movies/popular", async (c) => {
+    const data = await tmdbFetch<MoviePopularListQueryResponse>(
+      c.env.TMDB_API_KEY,
+      "/discover/movie",
+      {
+        ...listParams(c),
+        sort_by: c.req.query("sort_by")?.trim() ?? "popularity.desc",
+        include_adult: "false",
+        include_video: "false",
+      },
+    );
+
     return c.json(data);
   })
-  .get("/discover/tv", async (c) => {
-    const apiKey = c.env.TMDB_API_KEY;
-    if (!apiKey) return c.json({ message: "TMDB_API_KEY not configured" }, 503);
-    const data = await tmdbFetch("/discover/tv", apiKey, c.req.url.split("?")[1] ?? "");
+  .get("/movies/trending", async (c) => {
+    const data = await tmdbFetch<MoviePopularListQueryResponse>(
+      c.env.TMDB_API_KEY,
+      "/trending/movie/day",
+      listParams(c),
+    );
+
     return c.json(data);
   })
-  .get("/search/multi", async (c) => {
-    const apiKey = c.env.TMDB_API_KEY;
-    if (!apiKey) return c.json({ message: "TMDB_API_KEY not configured" }, 503);
-    const data = await tmdbFetch("/search/multi", apiKey, c.req.url.split("?")[1] ?? "");
+  .get("/movies/now-playing", async (c) => {
+    const data = await tmdbFetch<MovieNowPlayingListQueryResponse>(
+      c.env.TMDB_API_KEY,
+      "/movie/now_playing",
+      listParams(c),
+    );
+
     return c.json(data);
   })
-  .get("/movie/:id", async (c) => {
-    const apiKey = c.env.TMDB_API_KEY;
-    if (!apiKey) return c.json({ message: "TMDB_API_KEY not configured" }, 503);
-    const data = await tmdbFetch(`/movie/${c.req.param("id")}`, apiKey);
+  .get("/movies/search", async (c) => {
+    const query = c.req.query("query");
+
+    if (!query?.trim()) {
+      return c.json({ message: "query is required" }, 400);
+    }
+
+    const data = await tmdbFetch<SearchMovieQueryResponse>(c.env.TMDB_API_KEY, "/search/movie", {
+      query: query.trim(),
+      include_adult: "false",
+      ...listParams(c),
+    });
+
     return c.json(data);
   })
-  .get("/tv/:id", async (c) => {
-    const apiKey = c.env.TMDB_API_KEY;
-    if (!apiKey) return c.json({ message: "TMDB_API_KEY not configured" }, 503);
-    const data = await tmdbFetch(`/tv/${c.req.param("id")}`, apiKey);
+  .get("/movies/:movieId", async (c) => {
+    const movieId = c.req.param("movieId");
+    const language = c.req.query("language")?.trim();
+    const data = await tmdbFetch<MovieDetails200>(
+      c.env.TMDB_API_KEY,
+      `/movie/${movieId}`,
+      language ? { language } : undefined,
+    );
+    return c.json(data);
+  })
+  .get("/movies/:movieId/recommendations", async (c) => {
+    const movieId = c.req.param("movieId");
+    const language = c.req.query("language")?.trim();
+    const page = c.req.query("page") ?? "1";
+    const data = await tmdbFetch<TmdbPagedResponse<TmdbMovieResult>>(
+      c.env.TMDB_API_KEY,
+      `/movie/${movieId}/recommendations`,
+      {
+        page,
+        ...(language ? { language } : {}),
+      },
+    );
     return c.json(data);
   });

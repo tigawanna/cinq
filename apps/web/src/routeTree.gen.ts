@@ -9,119 +9,117 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AuthLayoutRouteImport } from './routes/auth/layout'
-import { Route as DashboardLayoutRouteImport } from './routes/_dashboard/layout'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthIndexRouteImport } from './routes/auth/index'
-import { Route as AuthSignupRouteImport } from './routes/auth/signup'
-import { Route as DashboardDashboardIndexRouteImport } from './routes/_dashboard/dashboard/index'
-import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as AppRouteRouteImport } from './routes/_app/route'
+import { Route as AppSavedRouteRouteImport } from './routes/_app/_saved/route'
+import { Route as AppBrowseIndexRouteImport } from './routes/_app/browse/index'
+import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
+import { Route as AppSavedFavoritesIndexRouteImport } from './routes/_app/_saved/favorites/index'
+import { Route as AppSavedWatchlistIndexRouteImport } from './routes/_app/_saved/watchlist/index'
+import { Route as AppBrowseMovieMovieIdRouteImport } from './routes/_app/browse/movie/$movieId'
 
-const AuthLayoutRoute = AuthLayoutRouteImport.update({
-  id: '/auth',
-  path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DashboardLayoutRoute = DashboardLayoutRouteImport.update({
-  id: '/_dashboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthIndexRoute = AuthIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AuthLayoutRoute,
-} as any)
-const AuthSignupRoute = AuthSignupRouteImport.update({
-  id: '/signup',
-  path: '/signup',
-  getParentRoute: () => AuthLayoutRoute,
-} as any)
-const DashboardDashboardIndexRoute = DashboardDashboardIndexRouteImport.update({
-  id: '/dashboard/',
-  path: '/dashboard/',
-  getParentRoute: () => DashboardLayoutRoute,
-} as any)
-const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
-  id: '/api/auth/$',
-  path: '/api/auth/$',
+const AppRouteRoute = AppRouteRouteImport.update({
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppSavedRouteRoute = AppSavedRouteRouteImport.update({
+  id: '/_saved',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppBrowseIndexRoute = AppBrowseIndexRouteImport.update({
+  id: '/browse/',
+  path: '/browse/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppSavedFavoritesIndexRoute = AppSavedFavoritesIndexRouteImport.update({
+  id: '/favorites/',
+  path: '/favorites/',
+  getParentRoute: () => AppSavedRouteRoute,
+} as any)
+const AppSavedWatchlistIndexRoute = AppSavedWatchlistIndexRouteImport.update({
+  id: '/watchlist/',
+  path: '/watchlist/',
+  getParentRoute: () => AppSavedRouteRoute,
+} as any)
+const AppBrowseMovieMovieIdRoute = AppBrowseMovieMovieIdRouteImport.update({
+  id: '/browse/movie/$movieId',
+  path: '/browse/movie/$movieId',
+  getParentRoute: () => AppRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/auth': typeof AuthLayoutRouteWithChildren
-  '/auth/signup': typeof AuthSignupRoute
-  '/auth/': typeof AuthIndexRoute
-  '/api/auth/$': typeof ApiAuthSplatRoute
-  '/dashboard/': typeof DashboardDashboardIndexRoute
+  '/browse/': typeof AppBrowseIndexRoute
+  '/settings/': typeof AppSettingsIndexRoute
+  '/browse/movie/$movieId': typeof AppBrowseMovieMovieIdRoute
+  '/favorites/': typeof AppSavedFavoritesIndexRoute
+  '/watchlist/': typeof AppSavedWatchlistIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/auth/signup': typeof AuthSignupRoute
-  '/auth': typeof AuthIndexRoute
-  '/api/auth/$': typeof ApiAuthSplatRoute
-  '/dashboard': typeof DashboardDashboardIndexRoute
+  '/browse': typeof AppBrowseIndexRoute
+  '/settings': typeof AppSettingsIndexRoute
+  '/browse/movie/$movieId': typeof AppBrowseMovieMovieIdRoute
+  '/favorites': typeof AppSavedFavoritesIndexRoute
+  '/watchlist': typeof AppSavedWatchlistIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/_dashboard': typeof DashboardLayoutRouteWithChildren
-  '/auth': typeof AuthLayoutRouteWithChildren
-  '/auth/signup': typeof AuthSignupRoute
-  '/auth/': typeof AuthIndexRoute
-  '/api/auth/$': typeof ApiAuthSplatRoute
-  '/_dashboard/dashboard/': typeof DashboardDashboardIndexRoute
+  '/_app': typeof AppRouteRouteWithChildren
+  '/_app/_saved': typeof AppSavedRouteRouteWithChildren
+  '/_app/browse/': typeof AppBrowseIndexRoute
+  '/_app/settings/': typeof AppSettingsIndexRoute
+  '/_app/browse/movie/$movieId': typeof AppBrowseMovieMovieIdRoute
+  '/_app/_saved/favorites/': typeof AppSavedFavoritesIndexRoute
+  '/_app/_saved/watchlist/': typeof AppSavedWatchlistIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/auth'
-    | '/auth/signup'
-    | '/auth/'
-    | '/api/auth/$'
-    | '/dashboard/'
+    | '/browse/'
+    | '/settings/'
+    | '/browse/movie/$movieId'
+    | '/favorites/'
+    | '/watchlist/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth/signup' | '/auth' | '/api/auth/$' | '/dashboard'
+  to:
+    | '/'
+    | '/browse'
+    | '/settings'
+    | '/browse/movie/$movieId'
+    | '/favorites'
+    | '/watchlist'
   id:
     | '__root__'
     | '/'
-    | '/_dashboard'
-    | '/auth'
-    | '/auth/signup'
-    | '/auth/'
-    | '/api/auth/$'
-    | '/_dashboard/dashboard/'
+    | '/_app'
+    | '/_app/_saved'
+    | '/_app/browse/'
+    | '/_app/settings/'
+    | '/_app/browse/movie/$movieId'
+    | '/_app/_saved/favorites/'
+    | '/_app/_saved/watchlist/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  DashboardLayoutRoute: typeof DashboardLayoutRouteWithChildren
-  AuthLayoutRoute: typeof AuthLayoutRouteWithChildren
-  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  AppRouteRoute: typeof AppRouteRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthLayoutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_dashboard': {
-      id: '/_dashboard'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof DashboardLayoutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/': {
       id: '/'
       path: '/'
@@ -129,68 +127,93 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth/': {
-      id: '/auth/'
-      path: '/'
-      fullPath: '/auth/'
-      preLoaderRoute: typeof AuthIndexRouteImport
-      parentRoute: typeof AuthLayoutRoute
-    }
-    '/auth/signup': {
-      id: '/auth/signup'
-      path: '/signup'
-      fullPath: '/auth/signup'
-      preLoaderRoute: typeof AuthSignupRouteImport
-      parentRoute: typeof AuthLayoutRoute
-    }
-    '/_dashboard/dashboard/': {
-      id: '/_dashboard/dashboard/'
-      path: '/dashboard'
-      fullPath: '/dashboard/'
-      preLoaderRoute: typeof DashboardDashboardIndexRouteImport
-      parentRoute: typeof DashboardLayoutRoute
-    }
-    '/api/auth/$': {
-      id: '/api/auth/$'
-      path: '/api/auth/$'
-      fullPath: '/api/auth/$'
-      preLoaderRoute: typeof ApiAuthSplatRouteImport
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/_saved': {
+      id: '/_app/_saved'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppSavedRouteRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/browse/': {
+      id: '/_app/browse/'
+      path: '/browse'
+      fullPath: '/browse/'
+      preLoaderRoute: typeof AppBrowseIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/settings/': {
+      id: '/_app/settings/'
+      path: '/settings'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/_saved/favorites/': {
+      id: '/_app/_saved/favorites/'
+      path: '/favorites'
+      fullPath: '/favorites/'
+      preLoaderRoute: typeof AppSavedFavoritesIndexRouteImport
+      parentRoute: typeof AppSavedRouteRoute
+    }
+    '/_app/_saved/watchlist/': {
+      id: '/_app/_saved/watchlist/'
+      path: '/watchlist'
+      fullPath: '/watchlist/'
+      preLoaderRoute: typeof AppSavedWatchlistIndexRouteImport
+      parentRoute: typeof AppSavedRouteRoute
+    }
+    '/_app/browse/movie/$movieId': {
+      id: '/_app/browse/movie/$movieId'
+      path: '/browse/movie/$movieId'
+      fullPath: '/browse/movie/$movieId'
+      preLoaderRoute: typeof AppBrowseMovieMovieIdRouteImport
+      parentRoute: typeof AppRouteRoute
     }
   }
 }
 
-interface DashboardLayoutRouteChildren {
-  DashboardDashboardIndexRoute: typeof DashboardDashboardIndexRoute
+interface AppSavedRouteRouteChildren {
+  AppSavedFavoritesIndexRoute: typeof AppSavedFavoritesIndexRoute
+  AppSavedWatchlistIndexRoute: typeof AppSavedWatchlistIndexRoute
 }
 
-const DashboardLayoutRouteChildren: DashboardLayoutRouteChildren = {
-  DashboardDashboardIndexRoute: DashboardDashboardIndexRoute,
+const AppSavedRouteRouteChildren: AppSavedRouteRouteChildren = {
+  AppSavedFavoritesIndexRoute: AppSavedFavoritesIndexRoute,
+  AppSavedWatchlistIndexRoute: AppSavedWatchlistIndexRoute,
 }
 
-const DashboardLayoutRouteWithChildren = DashboardLayoutRoute._addFileChildren(
-  DashboardLayoutRouteChildren,
+const AppSavedRouteRouteWithChildren = AppSavedRouteRoute._addFileChildren(
+  AppSavedRouteRouteChildren,
 )
 
-interface AuthLayoutRouteChildren {
-  AuthSignupRoute: typeof AuthSignupRoute
-  AuthIndexRoute: typeof AuthIndexRoute
+interface AppRouteRouteChildren {
+  AppSavedRouteRoute: typeof AppSavedRouteRouteWithChildren
+  AppBrowseIndexRoute: typeof AppBrowseIndexRoute
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
+  AppBrowseMovieMovieIdRoute: typeof AppBrowseMovieMovieIdRoute
 }
 
-const AuthLayoutRouteChildren: AuthLayoutRouteChildren = {
-  AuthSignupRoute: AuthSignupRoute,
-  AuthIndexRoute: AuthIndexRoute,
+const AppRouteRouteChildren: AppRouteRouteChildren = {
+  AppSavedRouteRoute: AppSavedRouteRouteWithChildren,
+  AppBrowseIndexRoute: AppBrowseIndexRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
+  AppBrowseMovieMovieIdRoute: AppBrowseMovieMovieIdRoute,
 }
 
-const AuthLayoutRouteWithChildren = AuthLayoutRoute._addFileChildren(
-  AuthLayoutRouteChildren,
+const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
+  AppRouteRouteChildren,
 )
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  DashboardLayoutRoute: DashboardLayoutRouteWithChildren,
-  AuthLayoutRoute: AuthLayoutRouteWithChildren,
-  ApiAuthSplatRoute: ApiAuthSplatRoute,
+  AppRouteRoute: AppRouteRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

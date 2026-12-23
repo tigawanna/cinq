@@ -5,7 +5,7 @@ Cinema companion monorepo — track movies and shows, build watchlists, and shar
 ## Stack
 
 - **Monorepo**: pnpm workspaces + Turborepo + vite-plus (oxlint/oxfmt)
-- **Web** (`apps/web`): TanStack Start on Cloudflare Workers, Better Auth, Postgres (Hyperdrive), TMDB proxy
+- **Web** (`apps/web`): TanStack Start on Cloudflare Workers, TMDB proxy, favorites/watchlist stored locally in the browser (no auth yet)
 - **Mobile** (`apps/mobile`): Expo SDK 56, TanStack DB + expo-sqlite persistence, manual sync glue
 - **DB** (`packages/db`): Shared Drizzle Postgres schema and types
 

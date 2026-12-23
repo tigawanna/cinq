@@ -4,8 +4,15 @@ let queryClientInstance: QueryClient | null = null;
 
 export function getTanstackQueryContext() {
   if (!queryClientInstance) {
-    queryClientInstance = new QueryClient();
+    queryClientInstance = new QueryClient({
+      defaultOptions: {
+        queries: {
+          staleTime: 60_000,
+        },
+      },
+    });
   }
+
   return {
     queryClient: queryClientInstance,
   };

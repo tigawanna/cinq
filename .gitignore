@@ -19,7 +19,6 @@ yarn-debug.log*
 yarn-error.*
 .DS_Store
 *.pem
-.evlog/
 .expo/
 expo-env.d.ts
 .kotlin/

@@ -1,17 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "cinq-web",
-  "compatibility_date": "2025-09-02",
+  "compatibility_date": "2026-06-19",
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/server.tsx",
   "observability": {
     "enabled": true,
   },
-  "hyperdrive": [
-    {
-      "binding": "HYPERDRIVE",
-      "id": "00000000-0000-0000-0000-000000000004",
-      "localConnectionString": "postgresql://postgres:postgres@localhost:5432/cinq",
-    },
-  ],
 }

@@ -1,11 +1,10 @@
-.output
-.tanstack
 node_modules
+.DS_Store
 dist
-*.tsbuildinfo
+dist-ssr
+*.local
 .env
-.env.local
 .dev.vars
+.tanstack
 .wrangler
-db.sqlite
-db.sqlite-journal
+.output

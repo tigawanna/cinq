@@ -1,0 +1,20 @@
+{
+  "short_name": "Cinq",
+  "name": "Cinq",
+  "icons": [
+    {
+      "src": "favicon.png",
+      "type": "image/png",
+      "sizes": "48x48"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "type": "image/png",
+      "sizes": "1024x1024"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#1a1210",
+  "background_color": "#1a1210"
+}
