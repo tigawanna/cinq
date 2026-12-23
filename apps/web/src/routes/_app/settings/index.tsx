@@ -1,4 +1,4 @@
-import { db } from "#/data-access-layer/tmdb/local-library-db";
+import { useLocalLibrary } from "#/data-access-layer/tmdb/local-library-provider";
 import { ConfirmDialog } from "#/components/common/ConfirmDialog";
 import { AppConfig } from "#/utils/system";
 import { Button } from "@/components/ui/button";
@@ -15,16 +15,17 @@ export const Route = createFileRoute("/_app/settings/")({
 });
 
 function SettingsPage() {
+  const library = useLocalLibrary();
   const [clearDialogOpen, setClearDialogOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
   const { data: favorites } = useLiveQuery((query) =>
     query
-      .from({ favorite: db.collections.favorites })
+      .from({ favorite: library.favorites })
       .select(({ favorite }) => ({ movieId: favorite.movieId })),
   );
   const { data: watchlist } = useLiveQuery((query) =>
     query
-      .from({ watchlist: db.collections.watchlist })
+      .from({ watchlist: library.watchlist })
       .select(({ watchlist }) => ({ movieId: watchlist.movieId })),
   );
 
@@ -32,8 +33,8 @@ function SettingsPage() {
     setClearing(true);
     try {
       await Promise.all([
-        ...favorites.map((item) => db.collections.favorites.delete(item.movieId).when("settled")),
-        ...watchlist.map((item) => db.collections.watchlist.delete(item.movieId).when("settled")),
+        ...favorites.map((item) => library.favorites.delete(item.movieId).when("settled")),
+        ...watchlist.map((item) => library.watchlist.delete(item.movieId).when("settled")),
       ]);
       toast.success("Local library cleared.");
     } catch {

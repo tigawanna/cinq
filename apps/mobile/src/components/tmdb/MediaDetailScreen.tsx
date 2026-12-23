@@ -1,3 +1,4 @@
+import { useMutation } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -7,7 +8,8 @@ import { Spinner } from "@/components/shared/ui/Spinner";
 import { ErrorScreen } from "@/components/state-screens/ErrorScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { useRecommendations, useTitleDetails } from "@/data-access-layer/tmdb/live-queries";
-import { useIsInWatchlist, useToggleWatchlist } from "@/data-access-layer/watchlist/use-watchlist";
+import { useEventSourcedDb } from "@/data-access-layer/event-sourced/provider";
+import { toggleWatchlistMutation, useIsInWatchlist } from "@/data-access-layer/event-sourced/watchlist-queries";
 import type { CastMember, MediaDetails, MediaType } from "@cinq/tmdb";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import {
@@ -98,14 +100,14 @@ function Recommendations({ type, id }: { type: MediaType; id: number }) {
 
 function SaveButton({ type, details }: { type: MediaType; details: MediaDetails }) {
   const { colors } = useAppTheme();
-  const saved = useIsInWatchlist(type, details.id);
-  const { toggle, error } = useToggleWatchlist();
+  const db = useEventSourcedDb();
+  const saved = useIsInWatchlist({ type, id: details.id });
+  const { mutate: toggle, error } = useMutation(toggleWatchlistMutation(db));
 
   return (
     <View style={styles.saveWrap}>
       <Pressable
-        onPress={() => void toggle({ ...details, media_type: type })}
-        disabled={saved === undefined}
+        onPress={() => toggle({ ...details, media_type: type })}
         android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
         style={[
           styles.saveButton,
@@ -114,7 +116,7 @@ function SaveButton({ type, details }: { type: MediaType; details: MediaDetails 
             : { borderColor: colors.outline, borderWidth: 1 },
         ]}
         accessibilityRole="button"
-        accessibilityState={{ selected: !!saved, disabled: saved === undefined }}
+        accessibilityState={{ selected: saved }}
         accessibilityLabel={saved ? "Remove from watchlist" : "Save to watchlist"}
       >
         <AppIcon

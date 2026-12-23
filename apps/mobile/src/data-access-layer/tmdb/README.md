@@ -123,4 +123,4 @@ calls `liveQuery.collection.reload()`.
 `PersistQueryClientProvider` (AsyncStorage) persists only `tmdb/discover` and
 `tmdb/genres` queries, which gives an instant first paint on a cold start.
 Details, search and raw pages stay in memory. Bump `buster` in
-`src/lib/tanstack/client.ts` if row shapes change.
+`src/lib/tanstack/query/queryclient.ts` if row shapes change.

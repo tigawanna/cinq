@@ -1,4 +1,4 @@
-import { db } from "#/data-access-layer/tmdb/local-library-db";
+import { useLocalLibrary } from "#/data-access-layer/tmdb/local-library-provider";
 import { toSavedRef } from "#/data-access-layer/tmdb/saved-movie-ref";
 import { Bookmark, BookmarkCheck, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,22 +18,23 @@ export function MovieLibraryActions({
   isWatchlisted,
   compact = false,
 }: MovieLibraryActionsProps) {
+  const library = useLocalLibrary();
   async function toggleFavorite(currentlyFavorite: boolean) {
     if (currentlyFavorite) {
-      await db.collections.favorites.delete(movie.id).when("settled");
+      await library.favorites.delete(movie.id).when("settled");
       return;
     }
 
-    await db.collections.favorites.insert(toSavedRef(movie)).when("settled");
+    await library.favorites.insert(toSavedRef(movie)).when("settled");
   }
 
   async function toggleWatchlist(currentlyWatchlisted: boolean) {
     if (currentlyWatchlisted) {
-      await db.collections.watchlist.delete(movie.id).when("settled");
+      await library.watchlist.delete(movie.id).when("settled");
       return;
     }
 
-    await db.collections.watchlist.insert(toSavedRef(movie)).when("settled");
+    await library.watchlist.insert(toSavedRef(movie)).when("settled");
   }
 
   return (

@@ -1,4 +1,4 @@
-import { db } from "#/data-access-layer/tmdb/local-library-db";
+import { useLocalLibrary } from "#/data-access-layer/tmdb/local-library-provider";
 import { movieRecommendationsCollection } from "#/data-access-layer/tmdb/query-collection";
 import { MovieCard } from "#/features/movies/components/MovieCard";
 import type { RecommendationMovieWithLibrary } from "#/types/movie";
@@ -10,13 +10,14 @@ interface MovieRecommendationsProps {
 }
 
 export function MovieRecommendations({ movieId }: MovieRecommendationsProps) {
+  const library = useLocalLibrary();
   const { data: recommendations, isLoading } = useLiveQuery((q) =>
     q
       .from({ movie: movieRecommendationsCollection })
-      .leftJoin({ favorite: db.collections.favorites }, ({ movie, favorite }) =>
+      .leftJoin({ favorite: library.favorites }, ({ movie, favorite }) =>
         eq(movie.id, favorite.movieId),
       )
-      .leftJoin({ watchlist: db.collections.watchlist }, ({ movie, watchlist }) =>
+      .leftJoin({ watchlist: library.watchlist }, ({ movie, watchlist }) =>
         eq(movie.id, watchlist.movieId),
       )
       .where(({ movie }) => eq(movie.sourceMovieId, movieId))

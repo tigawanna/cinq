@@ -1,4 +1,4 @@
-import { ensureDb } from "#/data-access-layer/tmdb/local-library-db";
+import { LocalLibraryProvider } from "#/data-access-layer/tmdb/local-library-provider";
 import { AppActivityNprogress } from "@/components/navigation/nprogress/AppActivityNprogress";
 import { Spinner } from "@/components/ui/spinner";
 import { AppConfig } from "#/utils/system";
@@ -8,7 +8,7 @@ import { withViewTransition } from "#/utils/viewTransition";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Link, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
 import { Bookmark, Film, Menu, Settings, Star } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const navItems = [
   { title: "Browse", href: "/browse", icon: Film },
@@ -89,25 +89,25 @@ function AppNavButton({ item, active, onNavigate, layout = "horizontal" }: AppNa
   );
 }
 
+/** Everything under `/_app` gets the open local library. */
 export function AppShell() {
-  const [dbReady, setDbReady] = useState(false);
+  return (
+    <LocalLibraryProvider
+      fallback={
+        <div className="flex h-svh items-center justify-center">
+          <Spinner className="size-8" />
+        </div>
+      }
+    >
+      <AppLayout />
+    </LocalLibraryProvider>
+  );
+}
+
+function AppLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { navigateTo, isActive } = useAppNavigation();
   const Icon = AppConfig.icon;
-
-  useEffect(() => {
-    void ensureDb().then(() => {
-      setDbReady(true);
-    });
-  }, []);
-
-  if (!dbReady) {
-    return (
-      <div className="flex h-svh items-center justify-center">
-        <Spinner className="size-8" />
-      </div>
-    );
-  }
 
   function handleNavigate(item: NavItem) {
     setMobileMenuOpen(false);

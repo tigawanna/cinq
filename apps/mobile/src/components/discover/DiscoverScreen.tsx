@@ -1,3 +1,4 @@
+import { useDebouncedValue } from "@tanstack/react-pacer/debouncer";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -6,7 +7,6 @@ import { mediaTypeEntering } from "@/components/shared/ui/media-type-transition"
 import { useAuthUser } from "@/data-access-layer/auth/use-auth-user";
 import { signOutUser } from "@/data-access-layer/auth/auth-api";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useResponsiveListView } from "@/hooks/use-responsive-list-view";
 import { activeFilterCount, SORT_OPTIONS, useDiscoverStore } from "@/store/discover-store";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
@@ -29,7 +29,8 @@ export function DiscoverScreen() {
   const list = useResponsiveListView({ key: "discover" });
   const reduceMotion = useReducedMotion();
 
-  const debouncedQuery = useDebouncedValue(query, 350).trim();
+  const [settledQuery] = useDebouncedValue(query, { wait: 350 });
+  const debouncedQuery = settledQuery.trim();
   const searching = debouncedQuery.length >= 2;
   const filterCount = activeFilterCount(feed);
 

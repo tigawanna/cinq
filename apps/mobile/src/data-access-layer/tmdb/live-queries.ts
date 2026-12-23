@@ -19,7 +19,7 @@ import {
   tmdbQueryKeys,
   type DiscoverFeed,
 } from "./collections";
-import { queryClient } from "@/lib/tanstack/client";
+import { queryClient } from "@/lib/tanstack/query/queryclient";
 import type { MediaType } from "@cinq/tmdb";
 
 /** Walks a live query's health tree and returns the newest underlying error. */

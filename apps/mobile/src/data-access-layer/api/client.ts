@@ -1,5 +1,5 @@
 import { getAuthToken } from "@/data-access-layer/auth/auth-api";
-import { env } from "@/lib/env";
+import { clientEnv } from "@/lib/env/client-env";
 import { ApiError, apiErrorFromResponse } from "./errors";
 
 export { ApiError, isApiError } from "./errors";
@@ -14,7 +14,7 @@ export interface ApiRequestOptions {
   anonymous?: boolean;
 }
 
-const API_BASE_URL = env.EXPO_PUBLIC_API_URL.replace(/\/+$/, "");
+const API_BASE_URL = clientEnv.EXPO_PUBLIC_API_URL.replace(/\/+$/, "");
 
 export function buildApiUrl(path: string, params?: Record<string, QueryValue>): string {
   const search = new URLSearchParams();

@@ -1,4 +1,4 @@
-import { db } from "#/data-access-layer/tmdb/local-library-db";
+import { useLocalLibrary } from "#/data-access-layer/tmdb/local-library-provider";
 import { movieBasicCollection } from "#/data-access-layer/tmdb/query-collection";
 import { SavedMovieCard } from "#/features/movies/components/SavedMovieCard";
 import { LoadingState } from "@/components/common/LoadingState";
@@ -11,10 +11,11 @@ export const Route = createFileRoute("/_app/_saved/watchlist/")({
 });
 
 function WatchlistPage() {
+  const library = useLocalLibrary();
   useLiveQuery((q) => q.from({ movie: movieBasicCollection }));
 
   const { data: watchlist, isLoading } = useLiveQuery((query) =>
-    query.from({ watchlist: db.collections.watchlist }).select(({ watchlist }) => ({
+    query.from({ watchlist: library.watchlist }).select(({ watchlist }) => ({
       movieId: watchlist.movieId,
       title: watchlist.title,
       posterPath: watchlist.posterPath,

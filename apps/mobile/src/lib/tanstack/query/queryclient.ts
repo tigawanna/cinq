@@ -1,7 +1,14 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import { QueryClient, type Query } from "@tanstack/react-query";
-import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { MutationCache, QueryClient, type Query, type QueryKey } from "@tanstack/react-query";
+
+/**
+ * Queries to refetch after a mutation succeeds, instead of an `onSuccess` in
+ * each one: `meta: { invalidates: [["tmdb"]] } satisfies InvalidatesMeta`.
+ *
+ * Not declared on Query's `Register`: 5.108's types ignore `mutationMeta` there.
+ */
+export type InvalidatesMeta = { invalidates: QueryKey[] };
 
 /** Retry network failures and 5xx; never 4xx (a 429 must not be retried in a loop). */
 function shouldRetry(failureCount: number, error: unknown) {
@@ -16,6 +23,13 @@ function shouldRetry(failureCount: number, error: unknown) {
  * collection subsets and plain `useQuery` reads share one cache.
  */
 export const queryClient = new QueryClient({
+  mutationCache: new MutationCache({
+    onSuccess: async (_data, _variables, _result, mutation) => {
+      const invalidates = mutation.meta?.invalidates;
+      if (!Array.isArray(invalidates)) return;
+      await Promise.all(invalidates.map((queryKey: QueryKey) => queryClient.invalidateQueries({ queryKey })));
+    },
+  }),
   defaultOptions: {
     queries: {
       staleTime: 1000 * 60 * 5,
@@ -48,5 +62,3 @@ export const persistOptions = {
   buster: "discover-v1",
   dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
 };
-
-export { asyncStoragePersister, PersistQueryClientProvider };

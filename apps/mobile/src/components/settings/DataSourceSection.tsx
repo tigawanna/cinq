@@ -1,15 +1,21 @@
+import { revalidateLogic } from "@tanstack/react-form";
+import { useMutation } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { z } from "zod";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { isApiError } from "@/data-access-layer/api/errors";
 import { verifyTmdbKey } from "@/data-access-layer/tmdb/sources";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
+import { useAppForm } from "@/lib/tanstack/form";
 import { useDataSource } from "@/store/data-source-store";
 import { Divider, Row, Section, settingsStyles } from "./settings-ui";
 
 const TMDB_KEY_PAGE = "https://www.themoviedb.org/settings/api";
+
+const keySchema = z.object({ key: z.string().trim().min(1, "Paste your key first") });
 
 function describeKeyError(error: unknown): string {
   if (isApiError(error)) {
@@ -23,22 +29,20 @@ function describeKeyError(error: unknown): string {
 function KeyForm() {
   const { colors } = useAppTheme();
   const setTmdbKey = useDataSource((s) => s.setTmdbKey);
-  const [draft, setDraft] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const key = draft.trim();
-
-  const save = async () => {
-    setSaving(true);
-    setError(null);
-    try {
+  const save = useMutation({
+    mutationFn: async (key: string) => {
       await verifyTmdbKey(key);
       await setTmdbKey(key);
-    } catch (err) {
-      setError(describeKeyError(err));
-      setSaving(false);
-    }
-  };
+    },
+  });
+  const form = useAppForm({
+    defaultValues: { key: "" },
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: keySchema },
+    // A failed save is shown from the mutation, not as a form error: the form
+    // won't submit again while it has errors, and "try again" has to work.
+    onSubmit: ({ value }) => save.mutateAsync(value.key.trim()).catch(() => undefined),
+  });
 
   return (
     <View style={[settingsStyles.block, styles.form]}>
@@ -46,35 +50,15 @@ function KeyForm() {
         Create a free one on TMDB, then paste the API key or the read access token here. It stays on
         this phone and is only sent to TMDB.
       </Text>
-      <TextInput
-        value={draft}
-        onChangeText={(text) => {
-          setDraft(text);
-          setError(null);
-        }}
-        editable={!saving}
-        placeholder="Paste your key"
-        placeholderTextColor={colors.onSurfaceVariant}
-        accessibilityLabel="TMDB key"
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="off"
-        secureTextEntry
-        style={[
-          styles.input,
-          {
-            color: colors.onSurface,
-            backgroundColor: colors.surfaceContainerHighest,
-            borderColor: error ? colors.error : colors.outlineVariant,
-          },
-        ]}
-      />
-      {error ? (
+      <form.AppField name="key" listeners={{ onChange: () => save.reset() }}>
+        {(field) => <field.PasswordField label="TMDB key" autoComplete="off" />}
+      </form.AppField>
+      {save.error ? (
         <Text
           accessibilityLiveRegion="polite"
           style={[settingsStyles.rowSubtitle, { color: colors.error }]}
         >
-          {error}
+          {describeKeyError(save.error)}
         </Text>
       ) : null}
       <View style={styles.actions}>
@@ -83,12 +67,9 @@ function KeyForm() {
           variant="text"
           onPress={() => void WebBrowser.openBrowserAsync(TMDB_KEY_PAGE)}
         />
-        <ActionButton
-          label={saving ? "Checking…" : "Save key"}
-          variant="filled"
-          disabled={!key || saving}
-          onPress={() => void save()}
-        />
+        <form.AppForm>
+          <form.SubmitButton label="Save key" />
+        </form.AppForm>
       </View>
     </View>
   );
@@ -173,6 +154,5 @@ export function DataSourceSection() {
 
 const styles = StyleSheet.create({
   form: { paddingTop: 0 },
-  input: { height: 48, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, fontSize: 16 },
   actions: { flexDirection: "row", justifyContent: "flex-end", gap: 8 },
 });

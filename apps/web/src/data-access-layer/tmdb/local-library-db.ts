@@ -1,13 +1,15 @@
 import type { Collection } from "@tanstack/db";
 import type { LibraryMovieCollectionId, SavedMovieRef } from "#/types/movie";
 
-type LibraryCollections = Record<LibraryMovieCollectionId, Collection<SavedMovieRef, number>>;
+export type LibraryCollections = Record<
+  LibraryMovieCollectionId,
+  Collection<SavedMovieRef, number>
+>;
 
 // Favorites and watchlist live only in this browser (wa-sqlite on OPFS).
 // Sync to a backend comes later, once web moves to Firebase auth.
 const DATABASE_NAME = "cinq.sqlite";
 
-let collections: LibraryCollections | undefined;
 let opening: Promise<LibraryCollections> | undefined;
 
 async function openLibrary(): Promise<LibraryCollections> {
@@ -42,21 +44,17 @@ async function openLibrary(): Promise<LibraryCollections> {
     watchlist: libraryCollection("watchlist"),
   };
   await Promise.all(Object.values(opened).map((collection) => collection.preload()));
-  collections = opened;
   return opened;
 }
 
-/** Opens the local library once. Await it before reading `db.collections`. */
+/**
+ * Opens the local library once. Only `LocalLibraryProvider` calls this;
+ * components below it use `useLocalLibrary()`. A failed open can be retried.
+ */
 export function ensureDb(): Promise<LibraryCollections> {
-  opening ??= openLibrary();
+  opening ??= openLibrary().catch((error: unknown) => {
+    opening = undefined;
+    throw error;
+  });
   return opening;
 }
-
-export const db = {
-  get collections(): LibraryCollections {
-    if (!collections) {
-      throw new Error("Local library is not open yet: await ensureDb() first.");
-    }
-    return collections;
-  },
-};

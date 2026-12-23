@@ -1,4 +1,4 @@
-import { removeSavedMovie } from "#/data-access-layer/tmdb/remove-saved-movie";
+import { useLocalLibrary } from "#/data-access-layer/tmdb/local-library-provider";
 import type { LibraryMovieCollectionId } from "#/types/movie";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -18,6 +18,7 @@ export function SavedMovieRemoveButton({
   kind,
   className,
 }: SavedMovieRemoveButtonProps) {
+  const library = useLocalLibrary();
   const [pending, setPending] = useState(false);
   const label = kind === "favorite" ? "Remove from favorites" : "Remove from watchlist";
 
@@ -27,7 +28,7 @@ export function SavedMovieRemoveButton({
     setPending(true);
 
     try {
-      await removeSavedMovie(collectionId, movieId);
+      await library[collectionId].delete(movieId).when("settled");
     } finally {
       setPending(false);
     }

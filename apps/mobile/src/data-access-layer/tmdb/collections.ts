@@ -10,7 +10,7 @@
  * Collections are created ONCE, here, at module scope. Never create one in a
  * component or hook.
  */
-import { queryClient } from "@/lib/tanstack/client";
+import { queryClient } from "@/lib/tanstack/query/queryclient";
 import { BasicIndex, createCollection } from "@tanstack/db";
 import {
   parseLoadSubsetOptions,

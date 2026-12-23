@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { watchlistKey, type WatchlistItem } from "./db";
+import { watchlistKey, type WatchlistItem } from "../rows/watchlist-rows";
 
 /**
  * The export file: plain JSON holding the saved titles. The event log stays on

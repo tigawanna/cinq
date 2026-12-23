@@ -1,4 +1,4 @@
-import { db } from "#/data-access-layer/tmdb/local-library-db";
+import { useLocalLibrary } from "#/data-access-layer/tmdb/local-library-provider";
 import { movieBasicCollection } from "#/data-access-layer/tmdb/query-collection";
 import { SavedMovieCard } from "#/features/movies/components/SavedMovieCard";
 import { LoadingState } from "@/components/common/LoadingState";
@@ -11,10 +11,11 @@ export const Route = createFileRoute("/_app/_saved/favorites/")({
 });
 
 function FavoritesPage() {
+  const library = useLocalLibrary();
   useLiveQuery((q) => q.from({ movie: movieBasicCollection }));
 
   const { data: favorites, isLoading } = useLiveQuery((query) =>
-    query.from({ favorite: db.collections.favorites }).select(({ favorite }) => ({
+    query.from({ favorite: library.favorites }).select(({ favorite }) => ({
       movieId: favorite.movieId,
       title: favorite.title,
       posterPath: favorite.posterPath,

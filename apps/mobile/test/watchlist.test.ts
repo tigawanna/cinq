@@ -7,15 +7,12 @@ import {
   BackupError,
   parseBackup,
   serializeBackup,
-} from "@/data-access-layer/watchlist/backup-format";
+} from "@/data-access-layer/event-sourced/backup/format";
+import { close, db, ensureDb } from "@/data-access-layer/event-sourced/collection";
 import {
-  allWatchlistItems,
-  closeDb,
-  db,
-  ensureDb,
   mergeIntoWatchlist,
   toggleWatchlist,
-} from "@/data-access-layer/watchlist/db";
+} from "@/data-access-layer/event-sourced/rows/watchlist-rows";
 
 /** expo-sqlite's async API over Node's SQLite, so the real Expo driver runs. */
 let dir: string;
@@ -54,32 +51,38 @@ const dune = {
   vote_average: 7.8,
 };
 const show = { id: 1, media_type: "tv" as const, name: "Show", poster_path: null, backdrop_path: null };
-const titles = async () => (await allWatchlistItems()).map((item) => item.title).sort();
+const allItems = () => db.collections.watchlist_items.toArray;
+const titles = () => allItems().map((item) => item.title).sort();
 
-beforeEach(() => {
+async function reopen() {
+  await close();
+  await ensureDb();
+}
+
+beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), "cinq-watchlist-"));
+  await ensureDb();
 });
 afterEach(async () => {
-  await closeDb();
+  await close();
   rmSync(dir, { recursive: true });
 });
 
 describe("watchlist", () => {
   it("survives a restart, and keeps a movie and a show with the same id apart", async () => {
-    await toggleWatchlist(dune);
-    await toggleWatchlist(show);
-    await closeDb();
-    expect(await titles()).toEqual(["Dune", "Show"]);
-    await toggleWatchlist(dune);
-    await closeDb();
-    expect(await titles()).toEqual(["Show"]);
+    await toggleWatchlist({ db, media: dune });
+    await toggleWatchlist({ db, media: show });
+    await reopen();
+    expect(titles()).toEqual(["Dune", "Show"]);
+    await toggleWatchlist({ db, media: dune });
+    await reopen();
+    expect(titles()).toEqual(["Show"]);
   });
 
   it("records every change as an event for a later sync", async () => {
-    await toggleWatchlist(dune);
-    await toggleWatchlist(dune);
-    await closeDb();
-    await ensureDb();
+    await toggleWatchlist({ db, media: dune });
+    await toggleWatchlist({ db, media: dune });
+    await reopen();
     expect(db.collections.outbox.toArray.map((event) => event.type).sort()).toEqual([
       "delete",
       "insert",
@@ -87,39 +90,42 @@ describe("watchlist", () => {
   });
 
   it("handles a double tap", async () => {
-    await ensureDb();
-    await Promise.all([toggleWatchlist(dune), toggleWatchlist(dune)]);
-    expect(await titles()).toEqual([]);
+    await Promise.all([toggleWatchlist({ db, media: dune }), toggleWatchlist({ db, media: dune })]);
+    expect(titles()).toEqual([]);
   });
 });
 
 describe("export and import", () => {
   it("round-trips to another phone and merges without touching what is there", async () => {
-    await toggleWatchlist(dune);
-    await toggleWatchlist(show);
-    const file = serializeBackup(await allWatchlistItems());
-    const original = await allWatchlistItems();
+    await toggleWatchlist({ db, media: dune });
+    await toggleWatchlist({ db, media: show });
+    const file = serializeBackup(allItems());
+    const original = allItems();
 
-    await closeDb();
+    await close();
     rmSync(dir, { recursive: true });
     dir = mkdtempSync(join(tmpdir(), "cinq-watchlist-"));
-    await toggleWatchlist({ ...dune, title: "Already here" });
+    await ensureDb();
+    await toggleWatchlist({ db, media: { ...dune, title: "Already here" } });
 
-    expect(await mergeIntoWatchlist(parseBackup(file))).toEqual({ added: 1, skipped: 1 });
-    expect(await titles()).toEqual(["Already here", "Show"]);
-    const copied = (await allWatchlistItems()).find((item) => item.title === "Show");
+    expect(await mergeIntoWatchlist({ db, incoming: parseBackup(file) })).toEqual({ added: 1, skipped: 1 });
+    expect(titles()).toEqual(["Already here", "Show"]);
+    const copied = (allItems()).find((item) => item.title === "Show");
     expect(copied).toMatchObject(original.find((item) => item.title === "Show")!);
-    expect(await mergeIntoWatchlist(parseBackup(file))).toEqual({ added: 0, skipped: 2 });
+    expect(await mergeIntoWatchlist({ db, incoming: parseBackup(file) })).toEqual({ added: 0, skipped: 2 });
   });
 
   it("imports a large list in one go, and it is still there after a restart", async () => {
-    await toggleWatchlist(dune);
-    const [item] = await allWatchlistItems();
+    await toggleWatchlist({ db, media: dune });
+    const [item] = allItems();
     const many = Array.from({ length: 200 }, (_, i) => ({ ...item!, id: i + 1, title: `T${i}` }));
-    const { added } = await mergeIntoWatchlist(parseBackup(serializeBackup(many)));
+    const { added } = await mergeIntoWatchlist({
+      db,
+      incoming: parseBackup(serializeBackup(many)),
+    });
     expect(added).toBe(199);
-    await closeDb();
-    expect(await allWatchlistItems()).toHaveLength(200);
+    await reopen();
+    expect(allItems()).toHaveLength(200);
   });
 
   it.each([

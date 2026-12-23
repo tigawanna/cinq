@@ -8,7 +8,7 @@ import { createPaperTheme } from "@/hooks/theme/paper-theme";
 import { AppThemeProvider, useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useAnalyticsScreenTracking } from "@/lib/react-native-firebase/analytics";
 import { useRegisterCrashalytics } from "@/lib/react-native-firebase/crashalytics/use-register-crashalytics";
-import { persistOptions, PersistQueryClientProvider, queryClient } from "@/lib/tanstack/client";
+import { TanstackQueryProvider } from "@/lib/tanstack/query/query-provider";
 
 export default function RootLayout() {
   useRegisterCrashalytics();
@@ -46,7 +46,7 @@ function ThemedRoot() {
   }, [colors.surface]);
 
   return (
-    <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+    <TanstackQueryProvider>
       <ThemeProvider value={navigationTheme}>
         <PaperProvider theme={paperTheme}>
           <StatusBar style={isDark ? "light" : "dark"} />
@@ -55,6 +55,6 @@ function ThemedRoot() {
           </Stack>
         </PaperProvider>
       </ThemeProvider>
-    </PersistQueryClientProvider>
+    </TanstackQueryProvider>
   );
 }

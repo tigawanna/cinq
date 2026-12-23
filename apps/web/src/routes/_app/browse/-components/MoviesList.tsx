@@ -1,4 +1,4 @@
-import { db } from "#/data-access-layer/tmdb/local-library-db";
+import { useLocalLibrary } from "#/data-access-layer/tmdb/local-library-provider";
 import { movieBasicCollection, moviesCollection } from "#/data-access-layer/tmdb/query-collection";
 import { MovieCard } from "#/features/movies/components/MovieCard";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import { MoviesListWrapper, useClearBrowseFilters } from "./movies-list-wrapper"
 const browseRouteApi = getRouteApi("/_app/browse/");
 
 export function MoviesList() {
+  const library = useLocalLibrary();
   const browseSearch = browseRouteApi.useSearch();
   const clearFilters = useClearBrowseFilters();
 
@@ -33,10 +34,10 @@ export function MoviesList() {
   } = useLiveQuery((q) =>
     q
       .from({ movie: moviesCollection })
-      .leftJoin({ favorite: db.collections.favorites }, ({ movie, favorite }) =>
+      .leftJoin({ favorite: library.favorites }, ({ movie, favorite }) =>
         eq(movie.id, favorite.movieId),
       )
-      .leftJoin({ watchlist: db.collections.watchlist }, ({ movie, watchlist }) =>
+      .leftJoin({ watchlist: library.watchlist }, ({ movie, watchlist }) =>
         eq(movie.id, watchlist.movieId),
       )
       .where(({ movie }) =>

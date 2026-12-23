@@ -1,9 +1,8 @@
-import { zodResolver } from "@hookform/resolvers/zod";
+import { revalidateLogic } from "@tanstack/react-form";
 import { Link, useRouter } from "expo-router";
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
-import { Button, HelperText, Text, TextInput } from "react-native-paper";
+import { Button, HelperText, Text } from "react-native-paper";
 import { z } from "zod";
 import {
   describeAuthError,
@@ -12,17 +11,14 @@ import {
 } from "@/data-access-layer/auth/auth-api";
 import { useAuthUser } from "@/data-access-layer/auth/use-auth-user";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import { useAppForm } from "@/lib/tanstack/form";
 
-const signInSchema = z.object({
+const authSchema = z.object({
   email: z.email("Enter a valid email"),
   password: z.string().min(6, "At least 6 characters"),
+  /** Sign-up only; stays empty when signing in. */
+  displayName: z.string().trim().max(60, "At most 60 characters"),
 });
-
-const signUpSchema = signInSchema.extend({
-  displayName: z.string().trim().max(60).optional(),
-});
-
-type SignUpValues = z.infer<typeof signUpSchema>;
 
 /**
  * Email/password auth against Firebase. The API reads the Firebase ID token,
@@ -34,27 +30,27 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
   const router = useRouter();
   const { available } = useAuthUser();
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
   const isSignUp = mode === "signup";
 
-  const form = useForm<SignUpValues>({
-    resolver: zodResolver(isSignUp ? signUpSchema : signInSchema),
+  const form = useAppForm({
     defaultValues: { email: "", password: "", displayName: "" },
-  });
-
-  const onSubmit = form.handleSubmit(async (values) => {
-    setSubmitError(null);
-    try {
-      if (isSignUp) {
-        await signUpWithEmail(values);
-      } else {
-        await signInWithEmail(values.email, values.password);
+    // Validate on submit first, then on every change.
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: authSchema },
+    onSubmit: async ({ value: { email, password, displayName } }) => {
+      setSubmitError(null);
+      try {
+        if (isSignUp) {
+          await signUpWithEmail({ email, password, displayName: displayName.trim() || undefined });
+        } else {
+          await signInWithEmail(email, password);
+        }
+        if (router.canGoBack()) router.back();
+        else router.replace("/");
+      } catch (error) {
+        setSubmitError(describeAuthError(error));
       }
-      if (router.canGoBack()) router.back();
-      else router.replace("/");
-    } catch (error) {
-      setSubmitError(describeAuthError(error));
-    }
+    },
   });
 
   return (
@@ -80,70 +76,16 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
 
         <View style={styles.fields}>
           {isSignUp ? (
-            <Controller
-              control={form.control}
-              name="displayName"
-              render={({ field }) => (
-                <TextInput
-                  mode="outlined"
-                  label="Name (optional)"
-                  value={field.value ?? ""}
-                  onChangeText={field.onChange}
-                  onBlur={field.onBlur}
-                  autoComplete="name"
-                />
-              )}
-            />
+            <form.AppField name="displayName">
+              {(field) => <field.TextField label="Name (optional)" autoComplete="name" />}
+            </form.AppField>
           ) : null}
-          <Controller
-            control={form.control}
-            name="email"
-            render={({ field, fieldState }) => (
-              <View>
-                <TextInput
-                  mode="outlined"
-                  label="Email"
-                  value={field.value}
-                  onChangeText={field.onChange}
-                  onBlur={field.onBlur}
-                  autoCapitalize="none"
-                  autoComplete="email"
-                  keyboardType="email-address"
-                  error={!!fieldState.error}
-                />
-                <HelperText type="error" visible={!!fieldState.error}>
-                  {fieldState.error?.message}
-                </HelperText>
-              </View>
+          <form.AppField name="email">{(field) => <field.EmailField />}</form.AppField>
+          <form.AppField name="password">
+            {(field) => (
+              <field.PasswordField autoComplete={isSignUp ? "new-password" : "current-password"} />
             )}
-          />
-          <Controller
-            control={form.control}
-            name="password"
-            render={({ field, fieldState }) => (
-              <View>
-                <TextInput
-                  mode="outlined"
-                  label="Password"
-                  value={field.value}
-                  onChangeText={field.onChange}
-                  onBlur={field.onBlur}
-                  secureTextEntry={!showPassword}
-                  autoComplete={isSignUp ? "new-password" : "current-password"}
-                  error={!!fieldState.error}
-                  right={
-                    <TextInput.Icon
-                      icon={showPassword ? "eye-off" : "eye"}
-                      onPress={() => setShowPassword((v) => !v)}
-                    />
-                  }
-                />
-                <HelperText type="error" visible={!!fieldState.error}>
-                  {fieldState.error?.message}
-                </HelperText>
-              </View>
-            )}
-          />
+          </form.AppField>
         </View>
 
         {submitError ? (
@@ -152,15 +94,9 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
           </HelperText>
         ) : null}
 
-        <Button
-          mode="contained"
-          onPress={() => void onSubmit()}
-          loading={form.formState.isSubmitting}
-          disabled={!available || form.formState.isSubmitting}
-          contentStyle={styles.buttonContent}
-        >
-          {isSignUp ? "Create account" : "Sign in"}
-        </Button>
+        <form.AppForm>
+          <form.SubmitButton label={isSignUp ? "Create account" : "Sign in"} disabled={!available} />
+        </form.AppForm>
 
         <Link href={isSignUp ? "/signin" : "/signup"} replace asChild>
           <Button mode="text">
@@ -175,6 +111,5 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { padding: 24, gap: 12, flexGrow: 1, justifyContent: "center" },
-  fields: { gap: 4, marginTop: 12 },
-  buttonContent: { height: 48 },
+  fields: { gap: 12, marginTop: 12 },
 });

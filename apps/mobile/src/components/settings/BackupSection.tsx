@@ -1,54 +1,51 @@
-import { useState } from "react";
-import { ActionButton } from "@/components/shared/ui/ActionButton";
-import { exportWatchlist, importWatchlist } from "@/data-access-layer/watchlist/backup";
-import { BackupError } from "@/data-access-layer/watchlist/backup-format";
+import { useMutation } from "@tanstack/react-query";
+import { BackupError } from "@/data-access-layer/event-sourced/backup/format";
+import { useEventSourcedDb } from "@/data-access-layer/event-sourced/provider";
+import {
+  exportWatchlistMutation,
+  importWatchlistMutation,
+} from "@/data-access-layer/event-sourced/watchlist-queries";
+import { MutationButton } from "@/lib/tanstack/query/MutationButton";
 import { Divider, Row, Section } from "./settings-ui";
-
-type Task = "export" | "import";
 
 const plural = (count: number) => `${count} title${count === 1 ? "" : "s"}`;
 
-async function runImport(): Promise<string | null> {
-  const result = await importWatchlist();
-  if (!result) return null;
-  if (result.added === 0) return "Nothing new: those titles are already saved.";
-  const skipped = result.skipped > 0 ? ` ${plural(result.skipped)} already saved.` : "";
-  return `Added ${plural(result.added)}.${skipped}`;
+function describeError(error: Error, task: string) {
+  return error instanceof BackupError ? error.message : `The ${task} didn't work. Try again.`;
+}
+
+function describeImport({ added, skipped }: { added: number; skipped: number }) {
+  if (added === 0) return "Nothing new: those titles are already saved.";
+  return `Added ${plural(added)}.${skipped > 0 ? ` ${plural(skipped)} already saved.` : ""}`;
 }
 
 /** Moves the watchlist between phones, or to Drive, as a file. No account needed. */
 export function BackupSection() {
-  const [busy, setBusy] = useState<Task | null>(null);
-  const [message, setMessage] = useState<{ task: Task; text: string } | null>(null);
+  const db = useEventSourcedDb();
+  const exporting = useMutation(exportWatchlistMutation(db));
+  const importing = useMutation(importWatchlistMutation(db));
 
-  const run = async (task: Task) => {
-    setBusy(task);
-    setMessage(null);
-    try {
-      const text = task === "import" ? await runImport() : await exportWatchlist().then(() => null);
-      if (text) setMessage({ task, text });
-    } catch (error) {
-      const text = error instanceof BackupError ? error.message : `The ${task} didn't work. Try again.`;
-      setMessage({ task, text });
-    } finally {
-      setBusy(null);
-    }
-  };
+  let exportText = "Save a copy to Google Drive, Files or anywhere else.";
+  if (exporting.error) exportText = describeError(exporting.error, "export");
 
-  const subtitle = (task: Task, idle: string) => (message?.task === task ? message.text : idle);
+  let importText = "Add titles from an exported file. Nothing is removed.";
+  if (importing.error) importText = describeError(importing.error, "import");
+  else if (importing.data) importText = describeImport(importing.data);
 
   return (
     <Section title="Watchlist">
       <Row
         icon="upload"
         title="Export"
-        subtitle={subtitle("export", "Save a copy to Google Drive, Files or anywhere else.")}
+        subtitle={exportText}
         trailing={
-          <ActionButton
-            label={busy === "export" ? "Exporting…" : "Export"}
+          <MutationButton
+            mutation={exporting}
+            label="Export"
+            pendingLabel="Exporting…"
             variant="tonal"
-            disabled={busy !== null}
-            onPress={() => void run("export")}
+            disabled={importing.isPending}
+            onPress={() => exporting.mutate()}
           />
         }
       />
@@ -56,13 +53,15 @@ export function BackupSection() {
       <Row
         icon="download"
         title="Import"
-        subtitle={subtitle("import", "Add titles from an exported file. Nothing is removed.")}
+        subtitle={importText}
         trailing={
-          <ActionButton
-            label={busy === "import" ? "Importing…" : "Import"}
+          <MutationButton
+            mutation={importing}
+            label="Import"
+            pendingLabel="Importing…"
             variant="tonal"
-            disabled={busy !== null}
-            onPress={() => void run("import")}
+            disabled={exporting.isPending}
+            onPress={() => importing.mutate()}
           />
         }
       />

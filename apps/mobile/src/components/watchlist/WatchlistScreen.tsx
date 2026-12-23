@@ -9,8 +9,8 @@ import { MediaTypeTabs } from "@/components/shared/ui/MediaTypeTabs";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { MediaCard } from "@/components/tmdb/MediaCard";
-import type { WatchlistItem } from "@/data-access-layer/watchlist/db";
-import { useWatchlist } from "@/data-access-layer/watchlist/use-watchlist";
+import type { WatchlistItem } from "@/data-access-layer/event-sourced/rows/watchlist-rows";
+import { useWatchlist } from "@/data-access-layer/event-sourced/watchlist-queries";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useResponsiveListView } from "@/hooks/use-responsive-list-view";
 import { useDiscoverStore } from "@/store/discover-store";
@@ -37,7 +37,7 @@ export function WatchlistScreen() {
   const { top } = useSafeAreaInsets();
   const router = useRouter();
   const bottomInset = useFloatingTabBarInset();
-  const { status, items, error, retry } = useWatchlist();
+  const { items, isLoading } = useWatchlist();
   const mediaType = useDiscoverStore((s) => s.mediaType);
   const setMediaType = useDiscoverStore((s) => s.setMediaType);
   // Shares the grid/list choice with Discover.
@@ -56,19 +56,8 @@ export function WatchlistScreen() {
   );
 
   let body: React.ReactNode;
-  if (status === "loading" || list.isLoadingOrientation) {
+  if (isLoading || list.isLoadingOrientation) {
     body = <LoadingScreen label="Loading your watchlist…" />;
-  } else if (status === "error") {
-    body = (
-      <EmptyScreen
-        icon="close"
-        title="Couldn't open your watchlist"
-        message="It's stored on this phone. Try again, or restart the app."
-        hint={error?.message}
-        actionLabel="Retry"
-        onAction={() => void retry()}
-      />
-    );
   } else {
     body = (
       <FlatList
@@ -97,7 +86,7 @@ export function WatchlistScreen() {
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
       <View style={[styles.header, { paddingTop: top + 16 }]}>
         <MediaTypeTabs value={mediaType} onChange={setMediaType} />
-        {status === "ready" ? (
+        {!isLoading ? (
           <Text style={[styles.count, { color: colors.onSurfaceVariant }]}>
             {rows.length} saved {noun}
             {rows.length === 1 ? "" : "s"}

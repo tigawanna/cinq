@@ -1,4 +1,4 @@
-import { db } from "#/data-access-layer/tmdb/local-library-db";
+import { useLocalLibrary } from "#/data-access-layer/tmdb/local-library-provider";
 import {
   movieBasicCollection,
   movieDetailCollection,
@@ -27,6 +27,7 @@ export const Route = createFileRoute("/_app/browse/movie/$movieId")({
 });
 
 function MovieDetailsPage() {
+  const library = useLocalLibrary();
   const { movieId } = Route.useParams();
   const router = useRouter();
   const id = Number(movieId);
@@ -55,15 +56,11 @@ function MovieDetailsPage() {
   const isDetailError = isLoadingError || isSyncError;
 
   const { data: favoriteRows } = useLiveQuery((q) =>
-    q
-      .from({ favorite: db.collections.favorites })
-      .where(({ favorite }) => eq(favorite.movieId, id)),
+    q.from({ favorite: library.favorites }).where(({ favorite }) => eq(favorite.movieId, id)),
   );
 
   const { data: watchlistRows } = useLiveQuery((q) =>
-    q
-      .from({ watchlist: db.collections.watchlist })
-      .where(({ watchlist }) => eq(watchlist.movieId, id)),
+    q.from({ watchlist: library.watchlist }).where(({ watchlist }) => eq(watchlist.movieId, id)),
   );
 
   // First available source wins: cached basic → browse → recommendations → freshly fetched detail.

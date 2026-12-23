@@ -5,7 +5,7 @@ Status: `now` = being built, `next` = up after current work, `future` = agreed d
 ## Watchlists (replaces the single Collection)
 
 Today there is one watchlist, stored only on the device (SQLite, event-sourced; see
-`apps/mobile/src/data-access-layer/watchlist`). No account, no Firestore. Moving to another
+`apps/mobile/src/data-access-layer/event-sourced`). No account, no Firestore. Moving to another
 phone is export/import of a file in Settings.
 The direction is many named watchlists that can be shared. We start small and grow in phases;
 each phase should ship on its own and not need the next one.
