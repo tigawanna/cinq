@@ -2,14 +2,15 @@
  * Request schemas: they validate and normalize input, and document it in the
  * OpenAPI spec. Error messages are what the client sees in a 400.
  */
-import { z } from "zod";
 import {
+  clampPage,
   DEFAULT_MIN_VOTES,
   DISCOVER_SORTS,
+  type DiscoverSortBy,
   MAX_PAGE,
   MAX_QUERY_LENGTH,
-  clampPage,
-} from "../data-access-layer/tmdb/params";
+} from "@cinq/tmdb";
+import { z } from "zod";
 
 /** Blank or whitespace-only query values count as absent; others are trimmed. */
 const optionalText = <T extends z.ZodType>(schema: T) =>
@@ -26,7 +27,7 @@ export const mediaIdParam = mediaTypeParam.extend({
     .string()
     .regex(/^\d{1,10}$/, "id must be a positive integer")
     .refine((v) => Number(v) > 0, "id must be a positive integer")
-    .transform((v) => String(Number(v)))
+    .transform(Number)
     .meta({ description: "TMDB id.", example: "550" }),
 });
 
@@ -36,7 +37,7 @@ export const commonQuery = z.object({
   page: z
     .string()
     .optional()
-    .transform(clampPage)
+    .transform((v) => clampPage(Number.parseInt(v ?? "", 10)))
     .meta({
       description: `1..${MAX_PAGE}. Out of range or invalid values are clamped.`,
       example: "1",
@@ -69,8 +70,8 @@ export const trendingQuery = commonQuery.extend({
 /* ---------- /discover/:type ---------- */
 
 const allSorts = [...new Set([...DISCOVER_SORTS.movie, ...DISCOVER_SORTS.tv])] as [
-  string,
-  ...string[],
+  DiscoverSortBy,
+  ...DiscoverSortBy[],
 ];
 
 export const discoverQuery = commonQuery.extend({
@@ -89,7 +90,7 @@ export const discoverQuery = commonQuery.extend({
     z
       .string()
       .regex(/^\d{1,7}$/, "vote_count.gte must be a non-negative integer")
-      .transform((v) => String(Number(v))),
+      .transform(Number),
   ).meta({ description: `Default ${DEFAULT_MIN_VOTES}.` }),
 });
 
@@ -108,7 +109,3 @@ export const searchQuery = commonQuery.extend({
     .transform((t) => t ?? "multi")
     .meta({ description: 'Default "multi" (movies and tv, never people).' }),
 });
-
-export type CommonQueryOut = z.output<typeof commonQuery>;
-export type DiscoverQueryOut = z.output<typeof discoverQuery>;
-export type SearchQueryOut = z.output<typeof searchQuery>;

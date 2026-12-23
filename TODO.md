@@ -4,25 +4,27 @@ Status: `now` = being built, `next` = up after current work, `future` = agreed d
 
 ## Watchlists (replaces the single Collection)
 
-Today a signed-in user has one flat collection at `users/{uid}/collection/{media_type}:{id}`.
+Today there is one watchlist, stored only on the device (SQLite, event-sourced; see
+`apps/mobile/src/data-access-layer/watchlist`). No account, no Firestore. Moving to another
+phone is export/import of a file in Settings.
 The direction is many named watchlists that can be shared. We start small and grow in phases;
 each phase should ship on its own and not need the next one.
 
 ### Phase 1 — Multiple private watchlists · `next`
 
 - [ ] A user can create, rename and delete watchlists (name, optional emoji/cover).
-- [ ] Migrate the existing collection into a default list named "Watchlist".
+- [x] Saved titles live in a default list (`list_id: "watchlist"`), so named lists need no migration.
 - [ ] Poster bookmark button on Discover / search / detail:
   - filled = title is in at least one of your lists
   - outlined = not in any list; tap opens the quick-add popover
 - [ ] Quick-add popover: your 5 most recently _added-to_ lists (track `last_added_at` per list),
       tick to add/remove, "New watchlist" at the bottom, "All lists" if you have more than 5.
-- [ ] Collection tab becomes the Watchlists hub (list of lists → list detail grid).
+- [ ] Watchlist tab becomes the Watchlists hub (list of lists → list detail grid).
 
 ### Phase 2 — Public / private · `future`
 
 - [ ] `visibility: "private" | "public"` per list; private by default.
-- [ ] Public lists are readable by anyone with the link (Firestore rules + share link / deep link).
+- [ ] Public lists are readable by anyone with the link (needs a server, not decided; share link / deep link).
 - [ ] Visibility toggle and share action on the list detail screen.
 
 ### Phase 3 — Shared lists with friends · `future`
@@ -38,7 +40,10 @@ each phase should ship on its own and not need the next one.
 - [ ] Optional voting / ranking of items within the list.
 - [ ] Discover surface for popular community lists.
 
-### Data model sketch (Firestore, designed for phase 4 from the start)
+### Data model sketch (Firestore, superseded)
+
+Written before the app went local-first. Kept for the fields that sharing will need; where
+shared lists live (phases 2-4) is open.
 
 ```
 lists/{listId}
@@ -56,7 +61,3 @@ lists/{listId}/items/{media_type}:{id}
 users/{uid}/memberships/{listId}         # lets "my lists" and quick-add query fast
   role, last_added_at
 ```
-
-Phase 1 only uses `owner_uid`, `name`, `item_count`, `last_added_at` and the items
-subcollection, but putting lists at the top level (not under `users/{uid}`) means sharing
-later is a rules + fields change, not a data migration.

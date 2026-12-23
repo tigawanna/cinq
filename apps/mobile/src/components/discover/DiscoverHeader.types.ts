@@ -1,4 +1,4 @@
-import type { DiscoverSortBy, MediaType } from "@/data-access-layer/tmdb/types";
+import type { DiscoverSortBy, MediaType } from "@cinq/tmdb";
 import type { ListOrientation } from "@/hooks/use-responsive-list-view";
 
 export interface AccountMenuState {

@@ -5,13 +5,25 @@ All TMDB reads in the app go through this folder. Components call the hooks in
 collection's state or call the API directly.
 
 ```
-api.ts            typed fetchers for /v1 (uses ../api/client.ts: auth header, 401 retry, ApiError)
-types.ts          response types mirrored from the API contract (TODO: @cinq/api/contract)
+api.ts            the requests, sent through ./sources
+sources.ts        who answers: TMDB directly (default) or the Cinq API; errors become ApiError
 paging.ts         pure helpers: subset window (rank) -> TMDB page numbers
 collections.ts    the on-demand collections, created once at module scope
 live-queries.ts   useDiscoverFeed / useTitleDetails / useRecommendations
 query-options.ts  plain TanStack Query reads: genres, search
 ```
+
+## Where the data comes from
+
+`@cinq/tmdb` (packages/tmdb) owns the types and the TMDB client. Its `TmdbApi`
+interface has two implementations in `sources.ts`, picked per request from
+`useDataSource` (Settings > Movie data):
+
+- **device** (default): the SDK client, with the user's own key from SecureStore.
+- **server**: the same operations over `/v1/tmdb/*`, via `../api/client.ts`.
+
+Both return the same shapes, so query keys and cached rows are shared. Changing
+the source or key bumps `revision`, which makes a visible `ErrorScreen` retry.
 
 ## Why on-demand (query-driven) sync
 

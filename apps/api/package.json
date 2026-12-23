@@ -11,10 +11,11 @@
     "deploy": "wrangler deploy",
     "test": "vp test run",
     "test:live": "LIVE_TMDB=1 vp test run test/live.test.ts",
-    "check-types": "tsgo --noEmit",
+    "check-types": "tsc --noEmit",
     "cf:typegen": "wrangler types --env-interface CloudflareBindings"
   },
   "dependencies": {
+    "@cinq/tmdb": "workspace:*",
     "@scalar/hono-api-reference": "^0.12.34",
     "hono": "^4.13.27",
     "hono-openapi": "^1.7.0",
@@ -24,7 +25,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",
     "@types/node": "^22.10.2",
-    "@typescript/native-preview": "7.0.0-dev.20260621.1",
+    "typescript": "7.1.2",
     "vite": "catalog:",
     "wrangler": "^4.100.0"
   }

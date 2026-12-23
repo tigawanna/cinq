@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { MediaDetailScreen } from "@/components/tmdb/MediaDetailScreen";
-import { isMediaType } from "@/data-access-layer/tmdb/types";
+import { isMediaType } from "@cinq/tmdb";
 
 export default function TitleDetailRoute() {
   const params = useLocalSearchParams<{ type: string; id: string }>();

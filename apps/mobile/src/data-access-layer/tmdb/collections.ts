@@ -21,12 +21,12 @@ import { ApiError } from "@/data-access-layer/api/errors";
 import { fetchDetails, fetchDiscoverPage, fetchRecommendationsPage } from "./api";
 import { loadRankedPages } from "./paging";
 import type {
-  DiscoverParams,
+  DiscoverQuery,
   DiscoverSortBy,
   MediaDetails,
-  MediaSummary,
+  MediaResult,
   MediaType,
-} from "./types";
+} from "@cinq/tmdb";
 
 export { TMDB_PAGE_SIZE } from "./paging";
 
@@ -135,7 +135,7 @@ export interface DiscoverFeed {
   vote_count_gte: number;
 }
 
-export type DiscoverRow = MediaSummary &
+export type DiscoverRow = MediaResult &
   DiscoverFeed & {
     /** `${feedId}|${media_type}:${id}`. See README for why the feed is in the key. */
     key: string;
@@ -167,7 +167,7 @@ function feedFromFilters(type: MediaType, filters: SimpleComparison[]): Discover
   };
 }
 
-function feedToParams(feed: DiscoverFeed): DiscoverParams {
+function feedToParams(feed: DiscoverFeed): DiscoverQuery {
   return {
     sort_by: feed.sort_by,
     with_genres: feed.with_genres || undefined,
@@ -229,7 +229,7 @@ export type DiscoverCollection = (typeof discoverCollections)[MediaType];
 // Recommendations for a title
 // ---------------------------------------------------------------------------
 
-export type RecommendationRow = MediaSummary & {
+export type RecommendationRow = MediaResult & {
   /** `${source}|${media_type}:${id}` */
   key: string;
   /** The title these are recommended for, `${type}:${id}`. */

@@ -1,6 +1,5 @@
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
-import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
@@ -13,55 +12,15 @@ import { ACCENTS, type AccentId } from "@/hooks/theme/brand";
 import { isDynamicPalette, supportsSeedPalettes } from "@/hooks/theme/material-palette";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useThemeSettings, type AppearanceMode } from "@/store/theme-settings-store";
+import { BackupSection } from "./BackupSection";
+import { DataSourceSection } from "./DataSourceSection";
+import { Divider, Row, Section, settingsStyles } from "./settings-ui";
 
 const APPEARANCE_OPTIONS = [
   { value: "system", label: "Auto", icon: "brightness_auto" },
   { value: "light", label: "Light", icon: "light_mode" },
   { value: "dark", label: "Dark", icon: "dark_mode" },
 ] as const satisfies readonly { value: AppearanceMode; label: string; icon: AppIconName }[];
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const { colors } = useAppTheme();
-  return (
-    <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: colors.onSurfaceVariant }]}>{title}</Text>
-      <View style={[styles.card, { backgroundColor: colors.surfaceContainerLow }]}>{children}</View>
-    </View>
-  );
-}
-
-function Row({
-  icon,
-  title,
-  subtitle,
-  trailing,
-  disabled,
-}: {
-  icon: AppIconName;
-  title: string;
-  subtitle?: string;
-  trailing?: ReactNode;
-  disabled?: boolean;
-}) {
-  const { colors } = useAppTheme();
-  return (
-    <View style={[styles.row, disabled && styles.disabled]}>
-      <View style={[styles.rowIcon, { backgroundColor: colors.secondaryContainer }]}>
-        <AppIcon name={icon} size={20} color={colors.onSecondaryContainer} />
-      </View>
-      <View style={styles.rowText}>
-        <Text style={[styles.rowTitle, { color: colors.onSurface }]}>{title}</Text>
-        {subtitle ? <Text style={[styles.rowSubtitle, { color: colors.onSurfaceVariant }]}>{subtitle}</Text> : null}
-      </View>
-      {trailing}
-    </View>
-  );
-}
-
-function Divider() {
-  const { colors } = useAppTheme();
-  return <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />;
-}
 
 function AccountCard() {
   const { colors } = useAppTheme();
@@ -71,7 +30,7 @@ function AccountCard() {
   const initial = (name ?? "?").trim().charAt(0).toUpperCase();
 
   return (
-    <View style={[styles.card, styles.account, { backgroundColor: colors.surfaceContainerLow }]}>
+    <View style={[settingsStyles.card, styles.account, { backgroundColor: colors.surfaceContainerLow }]}>
       <View style={[styles.avatar, { backgroundColor: user ? colors.primary : colors.surfaceContainerHighest }]}>
         {user ? (
           <Text style={[styles.avatarText, { color: colors.onPrimary }]}>{initial}</Text>
@@ -79,15 +38,15 @@ function AccountCard() {
           <AppIcon name="person" size={26} color={colors.onSurfaceVariant} />
         )}
       </View>
-      <View style={styles.rowText}>
+      <View style={settingsStyles.rowText}>
         <Text numberOfLines={1} style={[styles.accountName, { color: colors.onSurface }]}>
           {user ? (user.displayName ?? "Signed in") : "Not signed in"}
         </Text>
-        <Text numberOfLines={1} style={[styles.rowSubtitle, { color: colors.onSurfaceVariant }]}>
+        <Text numberOfLines={1} style={[settingsStyles.rowSubtitle, { color: colors.onSurfaceVariant }]}>
           {user
             ? (user.email ?? "")
             : available
-              ? "Sign in to save titles on every device"
+              ? "Raises your Cinq server limit"
               : "Sign in isn't available in this build"}
         </Text>
       </View>
@@ -156,7 +115,7 @@ function AccentSwatches() {
   );
 }
 
-/** Settings tab: account, light/dark, wallpaper colours and accent colour. */
+/** Settings tab: account, movie data source, watchlist backup, light/dark, wallpaper colours and accent colour. */
 export function SettingsScreen() {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
@@ -169,14 +128,19 @@ export function SettingsScreen() {
       style={{ backgroundColor: colors.surface }}
       contentContainerStyle={[styles.content, { paddingTop: top + 16, paddingBottom: bottomInset + 8 }]}
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
     >
       <Text style={[styles.title, { color: colors.onSurface }]}>Settings</Text>
 
       <AccountCard />
 
+      <DataSourceSection />
+
+      <BackupSection />
+
       <Section title="Appearance">
-        <View style={styles.block}>
-          <Text style={[styles.rowTitle, { color: colors.onSurface }]}>Theme</Text>
+        <View style={settingsStyles.block}>
+          <Text style={[settingsStyles.rowTitle, { color: colors.onSurface }]}>Theme</Text>
           <SegmentedSwitch size="medium" options={APPEARANCE_OPTIONS} value={appearance} onChange={setAppearance} />
         </View>
       </Section>
@@ -204,10 +168,10 @@ export function SettingsScreen() {
         {supportsSeedPalettes ? (
           <>
             <Divider />
-            <View style={styles.block}>
-              <View style={styles.rowText}>
-                <Text style={[styles.rowTitle, { color: colors.onSurface }]}>Accent colour</Text>
-                <Text style={[styles.rowSubtitle, { color: colors.onSurfaceVariant }]}>
+            <View style={settingsStyles.block}>
+              <View style={settingsStyles.rowText}>
+                <Text style={[settingsStyles.rowTitle, { color: colors.onSurface }]}>Accent colour</Text>
+                <Text style={[settingsStyles.rowSubtitle, { color: colors.onSurfaceVariant }]}>
                   {isDynamicPalette && dynamicColor
                     ? "Pick one to turn wallpaper colours off"
                     : "Cinq is the default. Each has a light and dark version."}
@@ -222,7 +186,11 @@ export function SettingsScreen() {
       <Section title="About">
         <Row icon="info" title="Cinq" subtitle={`Version ${version}`} />
         <Divider />
-        <Row icon="movie" title="Movie and show data" subtitle="Provided by TMDB" />
+        <Row
+          icon="movie"
+          title="Movie and show data"
+          subtitle="This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB."
+        />
       </Section>
     </ScrollView>
   );
@@ -231,17 +199,6 @@ export function SettingsScreen() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, gap: 20 },
   title: { fontSize: 32, fontWeight: "800", letterSpacing: -0.4, paddingHorizontal: 4 },
-  section: { gap: 8 },
-  sectionTitle: { fontSize: 13, fontWeight: "700", letterSpacing: 0.6, textTransform: "uppercase", paddingHorizontal: 8 },
-  card: { borderRadius: 24, overflow: "hidden" },
-  block: { padding: 16, gap: 14 },
-  row: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 14 },
-  rowIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  rowText: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: 16, fontWeight: "600" },
-  rowSubtitle: { fontSize: 13, lineHeight: 18 },
-  disabled: { opacity: 0.55 },
-  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: 16 },
   account: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16 },
   avatar: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
   avatarText: { fontSize: 22, fontWeight: "800" },

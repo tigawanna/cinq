@@ -1,0 +1,67 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as SecureStore from "expo-secure-store";
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+
+/**
+ * Who answers catalogue requests.
+ * - `device`: the phone calls TMDB itself, with the user's own key.
+ * - `server`: the Cinq API does it, with its key.
+ */
+export type DataSource = "device" | "server";
+
+interface DataSourceState {
+  source: DataSource;
+  /** The user's TMDB key. Lives in the device keystore, never in AsyncStorage. */
+  tmdbKey: string | null;
+  /** Goes up when the source or key changes, so failed screens know to retry. */
+  revision: number;
+  setSource: (source: DataSource) => void;
+  /** Saves (or, with null, forgets) the key on this device. */
+  setTmdbKey: (key: string | null) => Promise<void>;
+}
+
+const KEY_NAME = "tmdb-api-key";
+
+let onHydrated: () => void;
+const hydrated = new Promise<void>((resolve) => {
+  onHydrated = resolve;
+});
+
+export const useDataSource = create<DataSourceState>()(
+  persist(
+    (set) => ({
+      source: "device",
+      tmdbKey: null,
+      revision: 0,
+      setSource: (source) => set((s) => ({ source, revision: s.revision + 1 })),
+      setTmdbKey: async (tmdbKey) => {
+        if (tmdbKey) await SecureStore.setItemAsync(KEY_NAME, tmdbKey);
+        else await SecureStore.deleteItemAsync(KEY_NAME);
+        set((s) => ({ tmdbKey, revision: s.revision + 1 }));
+      },
+    }),
+    {
+      name: "data-source",
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: ({ source }) => ({ source }),
+      // Runs on failure too, so a broken store can't block requests forever.
+      onRehydrateStorage: () => () => onHydrated(),
+    },
+  ),
+);
+
+async function loadKey() {
+  try {
+    const tmdbKey = await SecureStore.getItemAsync(KEY_NAME);
+    if (tmdbKey) useDataSource.setState({ tmdbKey });
+  } catch {
+    // Unreadable (e.g. restored to another phone): the user enters it again.
+  }
+}
+
+/**
+ * Resolves once the saved source and key are in memory. Requests wait for it;
+ * otherwise a cold start would briefly use the defaults.
+ */
+export const dataSourceReady = Promise.all([hydrated, loadKey()]);

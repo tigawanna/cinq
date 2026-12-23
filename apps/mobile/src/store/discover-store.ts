@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { DiscoverFeed } from "@/data-access-layer/tmdb/collections";
-import type { DiscoverSortBy, MediaType } from "@/data-access-layer/tmdb/types";
+import type { DiscoverSortBy, MediaType } from "@cinq/tmdb";
 
 /** "Latest released" is the default feed for both tabs. */
 export const DEFAULT_FEEDS: Record<MediaType, DiscoverFeed> = {

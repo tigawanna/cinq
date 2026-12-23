@@ -1,21 +1,6 @@
-import { Hono } from "hono";
+import { createTmdbClient } from "@cinq/tmdb";
+import { type Context, Hono } from "hono";
 import { describeRoute } from "hono-openapi";
-import type {
-  DetailsFor,
-  DiscoverResponse,
-  GenresResponse,
-  Paged,
-  RecommendationsResponse,
-  SearchResponse,
-  TrendingResponse,
-} from "../contract";
-import {
-  discoverParams,
-  keepMovieAndTv,
-  requireTmdbKey,
-  tagResults,
-  tmdbFetch,
-} from "../data-access-layer/tmdb";
 import type { AppEnv } from "../lib/env";
 import { commonErrorResponses, jsonOk, notFoundResponse, validate } from "../lib/openapi";
 import { CACHE_TTL, cacheControl } from "../middleware/cache";
@@ -30,7 +15,8 @@ import {
 } from "../schemas/query";
 import { genresResponse, mediaDetails, pagedMedia } from "../schemas/responses";
 
-type RawPaged = Paged<Record<string, unknown>>;
+/** The key is read per request, so `wrangler secret put` rotates it with no deploy. */
+const tmdb = (c: Context<AppEnv>) => createTmdbClient({ apiKey: c.env.TMDB_API_KEY });
 
 export const tmdbRoutes = new Hono<AppEnv>()
   .get(
@@ -46,11 +32,9 @@ export const tmdbRoutes = new Hono<AppEnv>()
     validate("query", discoverQuery),
     async (c) => {
       const { type } = c.req.valid("param");
-      const params = discoverParams(type, c.req.valid("query"));
-      const key = requireTmdbKey(c.env);
-      const data = await tmdbFetch<RawPaged>(key, `/discover/${type}`, params);
+      const data = await tmdb(c).discover(type, c.req.valid("query"));
       c.header("Cache-Control", cacheControl(CACHE_TTL.list));
-      return c.json(tagResults(data, type) as unknown as DiscoverResponse<typeof type>);
+      return c.json(data);
     },
   )
   .get(
@@ -64,11 +48,9 @@ export const tmdbRoutes = new Hono<AppEnv>()
     validate("query", trendingQuery),
     async (c) => {
       const { type } = c.req.valid("param");
-      const { window, ...params } = c.req.valid("query");
-      const key = requireTmdbKey(c.env);
-      const data = await tmdbFetch<RawPaged>(key, `/trending/${type}/${window}`, params);
+      const data = await tmdb(c).trending(type, c.req.valid("query"));
       c.header("Cache-Control", cacheControl(CACHE_TTL.list));
-      return c.json(tagResults(data, type) as unknown as TrendingResponse<typeof type>);
+      return c.json(data);
     },
   )
   .get(
@@ -80,13 +62,9 @@ export const tmdbRoutes = new Hono<AppEnv>()
     }),
     validate("query", searchQuery),
     async (c) => {
-      const { query, type, ...common } = c.req.valid("query");
-      const params = { ...common, query, include_adult: "false" };
-      const key = requireTmdbKey(c.env);
-      const data = await tmdbFetch<RawPaged>(key, `/search/${type}`, params);
-      const body = type === "multi" ? keepMovieAndTv(data) : tagResults(data, type);
+      const data = await tmdb(c).search(c.req.valid("query"));
       c.header("Cache-Control", cacheControl(CACHE_TTL.list));
-      return c.json(body as unknown as SearchResponse);
+      return c.json(data);
     },
   )
   .get(
@@ -100,14 +78,9 @@ export const tmdbRoutes = new Hono<AppEnv>()
     validate("query", languageQuery),
     async (c) => {
       const { type } = c.req.valid("param");
-      const key = requireTmdbKey(c.env);
-      const data = await tmdbFetch<GenresResponse>(
-        key,
-        `/genre/${type}/list`,
-        c.req.valid("query"),
-      );
+      const data = await tmdb(c).genres(type, c.req.valid("query"));
       c.header("Cache-Control", cacheControl(CACHE_TTL.detail));
-      return c.json({ genres: data.genres ?? [] } satisfies GenresResponse);
+      return c.json(data);
     },
   )
   .get(
@@ -121,14 +94,9 @@ export const tmdbRoutes = new Hono<AppEnv>()
     validate("query", pageLanguageQuery),
     async (c) => {
       const { type, id } = c.req.valid("param");
-      const key = requireTmdbKey(c.env);
-      const data = await tmdbFetch<RawPaged>(
-        key,
-        `/${type}/${id}/recommendations`,
-        c.req.valid("query"),
-      );
+      const data = await tmdb(c).recommendations(type, id, c.req.valid("query"));
       c.header("Cache-Control", cacheControl(CACHE_TTL.list));
-      return c.json(tagResults(data, type) as unknown as RecommendationsResponse<typeof type>);
+      return c.json(data);
     },
   )
   .get(
@@ -142,12 +110,8 @@ export const tmdbRoutes = new Hono<AppEnv>()
     validate("query", languageQuery),
     async (c) => {
       const { type, id } = c.req.valid("param");
-      const key = requireTmdbKey(c.env);
-      const data = await tmdbFetch<Record<string, unknown>>(key, `/${type}/${id}`, {
-        ...c.req.valid("query"),
-        append_to_response: "videos,credits,external_ids",
-      });
+      const data = await tmdb(c).details(type, id, c.req.valid("query"));
       c.header("Cache-Control", cacheControl(CACHE_TTL.detail));
-      return c.json({ ...data, media_type: type } as unknown as DetailsFor<typeof type>);
+      return c.json(data);
     },
   );

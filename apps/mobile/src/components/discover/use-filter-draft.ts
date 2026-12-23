@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { DiscoverFeed } from "@/data-access-layer/tmdb/collections";
 import { genresQueryOptions } from "@/data-access-layer/tmdb/query-options";
-import type { MediaType } from "@/data-access-layer/tmdb/types";
+import type { MediaType } from "@cinq/tmdb";
 import { DEFAULT_FEEDS, genresFromParam, genresToParam } from "@/store/discover-store";
 
 /**

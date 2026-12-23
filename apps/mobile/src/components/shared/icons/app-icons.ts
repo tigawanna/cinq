@@ -60,6 +60,12 @@ export const vectorIconNames = {
   wallpaper: "wallpaper",
   info: "info-outline",
   person: "person",
+  cloud: "cloud-queue",
+  key: "vpn-key",
+  upload: "file-upload",
+  download: "file-download",
+  expand_more: "expand-more",
+  expand_less: "expand-less",
 } as const satisfies Record<ComposeIconName, string> & Record<string, string>;
 
 export type AppIconName = keyof typeof vectorIconNames;

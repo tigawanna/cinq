@@ -1,5 +1,5 @@
 import { FadeInLeft, FadeInRight } from "react-native-reanimated";
-import type { MediaType } from "@/data-access-layer/tmdb/types";
+import type { MediaType } from "@cinq/tmdb";
 
 /**
  * Entering animation for content keyed by media type: Shows (right segment)

@@ -6,9 +6,9 @@ import { AppBar } from "@/components/shared/ui/AppBar";
 import { Spinner } from "@/components/shared/ui/Spinner";
 import { ErrorScreen } from "@/components/state-screens/ErrorScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
-import { useIsInCollection, useToggleCollection } from "@/data-access-layer/collection/use-collection";
 import { useRecommendations, useTitleDetails } from "@/data-access-layer/tmdb/live-queries";
-import type { CastMember, MediaDetails, MediaType } from "@/data-access-layer/tmdb/types";
+import { useIsInWatchlist, useToggleWatchlist } from "@/data-access-layer/watchlist/use-watchlist";
+import type { CastMember, MediaDetails, MediaType } from "@cinq/tmdb";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import {
   formatRating,
@@ -98,23 +98,14 @@ function Recommendations({ type, id }: { type: MediaType; id: number }) {
 
 function SaveButton({ type, details }: { type: MediaType; details: MediaDetails }) {
   const { colors } = useAppTheme();
-  const router = useRouter();
-  const saved = useIsInCollection(type, details.id);
-  const { toggle, error, signedIn, available } = useToggleCollection();
-  if (!available) return null;
-
-  const onPress = () => {
-    if (!signedIn) {
-      router.push("/signin");
-      return;
-    }
-    void toggle({ ...details, media_type: type });
-  };
+  const saved = useIsInWatchlist(type, details.id);
+  const { toggle, error } = useToggleWatchlist();
 
   return (
     <View style={styles.saveWrap}>
       <Pressable
-        onPress={onPress}
+        onPress={() => void toggle({ ...details, media_type: type })}
+        disabled={saved === undefined}
         android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
         style={[
           styles.saveButton,
@@ -123,8 +114,8 @@ function SaveButton({ type, details }: { type: MediaType; details: MediaDetails 
             : { borderColor: colors.outline, borderWidth: 1 },
         ]}
         accessibilityRole="button"
-        accessibilityState={{ selected: saved }}
-        accessibilityLabel={saved ? "Remove from collection" : "Save to collection"}
+        accessibilityState={{ selected: !!saved, disabled: saved === undefined }}
+        accessibilityLabel={saved ? "Remove from watchlist" : "Save to watchlist"}
       >
         <AppIcon
           name={saved ? "bookmark" : "bookmark_border"}
@@ -134,7 +125,7 @@ function SaveButton({ type, details }: { type: MediaType; details: MediaDetails 
         <Text
           style={[styles.saveLabel, { color: saved ? colors.onSecondaryContainer : colors.primary }]}
         >
-          {!signedIn ? "Sign in to save" : saved ? "In your collection" : "Save to collection"}
+          {saved ? "In your watchlist" : "Save to watchlist"}
         </Text>
       </Pressable>
       {error ? (

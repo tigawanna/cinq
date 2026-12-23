@@ -20,7 +20,7 @@ import {
   type DiscoverFeed,
 } from "./collections";
 import { queryClient } from "@/lib/tanstack/client";
-import type { MediaType } from "./types";
+import type { MediaType } from "@cinq/tmdb";
 
 /** Walks a live query's health tree and returns the newest underlying error. */
 export function errorFromHealth(health: HealthNode | undefined): unknown {

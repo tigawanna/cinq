@@ -6,14 +6,16 @@ later, the web app). The TMDB key lives only in the Worker; clients never see it
 ```
 src/
   index.ts                  app: CORS, /v1 mount, error handlers; exports default + AppType
-  contract.ts               pure TS request/response types (no Hono/CF imports), for clients
+  contract.ts               API-only types and paths; re-exports the @cinq/tmdb types, for clients
   app-type.ts               re-exports AppType (for hono/client)
   routes/                   health.ts, tmdb.ts
   middleware/               auth.ts (Firebase JWT), rate-limit.ts, cache.ts, errors.ts
-  data-access-layer/tmdb/   client.ts (fetch + key handling), params.ts, transform.ts
   lib/                      env.ts (bindings), errors.ts (ApiError)
 test/                       vitest (node) tests + optional live smoke test
 ```
+
+TMDB access itself (client, key handling, types, response schemas) is `@cinq/tmdb` in
+`packages/tmdb`; this app adds validation, auth, rate limiting, caching and the OpenAPI docs.
 
 Clients import types with:
 

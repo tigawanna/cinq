@@ -9,7 +9,7 @@ import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
 import { MediaCard } from "@/components/tmdb/MediaCard";
 import { toApiError } from "@/data-access-layer/tmdb/live-queries";
 import { searchInfiniteQueryOptions } from "@/data-access-layer/tmdb/query-options";
-import type { MediaSummary, MediaType } from "@/data-access-layer/tmdb/types";
+import type { MediaResult, MediaType } from "@cinq/tmdb";
 import type { ListOrientation } from "@/hooks/use-responsive-list-view";
 
 interface SearchResultsProps {
@@ -28,11 +28,11 @@ export function SearchResults({ query, type, columns, itemWidth, gap, orientatio
 
   const items = useMemo(() => {
     const seen = new Set<string>();
-    const rows: MediaSummary[] = [];
+    const rows: MediaResult[] = [];
     for (const page of search.data?.pages ?? []) {
       for (const item of page.results) {
         // Search endpoints can omit media_type when scoped to one type.
-        const row = { ...item, media_type: item.media_type ?? type } as MediaSummary;
+        const row = { ...item, media_type: item.media_type ?? type } as MediaResult;
         const key = `${row.media_type}:${row.id}`;
         if (!seen.has(key)) {
           seen.add(key);
@@ -43,7 +43,7 @@ export function SearchResults({ query, type, columns, itemWidth, gap, orientatio
     return rows;
   }, [search.data, type]);
 
-  const renderItem = useCallback<ListRenderItem<MediaSummary>>(
+  const renderItem = useCallback<ListRenderItem<MediaResult>>(
     ({ item }) => <MediaCard item={item} width={itemWidth} orientation={orientation} />,
     [itemWidth, orientation],
   );

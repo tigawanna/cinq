@@ -1,5 +1,5 @@
 import type { DiscoverFeed } from "@/data-access-layer/tmdb/collections";
-import type { MediaType } from "@/data-access-layer/tmdb/types";
+import type { MediaType } from "@cinq/tmdb";
 
 export interface DiscoverFiltersSheetProps {
   visible: boolean;

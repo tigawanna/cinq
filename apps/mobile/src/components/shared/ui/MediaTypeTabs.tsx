@@ -1,9 +1,9 @@
 import type { StyleProp, ViewStyle } from "react-native";
 import { MEDIA_TABS } from "@/components/discover/DiscoverHeader.types";
-import type { MediaType } from "@/data-access-layer/tmdb/types";
+import type { MediaType } from "@cinq/tmdb";
 import { SegmentedSwitch } from "./SegmentedSwitch";
 
-/** Movies / Shows switch: a pill that springs between the two, shared by Discover and Collection. */
+/** Movies / Shows switch: a pill that springs between the two, shared by Discover and Watchlist. */
 export function MediaTypeTabs({
   value,
   onChange,

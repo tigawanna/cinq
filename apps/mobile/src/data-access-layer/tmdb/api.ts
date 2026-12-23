@@ -1,74 +1,50 @@
-import { apiGet } from "@/data-access-layer/api/client";
 import type {
-  CommonParams,
-  DiscoverParams,
-  GenresResponse,
-  MediaDetails,
-  MediaSummary,
+  DiscoverQuery,
   MediaType,
-  PagedResponse,
+  PageLanguageQuery,
   SearchType,
-  TrendingWindow,
-} from "./types";
+  TrendingQuery,
+} from "@cinq/tmdb";
+import { withTmdb } from "./sources";
 
 /**
- * Thin, typed wrappers over the `/v1` endpoints. Components never call these
- * directly: reads go through the collections / query options in this folder.
+ * Catalogue requests. Components never call these directly: reads go through
+ * the collections / query options in this folder. Whether TMDB or the Cinq API
+ * answers is decided per request, in ./sources.
  */
 
 export { TMDB_MAX_PAGE } from "./paging";
 
-export function fetchDiscoverPage(
-  type: MediaType,
-  params: DiscoverParams,
-  signal?: AbortSignal,
-) {
-  return apiGet<PagedResponse<MediaSummary>>(`/v1/tmdb/discover/${type}`, {
-    params: { ...params },
-    signal,
-  });
+export function fetchDiscoverPage(type: MediaType, query: DiscoverQuery, signal?: AbortSignal) {
+  return withTmdb((tmdb) => tmdb.discover(type, query, { signal }));
 }
 
-export function fetchTrendingPage(
-  type: MediaType,
-  window: TrendingWindow,
-  params: CommonParams = {},
-  signal?: AbortSignal,
-) {
-  return apiGet<PagedResponse<MediaSummary>>(`/v1/tmdb/trending/${type}`, {
-    params: { ...params, window },
-    signal,
-  });
+export function fetchTrendingPage(type: MediaType, query: TrendingQuery, signal?: AbortSignal) {
+  return withTmdb((tmdb) => tmdb.trending(type, query, { signal }));
 }
 
 export function fetchSearchPage(
   query: string,
   type: SearchType,
-  params: CommonParams = {},
+  { page }: { page?: number } = {},
   signal?: AbortSignal,
 ) {
-  return apiGet<PagedResponse<MediaSummary>>("/v1/tmdb/search", {
-    params: { ...params, query, type },
-    signal,
-  });
+  return withTmdb((tmdb) => tmdb.search({ query, type, page }, { signal }));
 }
 
 export function fetchDetails(type: MediaType, id: number, signal?: AbortSignal) {
-  return apiGet<MediaDetails>(`/v1/tmdb/${type}/${id}`, { signal });
+  return withTmdb((tmdb) => tmdb.details(type, id, {}, { signal }));
 }
 
 export function fetchRecommendationsPage(
   type: MediaType,
   id: number,
-  params: CommonParams = {},
+  query: PageLanguageQuery = {},
   signal?: AbortSignal,
 ) {
-  return apiGet<PagedResponse<MediaSummary>>(`/v1/tmdb/${type}/${id}/recommendations`, {
-    params: { ...params },
-    signal,
-  });
+  return withTmdb((tmdb) => tmdb.recommendations(type, id, query, { signal }));
 }
 
 export function fetchGenres(type: MediaType, signal?: AbortSignal) {
-  return apiGet<GenresResponse>(`/v1/tmdb/genres/${type}`, { signal });
+  return withTmdb((tmdb) => tmdb.genres(type, {}, { signal }));
 }

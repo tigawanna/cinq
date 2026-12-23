@@ -10,7 +10,7 @@
     "build": "vp build",
     "preview": "vp preview",
     "deploy": "pnpm run build && wrangler deploy",
-    "check-types": "tsgo --noEmit",
+    "check-types": "tsc --noEmit",
     "cf:typegen": "wrangler types --env-interface CloudflareBindings"
   },
   "dependencies": {
@@ -51,9 +51,8 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@typescript/native-preview": "7.0.0-dev.20260707.2",
     "@vitejs/plugin-react": "^6.4.0",
-    "typescript": "~6.0.3",
+    "typescript": "7.1.2",
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "wrangler": "^4.177.0"

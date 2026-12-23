@@ -20,7 +20,7 @@ const TAB_ICONS: Record<
 > = {
   settings: { icon: "settings" },
   index: { icon: "explore" },
-  collection: { icon: "bookmark_border", activeIcon: "bookmark" },
+  watchlist: { icon: "bookmark_border", activeIcon: "bookmark" },
 };
 
 /**

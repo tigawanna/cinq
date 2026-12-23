@@ -21,7 +21,7 @@ import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
 import { MediaCard } from "@/components/tmdb/MediaCard";
 import type { DiscoverFeed, DiscoverRow } from "@/data-access-layer/tmdb/collections";
 import { useDiscoverFeed } from "@/data-access-layer/tmdb/live-queries";
-import type { MediaType } from "@/data-access-layer/tmdb/types";
+import type { MediaType } from "@cinq/tmdb";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import type { ListOrientation } from "@/hooks/use-responsive-list-view";
 

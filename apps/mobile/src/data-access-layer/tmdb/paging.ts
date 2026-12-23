@@ -6,7 +6,7 @@
  */
 import type { LoadSubsetOptions } from "@tanstack/db";
 import { extractSimpleComparisons, parseLoadSubsetOptions } from "@tanstack/query-db-collection";
-import type { MediaSummary, PagedResponse } from "./types";
+import type { MediaResult, Paged } from "@cinq/tmdb";
 
 /** TMDB pages are always 20 rows. Ranks are derived from it. */
 export const TMDB_PAGE_SIZE = 20;
@@ -52,9 +52,9 @@ export function rankWindow(options: LoadSubsetOptions | undefined): { start: num
 }
 
 /** Fetches the API pages covering a rank window and ranks their rows. */
-export async function loadRankedPages<T extends MediaSummary>(
+export async function loadRankedPages<T extends MediaResult>(
   options: LoadSubsetOptions | undefined,
-  fetchPage: (page: number) => Promise<PagedResponse<T>>,
+  fetchPage: (page: number) => Promise<Paged<T>>,
 ): Promise<{ item: T; rank: number }[]> {
   const { start, end } = rankWindow(options);
   const firstPage = Math.floor(start / TMDB_PAGE_SIZE) + 1;

@@ -9,13 +9,12 @@
     "./types": "./src/types.ts"
   },
   "scripts": {
-    "check-types": "tsgo --noEmit"
+    "check-types": "tsc --noEmit"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.2"
   },
   "devDependencies": {
-    "@typescript/native-preview": "7.0.0-dev.20260519.1",
-    "typescript": "6.0.3"
+    "typescript": "7.1.2"
   }
 }

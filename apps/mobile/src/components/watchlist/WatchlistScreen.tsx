@@ -9,17 +9,16 @@ import { MediaTypeTabs } from "@/components/shared/ui/MediaTypeTabs";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { MediaCard } from "@/components/tmdb/MediaCard";
-import type { CollectionItem } from "@/data-access-layer/collection/collection-api";
-import { useCollection } from "@/data-access-layer/collection/use-collection";
-import { useAuthUser } from "@/data-access-layer/auth/use-auth-user";
+import type { WatchlistItem } from "@/data-access-layer/watchlist/db";
+import { useWatchlist } from "@/data-access-layer/watchlist/use-watchlist";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useResponsiveListView } from "@/hooks/use-responsive-list-view";
 import { useDiscoverStore } from "@/store/discover-store";
 import type { MediaLike } from "@/types/unified-media";
 
-type CollectionRow = MediaLike & { key: string };
+type WatchlistRow = MediaLike & { key: string };
 
-function toRow(item: CollectionItem): CollectionRow {
+function toRow(item: WatchlistItem): WatchlistRow {
   return {
     key: item.key,
     id: item.id,
@@ -32,14 +31,13 @@ function toRow(item: CollectionItem): CollectionRow {
   };
 }
 
-/** Saved titles, split by the same Movies/Shows choice as Discover. */
-export function CollectionScreen() {
+/** Titles saved on this device, split by the same Movies/Shows choice as Discover. */
+export function WatchlistScreen() {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
   const router = useRouter();
   const bottomInset = useFloatingTabBarInset();
-  const { available } = useAuthUser();
-  const { status, items, error, retry } = useCollection();
+  const { status, items, error, retry } = useWatchlist();
   const mediaType = useDiscoverStore((s) => s.mediaType);
   const setMediaType = useDiscoverStore((s) => s.setMediaType);
   // Shares the grid/list choice with Discover.
@@ -52,37 +50,23 @@ export function CollectionScreen() {
   );
   const noun = mediaType === "movie" ? "movie" : "show";
 
-  const renderItem = useCallback<ListRenderItem<CollectionRow>>(
+  const renderItem = useCallback<ListRenderItem<WatchlistRow>>(
     ({ item }) => <MediaCard item={item} width={list.itemWidth} orientation={list.orientation} />,
     [list.itemWidth, list.orientation],
   );
 
   let body: React.ReactNode;
-  if (status === "signed-out") {
-    body = (
-      <EmptyScreen
-        icon="bookmark_border"
-        title="Keep a collection"
-        message={
-          available
-            ? "Sign in to save movies and shows and find them here on any device."
-            : "Sign in isn't available in this build, so titles can't be saved."
-        }
-        actionLabel={available ? "Sign in" : undefined}
-        onAction={available ? () => router.push("/signin") : undefined}
-      />
-    );
-  } else if (status === "loading" || list.isLoadingOrientation) {
-    body = <LoadingScreen label="Loading your collection…" />;
+  if (status === "loading" || list.isLoadingOrientation) {
+    body = <LoadingScreen label="Loading your watchlist…" />;
   } else if (status === "error") {
     body = (
       <EmptyScreen
         icon="close"
-        title="Couldn't load your collection"
-        message="Check your connection and try again."
+        title="Couldn't open your watchlist"
+        message="It's stored on this phone. Try again, or restart the app."
         hint={error?.message}
         actionLabel="Retry"
-        onAction={retry}
+        onAction={() => void retry()}
       />
     );
   } else {

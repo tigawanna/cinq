@@ -1,7 +1,7 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { fetchGenres, fetchSearchPage, TMDB_MAX_PAGE } from "./api";
 import { tmdbQueryKeys } from "./collections";
-import type { MediaType, SearchType } from "./types";
+import type { MediaType, SearchType } from "@cinq/tmdb";
 
 /**
  * Plain TanStack Query reads that don't need a collection.

@@ -1,9 +1,9 @@
-import type { MediaDetails, MediaSummary, MediaType } from "@/data-access-layer/tmdb/types";
+import { tmdbImageUrl, type MediaDetails, type MediaResult, type MediaType } from "@cinq/tmdb";
 
-export type { MediaType } from "@/data-access-layer/tmdb/types";
+export type { MediaType } from "@cinq/tmdb";
 
 /** Anything with the shared TMDB summary fields (summaries, details, rows). */
-export type MediaLike = Pick<MediaSummary, "id" | "media_type" | "poster_path" | "backdrop_path"> & {
+export type MediaLike = Pick<MediaResult, "id" | "media_type" | "poster_path" | "backdrop_path"> & {
   title?: string;
   name?: string;
   release_date?: string;
@@ -15,13 +15,6 @@ export type MediaLike = Pick<MediaSummary, "id" | "media_type" | "poster_path" |
 export type PosterSize = "w92" | "w154" | "w185" | "w342" | "w500" | "w780" | "original";
 export type BackdropSize = "w300" | "w780" | "w1280" | "original";
 export type ProfileSize = "w45" | "w185" | "h632" | "original";
-
-const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
-
-export function tmdbImageUrl(path: string | null | undefined, size: string): string | null {
-  if (!path) return null;
-  return `${TMDB_IMAGE_BASE}/${size}${path}`;
-}
 
 export function getPosterUrl(path: string | null | undefined, size: PosterSize = "w342") {
   return tmdbImageUrl(path, size);
