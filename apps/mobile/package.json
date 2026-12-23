@@ -3,8 +3,8 @@
   "main": "index.js",
   "version": "1.0.0",
   "scripts": {
-    "start": "APP_VARIANT=development expo start",
-    "dev": "APP_VARIANT=development expo start",
+    "start": "node ./scripts/sync-api-url.js && APP_VARIANT=development expo start",
+    "dev": "node ./scripts/sync-api-url.js && APP_VARIANT=development expo start",
     "eas-build-pre-install": "node ./scripts/materialize-google-services.js",
     "android": "expo run:android",
     "run:android": "expo run:android",
