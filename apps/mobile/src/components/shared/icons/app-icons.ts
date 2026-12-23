@@ -23,6 +23,8 @@ export const composeIcons = {
   bookmark_border: require("../../../../assets/icons/bookmark_border.xml"),
   explore: require("../../../../assets/icons/explore.xml"),
   task_alt: require("../../../../assets/icons/task_alt.xml"),
+  edit: require("../../../../assets/icons/edit.xml"),
+  delete: require("../../../../assets/icons/delete.xml"),
 } as const;
 
 /** Icons available to Compose `<Icon>` (need a vector drawable in /assets/icons). */
@@ -52,6 +54,8 @@ export const vectorIconNames = {
   bookmark_border: "bookmark-border",
   explore: "explore",
   task_alt: "task-alt",
+  edit: "edit",
+  delete: "delete-outline",
   settings: "settings",
   palette: "palette",
   dark_mode: "dark-mode",
@@ -61,11 +65,18 @@ export const vectorIconNames = {
   info: "info-outline",
   person: "person",
   cloud: "cloud-queue",
+  cloud_off: "cloud-off",
+  chevron_right: "chevron-right",
   key: "vpn-key",
   upload: "file-upload",
   download: "file-download",
   expand_more: "expand-more",
   expand_less: "expand-less",
+  bookmark_add: "bookmark-add",
+  add: "add",
+  share: "share",
+  lock: "lock-outline",
+  sort: "swap-vert",
 } as const satisfies Record<ComposeIconName, string> & Record<string, string>;
 
 export type AppIconName = keyof typeof vectorIconNames;

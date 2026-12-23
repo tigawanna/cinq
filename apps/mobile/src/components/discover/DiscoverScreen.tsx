@@ -8,18 +8,29 @@ import { useAuthUser } from "@/data-access-layer/auth/use-auth-user";
 import { signOutUser } from "@/data-access-layer/auth/auth-api";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useResponsiveListView } from "@/hooks/use-responsive-list-view";
-import { activeFilterCount, SORT_OPTIONS, useDiscoverStore } from "@/store/discover-store";
+import { activeFilterCount, useDiscoverStore } from "@/store/discover-store";
+import { useCatalogueAccess } from "@/store/data-source-store";
+import { TmdbSetupScreen } from "@/components/tmdb/TmdbSetupScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { DiscoverFiltersSheet } from "./DiscoverFiltersSheet";
 import { DiscoverHeader } from "./DiscoverHeader";
 import { DiscoverList } from "./DiscoverList";
 import { SearchResults } from "./SearchResults";
 
-/**
- * The landing screen: Movies/Shows segments, search, quick sort chips, a
- * filter sheet and a responsive poster grid of the latest titles.
- */
+/** The landing screen. Nothing is queried until the phone has a way to reach TMDB. */
 export function DiscoverScreen() {
+  const { colors } = useAppTheme();
+  const access = useCatalogueAccess();
+  if (access === "needs_key") return <TmdbSetupScreen />;
+  if (access === "loading") return <View style={[styles.container, { backgroundColor: colors.surface }]} />;
+  return <Discover />;
+}
+
+/**
+ * The catalogue: Movies/Shows segments, search, a filter
+ * sheet and a responsive poster grid of the latest titles.
+ */
+function Discover() {
   const { colors } = useAppTheme();
   const router = useRouter();
   const { user, available } = useAuthUser();
@@ -42,9 +53,7 @@ export function DiscoverScreen() {
         query={query}
         onQueryChange={setQuery}
         searching={searching}
-        sortOptions={SORT_OPTIONS[mediaType]}
-        sortBy={feed.sort_by}
-        onSortChange={(sort_by) => setFeed(mediaType, { sort_by })}
+        feed={feed}
         filterCount={filterCount}
         onOpenFilters={() => setFiltersOpen(true)}
         orientation={list.orientation}

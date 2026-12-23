@@ -4,22 +4,25 @@ Status: `now` = being built, `next` = up after current work, `future` = agreed d
 
 ## Watchlists (replaces the single Collection)
 
-Today there is one watchlist, stored only on the device (SQLite, event-sourced; see
+Watchlists are stored only on the device (SQLite, event-sourced; see
 `apps/mobile/src/data-access-layer/event-sourced`). No account, no Firestore. Moving to another
 phone is export/import of a file in Settings.
 The direction is many named watchlists that can be shared. We start small and grow in phases;
 each phase should ship on its own and not need the next one.
 
-### Phase 1 — Multiple private watchlists · `next`
+### Phase 1 — Multiple private watchlists · `now`
 
-- [ ] A user can create, rename and delete watchlists (name, optional emoji/cover).
+- [x] A user can create, rename and delete watchlists. The default one can only be renamed.
+- [ ] Optional emoji/cover per list.
 - [x] Saved titles live in a default list (`list_id: "watchlist"`), so named lists need no migration.
-- [ ] Poster bookmark button on Discover / search / detail:
+- [x] Poster bookmark button on Discover / search / detail:
   - filled = title is in at least one of your lists
   - outlined = not in any list; tap opens the quick-add popover
-- [ ] Quick-add popover: your 5 most recently _added-to_ lists (track `last_added_at` per list),
+- [x] Quick-add popover: your 5 most recently _added-to_ lists (worked out from the titles in each),
       tick to add/remove, "New watchlist" at the bottom, "All lists" if you have more than 5.
-- [ ] Watchlist tab becomes the Watchlists hub (list of lists → list detail grid).
+- [x] Watchlist tab becomes the Lists hub (list of lists → list detail with search, filter and sort).
+- [ ] Select several titles to move, copy or remove (Sheet frame 17); duplicate and pin a list (09).
+- [ ] Mark titles as watched (Sheet frames 16 and 18).
 
 ### Phase 2 — Public / private · `future`
 

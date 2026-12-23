@@ -16,6 +16,8 @@ interface DataSourceState {
   tmdbKey: string | null;
   /** Goes up when the source or key changes, so failed screens know to retry. */
   revision: number;
+  /** False until the saved source and key have been read from storage. */
+  ready: boolean;
   setSource: (source: DataSource) => void;
   /** Saves (or, with null, forgets) the key on this device. */
   setTmdbKey: (key: string | null) => Promise<void>;
@@ -34,6 +36,7 @@ export const useDataSource = create<DataSourceState>()(
       source: "device",
       tmdbKey: null,
       revision: 0,
+      ready: false,
       setSource: (source) => set((s) => ({ source, revision: s.revision + 1 })),
       setTmdbKey: async (tmdbKey) => {
         if (tmdbKey) await SecureStore.setItemAsync(KEY_NAME, tmdbKey);
@@ -64,4 +67,17 @@ async function loadKey() {
  * Resolves once the saved source and key are in memory. Requests wait for it;
  * otherwise a cold start would briefly use the defaults.
  */
-export const dataSourceReady = Promise.all([hydrated, loadKey()]);
+export const dataSourceReady = Promise.all([hydrated, loadKey()]).then(() =>
+  useDataSource.setState({ ready: true }),
+);
+
+/**
+ * Whether TMDB reads can work at all. Screens check this before mounting a
+ * query: a phone without a key needs setting up, which is not a failed request.
+ */
+export function useCatalogueAccess(): "loading" | "needs_key" | "ready" {
+  return useDataSource((s) => {
+    if (!s.ready) return "loading";
+    return s.source === "device" && !s.tmdbKey ? "needs_key" : "ready";
+  });
+}

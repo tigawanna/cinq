@@ -11,6 +11,8 @@ paging.ts         pure helpers: subset window (rank) -> TMDB page numbers
 collections.ts    the on-demand collections, created once at module scope
 live-queries.ts   useDiscoverFeed / useTitleDetails / useRecommendations
 query-options.ts  plain TanStack Query reads: genres, search
+preview.ts        what a list already knows about a title, without fetching
+prefetch.ts       loads details before the title is opened
 ```
 
 ## Where the data comes from
@@ -24,6 +26,10 @@ interface has two implementations in `sources.ts`, picked per request from
 
 Both return the same shapes, so query keys and cached rows are shared. Changing
 the source or key bumps `revision`, which makes a visible `ErrorScreen` retry.
+
+With no key on the device source there is nothing to ask, so screens check
+`useCatalogueAccess()` before mounting a query and show `TmdbSetupScreen`
+instead. A missing key is a setup step, not a failed request.
 
 ## Why on-demand (query-driven) sync
 
@@ -84,6 +90,16 @@ Verified in Node against the installed `@tanstack/db@1.0.0-rc.1.10` and
 `where(and(eq(media_type, type), eq(id, id))).findOne()` becomes
 `GET /v1/tmdb/:type/:id`. The key is `${media_type}:${id}`. A subset that doesn't
 name one title loads nothing; the catalogue is never fetched in full.
+
+The response itself is cached in Query (`titleDetailsQueryOptions`), and
+`prefetchTitle()` fills that same entry early: when a finger touches a card,
+and, when the phone talks to TMDB itself, for cards that stay on screen
+(`prefetchVisibleTitles`). Text only, no images.
+
+Until the details are in, the screen shows `findTitlePreview()`: the row a list
+already has in memory. This is the one place that reads collection rows
+directly. A live query by id would make these on-demand collections request a
+discover page, and finding nothing is fine here.
 
 ### Recommendations (`recommendationsCollection`)
 

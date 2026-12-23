@@ -70,7 +70,20 @@ export function useDiscoverFeed(type: MediaType, feed: DiscoverFeed) {
           ),
         )
         .orderBy(({ item }) => item.rank, "asc"),
-    { pageSize: TMDB_PAGE_SIZE },
+    {
+      // Explicit identity: skips hashing the query IR on every render. Must
+      // name every value the query above closes over.
+      queryKey: [
+        "tmdb-live",
+        "discover",
+        type,
+        feed.sort_by,
+        feed.with_genres,
+        feed.with_original_language,
+        feed.vote_count_gte,
+      ],
+      pageSize: TMDB_PAGE_SIZE,
+    },
   );
 
   const [isRefreshing, setIsRefreshing] = useState(false);

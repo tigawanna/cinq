@@ -18,6 +18,7 @@ import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { Spinner } from "@/components/shared/ui/Spinner";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { prefetchVisibleTitles } from "@/data-access-layer/tmdb/prefetch";
 import { MediaCard } from "@/components/tmdb/MediaCard";
 import type { DiscoverFeed, DiscoverRow } from "@/data-access-layer/tmdb/collections";
 import { useDiscoverFeed } from "@/data-access-layer/tmdb/live-queries";
@@ -79,6 +80,7 @@ export function DiscoverList({
     return <ErrorScreen error={error} onRetry={() => void retry()} />;
   }
 
+  const noun = type === "movie" ? "movies" : "shows";
   const footer = isFetchingNextPage ? (
     <View style={styles.footer}>
       <Spinner size="small" />
@@ -105,9 +107,10 @@ export function DiscoverList({
       data={items}
       keyExtractor={(item) => item.key}
       renderItem={renderItem}
+      {...prefetchVisibleTitles}
       numColumns={columns}
       columnWrapperStyle={columns > 1 ? { gap } : undefined}
-      contentContainerStyle={[styles.content, { gap, paddingBottom: bottomInset }]}
+      contentContainerStyle={[items.length > 0 ? styles.content : styles.empty, { gap, paddingBottom: bottomInset }]}
       onEndReached={onEndReached}
       onEndReachedThreshold={1.5}
       removeClippedSubviews
@@ -127,11 +130,16 @@ export function DiscoverList({
       ListFooterComponent={footer}
       ListEmptyComponent={
         <EmptyScreen
-          title={type === "movie" ? "No movies found" : "No shows found"}
+          icon={hasActiveFilters ? "tune" : type}
+          title={
+            hasActiveFilters
+              ? `No ${noun} fit those filters`
+              : `No ${noun} right now`
+          }
           message={
             hasActiveFilters
-              ? "Nothing matches these filters. Try loosening them."
-              : "Nothing new right now. Pull down to refresh."
+              ? "Loosen one or two, or clear them all and start over."
+              : "Pull down to check again."
           }
           actionLabel={hasActiveFilters ? "Reset filters" : undefined}
           onAction={hasActiveFilters ? onResetFilters : undefined}
@@ -143,6 +151,7 @@ export function DiscoverList({
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 12, paddingTop: 8, flexGrow: 1 },
+  empty: { flexGrow: 1 },
   footer: { paddingVertical: 24, alignItems: "center", gap: 8 },
   footerText: { fontSize: 13 },
 });

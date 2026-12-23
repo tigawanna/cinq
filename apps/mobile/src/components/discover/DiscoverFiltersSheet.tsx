@@ -72,7 +72,7 @@ function FiltersSheetContent({ type, feed, onApply, onDismiss }: DiscoverFilters
           <View style={styles.actions}>
             <ActionButton label="Reset" variant="outlined" onPress={reset} />
             <ActionButton
-              label="Apply"
+              label="Show results"
               onPress={() => {
                 onApply(draft);
                 onDismiss();

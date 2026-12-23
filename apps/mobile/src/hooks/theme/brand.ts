@@ -10,6 +10,18 @@ import type { AppPalette, ColorSchemeName } from "./palette-types";
  */
 export const BRAND_SEED = "#E0352B";
 
+/**
+ * The native splash screen, repeated in JS so StartupScreen can continue it.
+ * Keep in step with the expo-splash-screen plugin in app.config.ts and
+ * assets/images/splash-icon.png.
+ */
+export const SPLASH = {
+  background: "#3D3846",
+  logo: "#F00A0A",
+  /** The glasses fill 620 of the 1024px image, which is drawn 200dp wide. */
+  logoWidth: (200 * 620) / 1024,
+} as const;
+
 type RoleOverrides = Partial<AppPalette>;
 
 export const BRAND_OVERRIDES: Record<ColorSchemeName, RoleOverrides> = {

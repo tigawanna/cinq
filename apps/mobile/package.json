@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node ./scripts/sync-api-url.js && APP_VARIANT=development expo start",
     "dev": "node ./scripts/sync-api-url.js && APP_VARIANT=development expo start",
+    "adb": "node ./scripts/adb-connect.js",
     "eas-build-pre-install": "node ./scripts/materialize-google-services.js",
     "android": "expo run:android",
     "run:android": "expo run:android",

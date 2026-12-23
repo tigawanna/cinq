@@ -10,6 +10,7 @@
  * Collections are created ONCE, here, at module scope. Never create one in a
  * component or hook.
  */
+import { queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/tanstack/query/queryclient";
 import { BasicIndex, createCollection } from "@tanstack/db";
 import {
@@ -43,6 +44,8 @@ export const tmdbQueryKeys = {
   discoverPagesRoot: (type: MediaType) => ["tmdb", "pages", "discover", type] as const,
   discoverPages: (type: MediaType, feedId: string, page: number) =>
     ["tmdb", "pages", "discover", type, feedId, page] as const,
+  /** Raw response backing the details collection; this is what gets prefetched. */
+  detailsResponse: (type: MediaType, id: number) => ["tmdb", "pages", "details", type, id] as const,
   recommendationPages: (source: string, page: number) =>
     ["tmdb", "pages", "recommendations", source, page] as const,
   genres: (type: MediaType) => ["tmdb", "genres", type] as const,
@@ -290,6 +293,17 @@ export const recommendationsCollection = (() => {
 // Title details
 // ---------------------------------------------------------------------------
 
+/** One title's details, shared by the collection below and by ./prefetch. */
+export function titleDetailsQueryOptions(type: MediaType, id: number) {
+  return queryOptions({
+    queryKey: tmdbQueryKeys.detailsResponse(type, id),
+    queryFn: ({ signal }) => fetchDetails(type, id, signal),
+    staleTime: DETAILS_STALE_TIME,
+    gcTime: SUBSET_GC_TIME,
+    retry: false,
+  });
+}
+
 export type DetailsRow = MediaDetails & {
   /** `${media_type}:${id}` */
   key: string;
@@ -312,7 +326,7 @@ export const detailsCollection = createCollection(
       const id = Number(eqValue(filters, "id"));
       // Only single-title lookups are supported; anything else loads nothing.
       if ((type !== "movie" && type !== "tv") || !Number.isInteger(id) || id <= 0) return [];
-      const details = await fetchDetails(type, id, ctx.signal);
+      const details = await queryClient.fetchQuery(titleDetailsQueryOptions(type, id));
       return [{ ...details, media_type: type, key: `${type}:${id}` } as DetailsRow];
     },
   })),

@@ -6,9 +6,11 @@ import { ErrorScreen } from "@/components/state-screens/ErrorScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { Spinner } from "@/components/shared/ui/Spinner";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { prefetchVisibleTitles } from "@/data-access-layer/tmdb/prefetch";
 import { MediaCard } from "@/components/tmdb/MediaCard";
 import { toApiError } from "@/data-access-layer/tmdb/live-queries";
 import { searchInfiniteQueryOptions } from "@/data-access-layer/tmdb/query-options";
+import { useDiscoverStore } from "@/store/discover-store";
 import type { MediaResult, MediaType } from "@cinq/tmdb";
 import type { ListOrientation } from "@/hooks/use-responsive-list-view";
 
@@ -25,6 +27,10 @@ interface SearchResultsProps {
 export function SearchResults({ query, type, columns, itemWidth, gap, orientation }: SearchResultsProps) {
   const bottomInset = useFloatingTabBarInset();
   const search = useInfiniteQuery(searchInfiniteQueryOptions(query, type));
+
+  const setMediaType = useDiscoverStore((s) => s.setMediaType);
+  const other: MediaType = type === "movie" ? "tv" : "movie";
+  const otherLabel = other === "movie" ? "movies" : "shows";
 
   const items = useMemo(() => {
     const seen = new Set<string>();
@@ -59,9 +65,10 @@ export function SearchResults({ query, type, columns, itemWidth, gap, orientatio
       data={items}
       keyExtractor={(item) => `${item.media_type}:${item.id}`}
       renderItem={renderItem}
+      {...prefetchVisibleTitles}
       numColumns={columns}
       columnWrapperStyle={columns > 1 ? { gap } : undefined}
-      contentContainerStyle={[styles.content, { gap, paddingBottom: bottomInset }]}
+      contentContainerStyle={[items.length > 0 ? styles.content : styles.empty, { gap, paddingBottom: bottomInset }]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       onEndReachedThreshold={1.5}
@@ -78,9 +85,10 @@ export function SearchResults({ query, type, columns, itemWidth, gap, orientatio
       ListEmptyComponent={
         <EmptyScreen
           icon="search"
-          title="No results"
-          message={`Nothing matched “${query}”.`}
-          hint="Check the spelling, or switch between Movies and Shows."
+          title={`No ${type === "movie" ? "movies" : "shows"} match “${query}”`}
+          message={`Check the spelling, or look for it in ${otherLabel} instead.`}
+          actionLabel={`Search ${otherLabel}`}
+          onAction={() => setMediaType(other)}
         />
       }
     />
@@ -89,5 +97,6 @@ export function SearchResults({ query, type, columns, itemWidth, gap, orientatio
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 12, paddingTop: 8, flexGrow: 1 },
+  empty: { flexGrow: 1 },
   footer: { paddingVertical: 24, alignItems: "center" },
 });

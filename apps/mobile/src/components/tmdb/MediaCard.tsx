@@ -1,7 +1,11 @@
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { memo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { memo, useId, useRef, type Ref } from "react";
+import { Pressable, StyleSheet, Text, View, type HostInstance } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
+import { launchPoster, measureView, usePosterFlights } from "@/components/shared/transitions/poster-flight";
+import { BookmarkButton } from "@/components/watchlist/quick-add/BookmarkButton";
+import { prefetchTitle } from "@/data-access-layer/tmdb/prefetch";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import type { ListOrientation } from "@/hooks/use-responsive-list-view";
@@ -31,10 +35,14 @@ export function useOpenTitle() {
     });
 }
 
-function PosterImage({ uri, style }: { uri: string | null; style: object }) {
+function PosterImage({ uri, style, ref }: { uri: string | null; style: object; ref: Ref<HostInstance> }) {
   const { colors } = useAppTheme();
   return (
-    <View style={[style, { backgroundColor: colors.surfaceContainerHighest, overflow: "hidden" }]}>
+    <View
+      ref={ref}
+      collapsable={false}
+      style={[style, { backgroundColor: colors.surfaceContainerHighest, overflow: "hidden" }]}
+    >
       {uri ? (
         <Image
           source={{ uri }}
@@ -62,6 +70,28 @@ export const MediaCard = memo(function MediaCard({
 }: MediaCardProps) {
   const { colors } = useAppTheme();
   const openTitle = useOpenTitle();
+  const reduceMotion = useReducedMotion();
+  const cardId = useId();
+  const posterRef = useRef<HostInstance>(null);
+  // Its copy is flying to, or resting in, the detail screen.
+  const posterAway = usePosterFlights((s) => s.hiddenCards.includes(cardId));
+  const posterUri = getPosterUrl(
+    item.poster_path,
+    orientation === "list" ? "w185" : width > 180 ? "w500" : "w342",
+  );
+  const open = () => {
+    if (posterUri && !reduceMotion) {
+      launchPoster({
+        titleKey: `${item.media_type}:${item.id}`,
+        cardId,
+        uri: posterUri,
+        measureCard: () => measureView(posterRef.current),
+      });
+    }
+    openTitle(item);
+  };
+  // A finger down is a good hint, and buys the time until it lifts.
+  const prefetch = () => void prefetchTitle(item);
   const title = getDisplayTitle(item);
   const year = getReleaseYear(item);
   const rating = formatRating(item.vote_average);
@@ -72,13 +102,16 @@ export const MediaCard = memo(function MediaCard({
   if (orientation === "list") {
     return (
       <Pressable
-        onPress={() => openTitle(item)}
+        onPress={open}
+        onPressIn={prefetch}
         android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
         style={[styles.listCard, { width, backgroundColor: colors.surfaceContainerLow }]}
         accessibilityRole="button"
         accessibilityLabel={title}
       >
-        <PosterImage uri={getPosterUrl(item.poster_path, "w185")} style={styles.listPoster} />
+        <View style={posterAway && styles.away}>
+          <PosterImage ref={posterRef} uri={posterUri} style={styles.listPoster} />
+        </View>
         <View style={styles.listBody}>
           <Text numberOfLines={2} style={[styles.listTitle, { color: colors.onSurface }]}>
             {title}
@@ -98,21 +131,24 @@ export const MediaCard = memo(function MediaCard({
             </Text>
           ) : null}
         </View>
+        <BookmarkButton media={item} />
       </Pressable>
     );
   }
 
   return (
     <Pressable
-      onPress={() => openTitle(item)}
+      onPress={open}
+      onPressIn={prefetch}
       android_ripple={{ color: withAlpha(colors.onSurface, 0.12), foreground: true }}
       style={[styles.gridCard, { width }]}
       accessibilityRole="button"
       accessibilityLabel={title}
     >
-      <View>
+      <View style={posterAway && styles.away}>
         <PosterImage
-          uri={getPosterUrl(item.poster_path, width > 180 ? "w500" : "w342")}
+          ref={posterRef}
+          uri={posterUri}
           style={[styles.gridPoster, { width, height: width * 1.5 }]}
         />
         {rating ? (
@@ -121,6 +157,7 @@ export const MediaCard = memo(function MediaCard({
             <Text style={[styles.ratingPillText, { color: colors.onSurface }]}>{rating}</Text>
           </View>
         ) : null}
+        <BookmarkButton media={item} style={styles.posterBookmark} />
       </View>
       <Text numberOfLines={2} style={[styles.gridTitle, { color: colors.onSurface }]}>
         {title}
@@ -135,7 +172,16 @@ export const MediaCard = memo(function MediaCard({
 });
 
 const styles = StyleSheet.create({
-  gridCard: { gap: 4, borderRadius: 16, overflow: "hidden" },
+  away: { opacity: 0 },
+  gridCard: {
+    gap: 4,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    // Small, or the corner cuts into the text below the poster.
+    borderBottomLeftRadius: 4,
+    borderBottomRightRadius: 4,
+    overflow: "hidden",
+  },
   gridPoster: { borderRadius: 16 },
   gridTitle: { fontSize: 14, fontWeight: "600", marginTop: 4, lineHeight: 18 },
   ratingPill: {
@@ -149,6 +195,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 12,
   },
+  posterBookmark: { position: "absolute", top: 8, right: 8 },
   ratingPillText: { fontSize: 12, fontWeight: "700" },
   posterFallback: { flex: 1, alignItems: "center", justifyContent: "center" },
   listCard: {

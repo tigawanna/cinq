@@ -2,7 +2,6 @@ import { AppHost } from "@/components/shared/ui/AppHost";
 import {
   DropdownMenu,
   DropdownMenuItem,
-  FilterChip,
   Icon,
   IconButton,
   Row,
@@ -10,7 +9,7 @@ import {
   TextField,
   type TextFieldRef,
 } from "@expo/ui/jetpack-compose";
-import { background, clip, fillMaxWidth, horizontalScroll, Shapes, weight } from "@expo/ui/jetpack-compose/modifiers";
+import { background, clip, fillMaxWidth, Shapes, weight } from "@expo/ui/jetpack-compose/modifiers";
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,6 +17,7 @@ import { composeIcons } from "@/components/shared/icons/app-icons";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { MediaTypeTabs } from "@/components/shared/ui/MediaTypeTabs";
 import type { AccountMenuState, DiscoverHeaderProps } from "./DiscoverHeader.types";
+import { FeedSummary } from "./FeedSummary";
 import { FilterButton } from "./FilterButton";
 
 function AccountMenu({ account }: { account: AccountMenuState }) {
@@ -81,8 +81,8 @@ function AccountMenu({ account }: { account: AccountMenuState }) {
 
 /**
  * Discover chrome: a Compose pill search bar carrying the screen actions, the
- * RN Movies/Shows switch with the filters button beside it, then Compose sort
- * chips.
+ * RN Movies/Shows switch with the filters button beside it, then a line
+ * saying how the feed is sorted and filtered.
  */
 export function DiscoverHeader(props: DiscoverHeaderProps) {
   const { colors } = useAppTheme();
@@ -144,23 +144,7 @@ export function DiscoverHeader(props: DiscoverHeaderProps) {
         {props.searching ? null : <FilterButton count={props.filterCount} onPress={props.onOpenFilters} />}
       </View>
 
-      {props.searching ? null : (
-        <AppHost matchContents={{ vertical: true }} style={{ width: "100%" }}>
-          <Row modifiers={[fillMaxWidth(), horizontalScroll()]} horizontalArrangement={{ spacedBy: 8 }}>
-            {props.sortOptions.map((option) => (
-              <FilterChip
-                key={option.value}
-                selected={props.sortBy === option.value}
-                onClick={() => props.onSortChange(option.value)}
-              >
-                <FilterChip.Label>
-                  <Text>{option.label}</Text>
-                </FilterChip.Label>
-              </FilterChip>
-            ))}
-          </Row>
-        </AppHost>
-      )}
+      {props.searching ? null : <FeedSummary type={props.mediaType} feed={props.feed} />}
     </View>
   );
 }

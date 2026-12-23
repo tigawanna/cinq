@@ -1,5 +1,5 @@
-import { WatchlistScreen } from "@/components/watchlist/WatchlistScreen";
+import { ListsScreen } from "@/components/watchlist/ListsScreen";
 
-export default function WatchlistRoute() {
-  return <WatchlistScreen />;
+export default function ListsRoute() {
+  return <ListsScreen />;
 }

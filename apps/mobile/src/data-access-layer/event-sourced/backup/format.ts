@@ -1,14 +1,21 @@
 import { z } from "zod";
-import { watchlistKey, type WatchlistItem } from "../rows/watchlist-rows";
+import { DEFAULT_LIST_ID, watchlistKey, type WatchlistData } from "../rows/watchlist-rows";
 
 /**
- * The export file: plain JSON holding the saved titles. The event log stays on
- * the device; importing merges titles, so files from two phones can be combined
+ * The export file: plain JSON holding the lists and their titles. The event log stays on
+ * the device; importing merges them, so files from two phones can be combined
  * in any order.
  */
 
 const FORMAT = "cinq-watchlist";
-const VERSION = 1;
+/** Version 1 had no `lists`: everything was in the default list. */
+const VERSION = 2;
+
+const listSchema = z.object({
+  id: z.string().min(1).max(64),
+  name: z.string().min(1),
+  created_at: z.number(),
+});
 
 const itemSchema = z.object({
   list_id: z.string().min(1).max(64),
@@ -26,18 +33,20 @@ const backupSchema = z.object({
   format: z.literal(FORMAT),
   version: z.number().int(),
   exported_at: z.string(),
+  lists: z.array(z.unknown()).default([]),
   items: z.array(z.unknown()),
 });
 
 /** The message is safe to show to the user. */
 export class BackupError extends Error {}
 
-export function serializeBackup(items: WatchlistItem[], now = new Date()): string {
+export function serializeBackup({ lists, items }: WatchlistData, now = new Date()): string {
   return JSON.stringify(
     {
       format: FORMAT,
       version: VERSION,
       exported_at: now.toISOString(),
+      lists: lists.map((list) => listSchema.parse(list)),
       items: items.map((item) => itemSchema.parse(item)),
     },
     null,
@@ -45,7 +54,7 @@ export function serializeBackup(items: WatchlistItem[], now = new Date()): strin
   );
 }
 
-export function parseBackup(text: string): WatchlistItem[] {
+export function parseBackup(text: string): WatchlistData {
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -58,10 +67,18 @@ export function parseBackup(text: string): WatchlistItem[] {
     throw new BackupError("This file is from a newer version of Cinq. Update the app first.");
   }
   // All or nothing: a damaged file should say so, not lose titles quietly.
+  const lists = z.array(listSchema).safeParse(backup.data.lists);
   const items = z.array(itemSchema).safeParse(backup.data.items);
-  if (!items.success) throw new BackupError("This watchlist file is damaged.");
-  return items.data.map((item) => ({
-    ...item,
-    key: watchlistKey(item.media_type, item.id, item.list_id),
-  }));
+  if (!lists.success || !items.success) throw new BackupError("This watchlist file is damaged.");
+  const known = new Set([DEFAULT_LIST_ID, ...lists.data.map((list) => list.id)]);
+  if (items.data.some((item) => !known.has(item.list_id))) {
+    throw new BackupError("This watchlist file is damaged.");
+  }
+  return {
+    lists: lists.data,
+    items: items.data.map((item) => ({
+      ...item,
+      key: watchlistKey(item.media_type, item.id, item.list_id),
+    })),
+  };
 }

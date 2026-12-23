@@ -1,15 +1,15 @@
+import type { Genre } from "@cinq/tmdb";
 import { StyleSheet, Text, View } from "react-native";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
-import type { GenreChipsProps } from "./GenreChips.types";
 
-export function GenreChips({ genres }: GenreChipsProps) {
+/** Genre labels. Plain RN, so they can mount while the poster is still flying in. */
+export function GenreChips({ genres }: { genres: Genre[] }) {
   const { colors } = useAppTheme();
-  if (genres.length === 0) return null;
   return (
     <View style={styles.row}>
       {genres.map((genre) => (
-        <View key={genre.id} style={[styles.chip, { borderColor: colors.outlineVariant }]}>
-          <Text style={{ color: colors.onSurfaceVariant, fontSize: 14 }}>{genre.name}</Text>
+        <View key={genre.id} style={[styles.chip, { backgroundColor: colors.surfaceContainerHigh }]}>
+          <Text style={[styles.label, { color: colors.onSurface }]}>{genre.name}</Text>
         </View>
       ))}
     </View>
@@ -18,5 +18,6 @@ export function GenreChips({ genres }: GenreChipsProps) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
+  chip: { height: 32, borderRadius: 8, paddingHorizontal: 14, justifyContent: "center" },
+  label: { fontSize: 13, fontWeight: "500" },
 });

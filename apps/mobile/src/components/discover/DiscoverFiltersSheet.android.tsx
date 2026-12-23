@@ -4,6 +4,7 @@ import {
   Column,
   FilterChip,
   FlowRow,
+  Icon,
   LoadingIndicator,
   ModalBottomSheet,
   OutlinedButton,
@@ -13,6 +14,7 @@ import {
 } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, padding, verticalScroll, weight } from "@expo/ui/jetpack-compose/modifiers";
 import { useRef } from "react";
+import { composeIcons } from "@/components/shared/icons/app-icons";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { LANGUAGE_OPTIONS, MIN_VOTE_OPTIONS, SORT_OPTIONS } from "@/store/discover-store";
 import { minVotesLabel, type DiscoverFiltersSheetProps } from "./DiscoverFiltersSheet.types";
@@ -21,6 +23,11 @@ import { useFilterDraft } from "./use-filter-draft";
 function Chip({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
   return (
     <FilterChip selected={selected} onClick={onClick}>
+      {selected ? (
+        <FilterChip.LeadingIcon>
+          <Icon source={composeIcons.check} size={18} />
+        </FilterChip.LeadingIcon>
+      ) : null}
       <FilterChip.Label>
         <Text>{label}</Text>
       </FilterChip.Label>
@@ -130,7 +137,7 @@ function FiltersSheetContent({ type, feed, onApply, onDismiss }: DiscoverFilters
               <Text>Reset</Text>
             </OutlinedButton>
             <Button onClick={() => void apply()} modifiers={[weight(1)]}>
-              <Text>Apply</Text>
+              <Text>Show results</Text>
             </Button>
           </Row>
         </Column>

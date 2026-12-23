@@ -3,7 +3,7 @@ import { MEDIA_TABS } from "@/components/discover/DiscoverHeader.types";
 import type { MediaType } from "@cinq/tmdb";
 import { SegmentedSwitch } from "./SegmentedSwitch";
 
-/** Movies / Shows switch: a pill that springs between the two, shared by Discover and Watchlist. */
+/** Movies / Shows switch: a pill that springs between the two. */
 export function MediaTypeTabs({
   value,
   onChange,

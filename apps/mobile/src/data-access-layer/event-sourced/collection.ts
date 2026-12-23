@@ -9,7 +9,7 @@ import {
   type EventSourcedDB,
 } from "event-sourced-collection";
 import { openDatabaseAsync } from "expo-sqlite";
-import type { WatchlistItem } from "./rows/watchlist-rows";
+import type { Watchlist, WatchlistItem } from "./rows/watchlist-rows";
 
 /**
  * The device's own database (SQLite). Every change is also recorded as an
@@ -22,6 +22,9 @@ import type { WatchlistItem } from "./rows/watchlist-rows";
  * collection `localOnly`: that would stop its events from being recorded.
  */
 const appCollections = defineCollections({
+  watchlists: {
+    getKey: (list: Watchlist) => list.id,
+  },
   watchlist_items: {
     getKey: (item: WatchlistItem) => item.key,
     indexes: [{ select: (item: WatchlistItem) => item.list_id, name: "by-list" }],

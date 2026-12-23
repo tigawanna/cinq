@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
-import { RNChip } from "@/components/shared/ui/RNChip";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { MediaTypeTabs } from "@/components/shared/ui/MediaTypeTabs";
 import type { DiscoverHeaderProps } from "./DiscoverHeader.types";
+import { FeedSummary } from "./FeedSummary";
 import { FilterButton } from "./FilterButton";
 
 /** iOS/web fallback for the Compose Discover header. Functional, not fancy. */
@@ -51,18 +51,7 @@ export function DiscoverHeader(props: DiscoverHeaderProps) {
         {props.searching ? null : <FilterButton count={props.filterCount} onPress={props.onOpenFilters} />}
       </View>
 
-      {props.searching ? null : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          {props.sortOptions.map((option) => (
-            <RNChip
-              key={option.value}
-              label={option.label}
-              selected={props.sortBy === option.value}
-              onPress={() => props.onSortChange(option.value)}
-            />
-          ))}
-        </ScrollView>
-      )}
+      {props.searching ? null : <FeedSummary type={props.mediaType} feed={props.feed} />}
 
       <Modal transparent visible={menuOpen} animationType="fade" onRequestClose={() => setMenuOpen(false)}>
         <Pressable style={styles.menuBackdrop} onPress={() => setMenuOpen(false)}>
@@ -115,7 +104,6 @@ const styles = StyleSheet.create({
     paddingRight: 6,
   },
   searchInput: { flex: 1, fontSize: 16 },
-  chips: { gap: 8 },
   menuBackdrop: { flex: 1 },
   menu: { position: "absolute", right: 12, minWidth: 200, borderRadius: 12, paddingVertical: 8 },
   menuItem: { paddingHorizontal: 16, paddingVertical: 12, fontSize: 15 },

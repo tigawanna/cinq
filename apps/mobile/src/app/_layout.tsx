@@ -1,5 +1,6 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from "@react-navigation/native";
 import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useEffect, useMemo } from "react";
@@ -9,6 +10,9 @@ import { AppThemeProvider, useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useAnalyticsScreenTracking } from "@/lib/react-native-firebase/analytics";
 import { useRegisterCrashalytics } from "@/lib/react-native-firebase/crashalytics/use-register-crashalytics";
 import { TanstackQueryProvider } from "@/lib/tanstack/query/query-provider";
+
+// StartupScreen takes over from the native splash and hides it.
+void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   useRegisterCrashalytics();

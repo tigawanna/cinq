@@ -1,4 +1,5 @@
-import type { DiscoverSortBy, MediaType } from "@cinq/tmdb";
+import type { MediaType } from "@cinq/tmdb";
+import type { DiscoverFeed } from "@/data-access-layer/tmdb/collections";
 import type { ListOrientation } from "@/hooks/use-responsive-list-view";
 
 export interface AccountMenuState {
@@ -14,11 +15,9 @@ export interface DiscoverHeaderProps {
   onMediaTypeChange: (type: MediaType) => void;
   query: string;
   onQueryChange: (query: string) => void;
-  /** True while search results replace the feed (sort chips are hidden). */
+  /** True while search results replace the feed (the feed summary is hidden). */
   searching: boolean;
-  sortOptions: { value: DiscoverSortBy; label: string }[];
-  sortBy: DiscoverSortBy;
-  onSortChange: (sortBy: DiscoverSortBy) => void;
+  feed: DiscoverFeed;
   filterCount: number;
   onOpenFilters: () => void;
   orientation: ListOrientation;
