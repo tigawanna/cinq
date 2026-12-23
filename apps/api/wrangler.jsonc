@@ -5,6 +5,10 @@
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // hono-openapi -> standard-json lazily imports this zod v3-only optional peer.
+  "alias": {
+    "zod-to-json-schema": "./src/lib/zod-to-json-schema-stub.ts",
+  },
   // Not secrets. TMDB_API_KEY is a secret: `wrangler secret put TMDB_API_KEY`.
   "vars": {
     "FIREBASE_PROJECT_ID": "cinq-8ecc6",
