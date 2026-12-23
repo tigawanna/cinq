@@ -1,5 +1,5 @@
 import { exportJWK, generateKeyPair, SignJWT, type CryptoKey } from "jose";
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 import app from "../src/index";
 import type { Bindings, RateLimiterLike } from "../src/lib/env";
 

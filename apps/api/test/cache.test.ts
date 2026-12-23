@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { cacheKey } from "../src/middleware/cache";
 import { FAKE_KEY, makeCtx, makeEnv, makeLimiter, mockTmdb, request, stubCaches } from "./helpers";
 

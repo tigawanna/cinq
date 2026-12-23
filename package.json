@@ -29,29 +29,10 @@
     "tsx": "^4.23.15",
     "turbo": "^2.11.10",
     "typescript": "7.0.2",
-    "vite-plus": "latest"
+    "vite-plus": "catalog:"
   },
   "engines": {
-    "node": ">=18"
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
   },
-  "packageManager": "pnpm@9.0.0",
-  "pnpm": {
-    "overrides": {
-      "esbuild": "0.25.12",
-      "@cloudflare/workers-types": "^5.20261217.1",
-      "@react-native/metro-config": "0.88.2",
-      "vite": "npm:@voidzero-dev/vite-plus-core@latest",
-      "vitest": "npm:@voidzero-dev/vite-plus-test@^0.1.20"
-    },
-    "peerDependencyRules": {
-      "allowAny": [
-        "vite",
-        "vitest"
-      ],
-      "allowedVersions": {
-        "vite": "*",
-        "vitest": "*"
-      }
-    }
-  }
+  "packageManager": "pnpm@10.27.0"
 }

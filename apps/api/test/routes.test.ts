@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { calledUrl, FAKE_KEY, makeEnv, mockTmdb, request } from "./helpers";
 
 const movie = { id: 1, title: "A", release_date: "2026-12-20" };

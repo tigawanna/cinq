@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { setFirebaseKeySource } from "../src/middleware/auth";
 import { chooseLimiter } from "../src/middleware/rate-limit";
 import {
