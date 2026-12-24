@@ -5,12 +5,24 @@ built and tested, and wait in phase 4.
 
 | Phase | What | State |
 | ----- | ---- | ----- |
-| 1 | The basics: watchlist, show progress, release dates, alerts | built, and tried on one phone in a debug build |
+| 1 | The basics: lists, show progress, calendar, release dates, alerts | built, in daily use on one phone; rough edges next |
 | 2 | Import from Trakt | researched |
 | 3 | Rating, and passing it on | researched |
 | 4 | Sharing and community | server and data layer built |
 
 Research was done on 24 December 2026. Sources are at the end of each part.
+
+## Start here
+
+Where we stopped on 24 December 2026: phase 1 is on the branch `phase-1-watch-tracking`, not merged into `main` yet.
+"Cinq (Preview)" on the Infinix runs that code, but its native part is from an earlier build on the laptop.
+
+1. **Use the preview for a while** and add what feels wrong to "Rough edges" below. Fix those first.
+2. **Merge the branch into `main`.**
+3. **First GitHub preview build**, when Dennis asks for it: push to `preview`. How it works is under "Releases".
+4. **Phase 2: import from Trakt**, starting with the downloaded file. First answer: a one-time import, or stay connected?
+
+Phase 3 and 4 follow in that order. The hardening round in [TODO.md](TODO.md) comes after the first beta.
 
 ## Phase 1: the basics
 
@@ -30,6 +42,12 @@ Research was done on 24 December 2026. Sources are at the end of each part.
 - [x] Alerts for saved titles, planned on the phone
 - [x] Dates are checked when the app opens. A background task helps between openings, but nothing relies on it
 - [x] The export file also carries what you watched
+
+### Rough edges
+
+What comes up while using the app. Fix these before starting phase 2, or move them to the hardening round.
+
+- [ ] Nothing noted yet
 
 ### Before the first beta goes out
 
