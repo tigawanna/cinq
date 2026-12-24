@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { createTmdbClient, TmdbError, type TmdbErrorCode } from "../src/index";
+import {
+  createTmdbClient,
+  discoverParams,
+  resolveReleases,
+  TmdbError,
+  type TmdbErrorCode,
+} from "../src/index";
 
 const KEY = "fakev3key0123456789abcdef0123456";
 const page = (results: unknown[] = []) => ({ page: 1, results, total_pages: 1, total_results: 1 });
@@ -103,5 +109,108 @@ describe("errors", () => {
     });
     const tmdb = createTmdbClient({ apiKey: KEY, fetch });
     await expect(tmdb.genres("tv", {}, { signal: controller.signal })).rejects.toBe(abort);
+  });
+});
+
+describe("discover dates", () => {
+  const now = new Date("2026-12-24T12:00:00Z");
+
+  it("stops at today by default, and wants some votes", () => {
+    const params = discoverParams("movie", {}, now);
+    expect(params["primary_release_date.lte"]).toBe("2026-12-24");
+    expect(params["vote_count.gte"]).toBe(10);
+  });
+
+  it("looks ahead when asked, without needing votes", () => {
+    const query = { released_from: "2027-01-01", released_until: "2027-12-31" };
+    const movies = discoverParams("movie", query, now);
+    expect(movies["primary_release_date.gte"]).toBe("2027-01-01");
+    expect(movies["primary_release_date.lte"]).toBe("2027-12-31");
+    expect(movies["vote_count.gte"]).toBe(0);
+    const shows = discoverParams("tv", { released_from: "2026-12-25" }, now);
+    expect(shows["first_air_date.gte"]).toBe("2026-12-25");
+    expect(shows["first_air_date.lte"]).toBeUndefined();
+  });
+
+  it("rejects dates that aren't dates", () => {
+    expect(() => discoverParams("tv", { released_from: "next year" }, now)).toThrow(TmdbError);
+  });
+});
+
+describe("episodes", () => {
+  it("asks for several seasons at once and keeps only what we use", async () => {
+    const episode = {
+      episode_number: 1,
+      name: "Pilot",
+      air_date: "",
+      runtime: 50,
+      crew: [1],
+      guest_stars: [2],
+    };
+    const { fetch, url } = setup({ id: 5, "season/1": { episodes: [episode] } });
+    const result = await createTmdbClient({ apiKey: KEY, fetch }).episodes(5, { seasons: [1, 9] });
+    expect(url().searchParams.get("append_to_response")).toBe("season/1,season/9");
+    expect(result).toEqual({
+      id: 5,
+      seasons: [
+        {
+          season_number: 1,
+          episodes: [
+            { season_number: 1, episode_number: 1, name: "Pilot", air_date: null, runtime: 50 },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("refuses more seasons than TMDB answers", async () => {
+    const { fetch } = setup();
+    const tmdb = createTmdbClient({ apiKey: KEY, fetch });
+    const seasons = Array.from({ length: 21 }, (_, index) => index);
+    expect(await codeOf(tmdb.episodes(5, { seasons }))).toBe("invalid_request");
+    expect(await codeOf(tmdb.episodes(5, { seasons: [] }))).toBe("invalid_request");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("resolveReleases", () => {
+  const country = (iso_3166_1: string, ...dates: [type: number, date: string][]) => ({
+    iso_3166_1,
+    release_dates: dates.map(([type, date]) => ({ type, release_date: `${date}T00:00:00.000Z` })),
+  });
+  const us = country(
+    "US",
+    [1, "2024-02-20"],
+    [3, "2024-03-01"],
+    [4, "2024-04-16"],
+    [2, "2026-11-13"],
+  );
+
+  it("takes the first theatrical date, not the premiere or a re-release", () => {
+    expect(resolveReleases([us], "US")).toEqual({
+      theatrical: { date: "2024-03-01", country: "US" },
+      digital: { date: "2024-04-16", country: "US" },
+    });
+  });
+
+  it("prefers the viewer's country, and falls back per kind", () => {
+    const germany = country("DE", [3, "2024-02-29"]);
+    expect(resolveReleases([us, germany], "DE")).toEqual({
+      theatrical: { date: "2024-02-29", country: "DE" },
+      digital: { date: "2024-04-16", country: "US" },
+    });
+    expect(resolveReleases([us], "KE").theatrical).toEqual({ date: "2024-03-01", country: "US" });
+  });
+
+  it("ignores a US digital date from before the movie opens here", () => {
+    const japan = country("JP", [3, "2024-06-01"]);
+    expect(resolveReleases([us, japan], "JP").digital).toBeNull();
+  });
+
+  it("knows nothing when neither has a date", () => {
+    expect(resolveReleases([country("KR", [3, "2024-01-01"])], "KE")).toEqual({
+      theatrical: null,
+      digital: null,
+    });
   });
 });

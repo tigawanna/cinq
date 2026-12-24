@@ -38,6 +38,10 @@ export type Video = z.infer<typeof schemas.video>;
 export type CastMember = z.infer<typeof schemas.castMember>;
 export type CrewMember = z.infer<typeof schemas.crewMember>;
 
+export type Episode = z.infer<typeof schemas.episode>;
+export type ShowEpisodes = z.infer<typeof schemas.showEpisodes>;
+export type CountryReleases = z.infer<typeof schemas.countryReleases>;
+
 export type MovieDetails = z.infer<typeof schemas.movieDetails>;
 export type TvDetails = z.infer<typeof schemas.tvDetails>;
 export type MediaDetails = MovieDetails | TvDetails;
@@ -62,10 +66,15 @@ export interface CommonQuery extends PageLanguageQuery {
 
 export type MovieSortBy =
   | "primary_release_date.desc"
+  | "primary_release_date.asc"
   | "popularity.desc"
   | "vote_average.desc"
   | "revenue.desc";
-export type TvSortBy = "first_air_date.desc" | "popularity.desc" | "vote_average.desc";
+export type TvSortBy =
+  | "first_air_date.desc"
+  | "first_air_date.asc"
+  | "popularity.desc"
+  | "vote_average.desc";
 export type DiscoverSortBy = MovieSortBy | TvSortBy;
 
 export interface DiscoverQuery<T extends MediaType = MediaType> extends CommonQuery {
@@ -75,8 +84,17 @@ export interface DiscoverQuery<T extends MediaType = MediaType> extends CommonQu
   with_original_language?: string;
   /** Default: newest released first. */
   sort_by?: T extends "movie" ? MovieSortBy : TvSortBy;
-  /** Default 10. */
+  /** Default 10, or 0 when `released_until` is set: nobody votes on an unreleased title. */
   "vote_count.gte"?: number;
+  /** First release (movies) or first episode (shows) on or after this date, YYYY-MM-DD. */
+  released_from?: string;
+  /** On or before this date. Default: today, unless `released_from` is set. */
+  released_until?: string;
+}
+
+export interface EpisodesQuery extends LanguageQuery {
+  /** 1 to 20 season numbers. 0 is the specials. */
+  seasons: readonly number[];
 }
 
 export interface TrendingQuery extends CommonQuery {

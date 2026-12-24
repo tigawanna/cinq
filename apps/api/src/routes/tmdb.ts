@@ -6,6 +6,7 @@ import { commonErrorResponses, jsonOk, notFoundResponse, validate } from "../lib
 import { CACHE_TTL, cacheControl } from "../middleware/cache";
 import {
   discoverQuery,
+  episodesQuery,
   languageQuery,
   mediaIdParam,
   mediaTypeParam,
@@ -13,7 +14,7 @@ import {
   searchQuery,
   trendingQuery,
 } from "../schemas/query";
-import { genresResponse, mediaDetails, pagedMedia } from "../schemas/responses";
+import { genresResponse, mediaDetails, pagedMedia, showEpisodes } from "../schemas/responses";
 
 /** The key is read per request, so `wrangler secret put` rotates it with no deploy. */
 const tmdb = (c: Context<AppEnv>) => createTmdbClient({ apiKey: c.env.TMDB_API_KEY });
@@ -25,7 +26,7 @@ export const tmdbRoutes = new Hono<AppEnv>()
       tags: ["discover"],
       summary: "Latest released movies or tv shows",
       description:
-        "Newest released first (up to today, UTC), with at least 10 votes unless overridden.",
+        "Newest released first (up to today, UTC), with at least 10 votes unless overridden. Set released_from or released_until for another range, also in the future.",
       responses: { ...jsonOk(pagedMedia), ...commonErrorResponses },
     }),
     validate("param", mediaTypeParam),
@@ -96,6 +97,21 @@ export const tmdbRoutes = new Hono<AppEnv>()
       const { type, id } = c.req.valid("param");
       const data = await tmdb(c).recommendations(type, id, c.req.valid("query"));
       c.header("Cache-Control", cacheControl(CACHE_TTL.list));
+      return c.json(data);
+    },
+  )
+  .get(
+    "/:type{tv}/:id/episodes",
+    describeRoute({
+      tags: ["details"],
+      summary: "The episodes of some seasons of a show, with their air dates",
+      responses: { ...jsonOk(showEpisodes), ...commonErrorResponses, 404: notFoundResponse },
+    }),
+    validate("param", mediaIdParam),
+    validate("query", episodesQuery),
+    async (c) => {
+      const data = await tmdb(c).episodes(c.req.valid("param").id, c.req.valid("query"));
+      c.header("Cache-Control", cacheControl(CACHE_TTL.detail));
       return c.json(data);
     },
   )

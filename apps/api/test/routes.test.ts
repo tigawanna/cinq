@@ -175,12 +175,14 @@ describe("GET /v1/tmdb/search", () => {
 });
 
 describe("details, recommendations, genres", () => {
-  it("details append videos, credits, external_ids", async () => {
+  it("details append videos, credits, external ids and, for movies, release dates", async () => {
     const fetchMock = mockTmdb({ id: 550, title: "Fight Club" });
     const res = await request("/v1/tmdb/movie/550?language=en-US");
     const url = calledUrl(fetchMock);
     expect(url.pathname).toBe("/3/movie/550");
-    expect(url.searchParams.get("append_to_response")).toBe("videos,credits,external_ids");
+    expect(url.searchParams.get("append_to_response")).toBe(
+      "videos,credits,external_ids,release_dates",
+    );
     expect(url.searchParams.get("language")).toBe("en-US");
     expect(await res.json()).toEqual({ id: 550, title: "Fight Club", media_type: "movie" });
     expect(res.headers.get("cache-control")).toBe("public, s-maxage=3600");
@@ -342,5 +344,49 @@ describe("CORS", () => {
     expect(res.headers.get("access-control-allow-headers")?.toLowerCase()).toContain(
       "authorization",
     );
+  });
+});
+
+describe("GET /v1/tmdb/tv/:id/episodes", () => {
+  it("sends the episodes of the asked seasons, without the cast", async () => {
+    const episode = {
+      episode_number: 1,
+      name: "Pilot",
+      air_date: "2027-01-09",
+      runtime: 45,
+      crew: [],
+    };
+    const fetchMock = mockTmdb({ id: 7, "season/2": { episodes: [episode] } });
+    const res = await request("/v1/tmdb/tv/7/episodes?seasons=2,2");
+    expect(calledUrl(fetchMock).searchParams.get("append_to_response")).toBe("season/2");
+    const { crew: _crew, ...kept } = episode;
+    expect(await res.json()).toEqual({
+      id: 7,
+      seasons: [{ season_number: 2, episodes: [{ season_number: 2, ...kept }] }],
+    });
+    expect(res.headers.get("cache-control")).toBe("public, s-maxage=3600");
+  });
+
+  it("needs seasons, at most 20, and only knows shows", async () => {
+    const fetchMock = mockTmdb();
+    const tooMany = Array.from({ length: 21 }, (_, index) => index).join(",");
+    for (const query of ["", "?seasons=one", `?seasons=${tooMany}`]) {
+      expect((await request(`/v1/tmdb/tv/7/episodes${query}`)).status).toBe(400);
+    }
+    expect((await request("/v1/tmdb/movie/7/episodes?seasons=1")).status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("upcoming titles", () => {
+  it("passes a future range on and drops the vote minimum", async () => {
+    const fetchMock = mockTmdb(paged([movie]));
+    await request("/v1/tmdb/discover/movie?released_from=2027-01-01&released_until=2027-12-31");
+    expect(Object.fromEntries(calledUrl(fetchMock).searchParams)).toMatchObject({
+      "primary_release_date.gte": "2027-01-01",
+      "primary_release_date.lte": "2027-12-31",
+      "vote_count.gte": "0",
+    });
+    expect((await request("/v1/tmdb/discover/tv?released_from=soon")).status).toBe(400);
   });
 });

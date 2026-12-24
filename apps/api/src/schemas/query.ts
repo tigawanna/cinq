@@ -6,9 +6,11 @@ import {
   clampPage,
   DEFAULT_MIN_VOTES,
   DISCOVER_SORTS,
+  isCalendarDate,
   type DiscoverSortBy,
   MAX_PAGE,
   MAX_QUERY_LENGTH,
+  MAX_SEASONS_PER_REQUEST,
 } from "@cinq/tmdb";
 import { z } from "zod";
 
@@ -56,8 +58,23 @@ export const commonQuery = z.object({
 /** Routes that only take a language (details, genres). */
 export const languageQuery = commonQuery.pick({ language: true });
 
+/** Which seasons to send the episodes of. */
+export const episodesQuery = languageQuery.extend({
+  seasons: z
+    .string({ error: "seasons is required" })
+    .regex(/^\d{1,4}(,\d{1,4})*$/, "seasons must be season numbers separated by commas")
+    .transform((value) => [...new Set(value.split(",").map(Number))])
+    .refine((seasons) => seasons.length <= MAX_SEASONS_PER_REQUEST, {
+      error: `at most ${MAX_SEASONS_PER_REQUEST} seasons per request`,
+    })
+    .meta({ description: "Season numbers. 0 is the specials.", example: "1,2" }),
+});
+
 /** Recommendations take a page and a language, no region. */
 export const pageLanguageQuery = commonQuery.pick({ page: true, language: true });
+
+const calendarDate = (name: string) =>
+  optionalText(z.string().refine(isCalendarDate, `${name} must look like 2027-01-31`));
 
 /* ---------- /trending/:type ---------- */
 
@@ -91,7 +108,18 @@ export const discoverQuery = commonQuery.extend({
       .string()
       .regex(/^\d{1,7}$/, "vote_count.gte must be a non-negative integer")
       .transform(Number),
-  ).meta({ description: `Default ${DEFAULT_MIN_VOTES}.` }),
+  ).meta({
+    description: `Default ${DEFAULT_MIN_VOTES}, or 0 when released_from or released_until is set.`,
+  }),
+  released_from: calendarDate("released_from").meta({
+    description: "First release on or after this date. May be in the future.",
+    example: "2027-01-01",
+  }),
+  released_until: calendarDate("released_until").meta({
+    description:
+      "First release on or before this date. Default: today, unless released_from is set.",
+    example: "2027-12-31",
+  }),
 });
 
 /* ---------- /search ---------- */

@@ -57,8 +57,10 @@ export async function verifyFirebaseIdToken(token: string, projectId: string): P
   const now = Math.floor(Date.now() / 1000);
   if (typeof authTime !== "number" || authTime > now + 5) throw unauthorized("Invalid auth_time");
 
-  const email = typeof payload.email === "string" ? payload.email : undefined;
-  return email ? { uid: sub, email } : { uid: sub };
+  const user: AuthUser = { uid: sub };
+  if (typeof payload.email === "string" && payload.email) user.email = payload.email;
+  if (typeof payload.name === "string" && payload.name) user.name = payload.name;
+  return user;
 }
 
 /**

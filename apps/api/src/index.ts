@@ -8,6 +8,7 @@ import { edgeCacheMiddleware } from "./middleware/cache";
 import { onError, onNotFound } from "./middleware/errors";
 import { rateLimit } from "./middleware/rate-limit";
 import { healthRoutes } from "./routes/health";
+import { sharedListRoutes } from "./routes/shared-lists";
 import { tmdbRoutes } from "./routes/tmdb";
 
 function allowedOrigins(raw: string | undefined): string[] {
@@ -23,7 +24,8 @@ const v1 = new Hono<AppEnv>()
   .use("*", rateLimit)
   .use("*", edgeCacheMiddleware)
   .route("/", healthRoutes)
-  .route("/tmdb", tmdbRoutes);
+  .route("/tmdb", tmdbRoutes)
+  .route("/", sharedListRoutes);
 
 const app = new Hono<AppEnv>()
   .use(
@@ -45,6 +47,7 @@ const tagGroups = {
   "x-tagGroups": [
     { name: "meta", tags: ["meta"] },
     { name: "tmdb", tags: ["discover", "search", "genres", "details"] },
+    { name: "shared lists", tags: ["sync", "sharing"] },
   ],
 };
 
@@ -55,14 +58,18 @@ app.get(
   openAPIRouteHandler(app, {
     documentation: {
       ...tagGroups,
-      info: { title: "cinq API", version: "1.0.0", description: "TMDB proxy for the cinq apps." },
+      info: {
+        title: "cinq API",
+        version: "1.0.0",
+        description: "TMDB proxy and shared lists for the cinq apps.",
+      },
       components: {
         securitySchemes: {
           firebase: {
             type: "http",
             scheme: "bearer",
             bearerFormat: "JWT",
-            description: "Optional Firebase ID token.",
+            description: "Firebase ID token. Required for shared lists, optional elsewhere.",
           },
         },
       },

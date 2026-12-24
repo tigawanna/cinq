@@ -93,6 +93,41 @@ export const crewMember = z
   })
   .meta({ id: "CrewMember" });
 
+/** An episode as shown in show details. Dates are calendar dates, without a time or zone. */
+export const episode = z
+  .object({
+    season_number: z.number().int(),
+    episode_number: z.number().int(),
+    name: z.string(),
+    air_date: z.string().nullable().meta({ description: "YYYY-MM-DD." }),
+    runtime: z.number().int().nullable(),
+  })
+  .meta({ id: "Episode" });
+
+export const showEpisodes = z
+  .object({
+    id: z.number().int(),
+    seasons: z.array(z.object({ season_number: z.number().int(), episodes: z.array(episode) })),
+  })
+  .meta({ id: "ShowEpisodes" });
+
+export const countryReleases = z
+  .object({
+    iso_3166_1: z.string(),
+    release_dates: z.array(
+      z.object({
+        release_date: z
+          .string()
+          .meta({ description: "An ISO time; only the date means something." }),
+        type: z.number().int().meta({
+          description:
+            "1 premiere, 2 theatrical (limited), 3 theatrical, 4 digital, 5 physical, 6 TV.",
+        }),
+      }),
+    ),
+  })
+  .meta({ id: "CountryReleases" });
+
 const detailsExtras = {
   genres: genresResponse.shape.genres,
   status: z.string().optional(),
@@ -111,6 +146,7 @@ export const movieDetails = movieResult
     imdb_id: z.string().nullable().optional(),
     budget: z.number().optional(),
     revenue: z.number().optional(),
+    release_dates: z.object({ results: z.array(countryReleases) }).optional(),
   })
   .meta({ id: "MovieDetails" });
 
@@ -123,6 +159,8 @@ export const tvDetails = tvResult
     episode_run_time: z.array(z.number().int()).optional(),
     last_air_date: z.string().nullable().optional(),
     in_production: z.boolean().optional(),
+    last_episode_to_air: episode.nullable().optional(),
+    next_episode_to_air: episode.nullable().optional(),
     seasons: z
       .array(
         z.object({

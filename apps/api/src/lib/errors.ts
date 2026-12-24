@@ -1,7 +1,7 @@
 import type { TmdbError } from "@cinq/tmdb";
 import type { ApiErrorCode } from "../contract";
 
-export type ApiErrorStatus = 400 | 401 | 404 | 429 | 500 | 502 | 503;
+export type ApiErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 429 | 500 | 502 | 503;
 
 export class ApiError extends Error {
   constructor(
@@ -16,6 +16,7 @@ export class ApiError extends Error {
 }
 
 export const badRequest = (message: string) => new ApiError(400, "bad_request", message);
+export const forbidden = (message: string) => new ApiError(403, "forbidden", message);
 export const notFound = (message = "Not found") => new ApiError(404, "not_found", message);
 
 /**

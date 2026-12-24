@@ -14,6 +14,9 @@
     "FIREBASE_PROJECT_ID": "cinq-8ecc6",
     "CORS_ORIGINS": "http://localhost:3074,http://localhost:3072",
   },
+  // Shared lists. Before the first deploy: `wrangler d1 create cinq`, then add the
+  // `database_id` it prints here. Local development needs no id.
+  "d1_databases": [{ "binding": "DB", "database_name": "cinq", "migrations_dir": "migrations" }],
   // Workers Rate Limiting binding. `namespace_id` is any positive integer string
   // that is unique per limiter in your account. `period` must be 10 or 60.
   "ratelimits": [

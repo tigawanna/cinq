@@ -6,15 +6,23 @@
   "exports": {
     ".": "./src/index.ts",
     "./schema": "./src/schema/index.ts",
-    "./types": "./src/types.ts"
+    "./types": "./src/types.ts",
+    "./phone/private-lists": "./src/phone/private-lists.ts",
+    "./phone/private-lists/migrations": "./src/phone/private-lists.migrations.ts",
+    "./phone/shared-lists": "./src/phone/shared-lists.ts",
+    "./phone/shared-lists/migrations": "./src/phone/shared-lists.migrations.ts",
+    "./server": "./src/server/index.ts"
   },
   "scripts": {
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate --config drizzle.private-lists.config.ts && drizzle-kit generate --config drizzle.shared-lists.config.ts && node scripts/embed-migrations.mjs",
+    "test": "vp test run"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.2"
   },
   "devDependencies": {
+    "drizzle-kit": "^0.31.10",
     "typescript": "7.1.2"
   }
 }

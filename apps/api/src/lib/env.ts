@@ -11,6 +11,16 @@ export interface RateLimiterLike {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
+export interface SqlStatementLike {
+  bind(...values: unknown[]): SqlStatementLike;
+}
+
+/** The part of D1 we use. `batch` is one request to D1, and one transaction. */
+export interface SqlDatabaseLike {
+  prepare(sql: string): SqlStatementLike;
+  batch<T>(statements: SqlStatementLike[]): Promise<{ results: T[] }[]>;
+}
+
 export interface Bindings {
   /** Worker secret. TMDB v3 api key or v4 read-access token (JWT, `eyJ...`). */
   TMDB_API_KEY?: string;
@@ -19,11 +29,14 @@ export interface Bindings {
   CORS_ORIGINS?: string;
   ANON_RATE_LIMITER?: RateLimiterLike;
   USER_RATE_LIMITER?: RateLimiterLike;
+  /** D1. Shared lists answer 503 without it; everything else works. */
+  DB?: SqlDatabaseLike;
 }
 
 export interface AuthUser {
   uid: string;
   email?: string;
+  name?: string;
 }
 
 export interface Variables {

@@ -1,9 +1,17 @@
 import { TmdbError } from "./errors";
-import { clampPage, discoverParams, MAX_QUERY_LENGTH, type TmdbParams } from "./params";
+import {
+  clampPage,
+  discoverParams,
+  MAX_QUERY_LENGTH,
+  MAX_SEASONS_PER_REQUEST,
+  type TmdbParams,
+} from "./params";
 import type {
   DetailsFor,
   DiscoverQuery,
   DiscoverResponse,
+  Episode,
+  EpisodesQuery,
   GenresResponse,
   LanguageQuery,
   MediaType,
@@ -12,6 +20,7 @@ import type {
   RecommendationsResponse,
   SearchQuery,
   SearchResponse,
+  ShowEpisodes,
   TrendingQuery,
   TrendingResponse,
 } from "./types";
@@ -56,13 +65,15 @@ export interface TmdbApi {
   /** Movies and shows; people are never returned. */
   search(query: SearchQuery, options?: RequestOptions): Promise<SearchResponse>;
   genres(type: MediaType, query?: LanguageQuery, options?: RequestOptions): Promise<GenresResponse>;
-  /** Details with videos, credits and external ids. */
+  /** Details with videos, credits and external ids. Movies also have their release dates per country. */
   details<T extends MediaType>(
     type: T,
     id: number,
     query?: LanguageQuery,
     options?: RequestOptions,
   ): Promise<DetailsFor<T>>;
+  /** The episodes of up to 20 seasons, in one request. Seasons TMDB doesn't have are left out. */
+  episodes(id: number, query: EpisodesQuery, options?: RequestOptions): Promise<ShowEpisodes>;
   recommendations<T extends MediaType>(
     type: T,
     id: number,
@@ -137,6 +148,17 @@ function checkId(id: number) {
   if (!Number.isSafeInteger(id) || id <= 0) {
     throw new TmdbError("invalid_request", "id must be a positive integer");
   }
+}
+
+/** Drops guest stars and crew, which are most of what TMDB sends. */
+function toEpisode(raw: Raw, season: number): Episode {
+  return {
+    season_number: season,
+    episode_number: Number(raw.episode_number),
+    name: typeof raw.name === "string" ? raw.name : "",
+    air_date: typeof raw.air_date === "string" && raw.air_date ? raw.air_date : null,
+    runtime: typeof raw.runtime === "number" ? raw.runtime : null,
+  };
 }
 
 export function createTmdbClient(config: TmdbClientOptions): TmdbClient {
@@ -221,9 +243,39 @@ export function createTmdbClient(config: TmdbClientOptions): TmdbClient {
       options?: RequestOptions,
     ) {
       checkId(id);
-      const params = { language, append_to_response: "videos,credits,external_ids" };
+      const extras = ["videos", "credits", "external_ids"];
+      if (type === "movie") extras.push("release_dates");
+      const params = { language, append_to_response: extras.join(",") };
       const data = await get<Raw>(`/${type}/${id}`, params, options);
       return { ...data, media_type: type } as unknown as DetailsFor<T>;
+    },
+
+    async episodes(id, { seasons, language }, options) {
+      checkId(id);
+      const wanted = [...new Set(seasons)];
+      const valid = wanted.every((season) => Number.isSafeInteger(season) && season >= 0);
+      if (!valid || wanted.length === 0 || wanted.length > MAX_SEASONS_PER_REQUEST) {
+        throw new TmdbError(
+          "invalid_request",
+          `seasons must be 1 to ${MAX_SEASONS_PER_REQUEST} season numbers`,
+        );
+      }
+      const parts = wanted.map((season) => `season/${season}`);
+      const params = { language, append_to_response: parts.join(",") };
+      const data = await get<Raw>(`/tv/${id}`, params, options);
+      return {
+        id,
+        seasons: wanted.flatMap((season) => {
+          const found = data[`season/${season}`] as { episodes?: Raw[] } | undefined;
+          if (!Array.isArray(found?.episodes)) return [];
+          return [
+            {
+              season_number: season,
+              episodes: found.episodes.map((episode) => toEpisode(episode, season)),
+            },
+          ];
+        }),
+      };
     },
 
     async recommendations<T extends MediaType>(
