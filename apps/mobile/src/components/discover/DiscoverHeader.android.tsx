@@ -18,7 +18,7 @@ import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { MediaTypeTabs } from "@/components/shared/ui/MediaTypeTabs";
 import type { AccountMenuState, DiscoverHeaderProps } from "./DiscoverHeader.types";
 import { FeedSummary } from "./FeedSummary";
-import { FilterButton } from "./FilterButton";
+import { FilterButton } from "@/components/shared/ui/FilterButton";
 
 function AccountMenu({ account }: { account: AccountMenuState }) {
   const { colors } = useAppTheme();

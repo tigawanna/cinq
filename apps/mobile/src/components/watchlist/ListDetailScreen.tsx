@@ -1,16 +1,27 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View, type ListRenderItem } from "react-native";
+import { useMemo, useState } from "react";
+import { FlatList, Pressable, SectionList, StyleSheet, Text, TextInput, View } from "react-native";
 import { Button, Dialog, Portal } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Notices } from "@/components/progress/Notices";
+import { episodeRange } from "@/components/progress/release-text";
+import { useCatalogueRefresh } from "@/components/progress/use-catalogue-refresh";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
+import { FilterButton } from "@/components/shared/ui/FilterButton";
 import { OverflowMenu } from "@/components/shared/ui/OverflowMenu";
+import { UndoBar, type Undoable } from "@/components/shared/ui/UndoBar";
 import { ViewSummary } from "@/components/shared/ui/ViewSummary";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { MediaCard } from "@/components/tmdb/MediaCard";
-import { useEventSourcedDb } from "@/data-access-layer/event-sourced/provider";
+import {
+  setEpisodeWatchedMutation,
+  setMovieWatchedMutation,
+  useMovies,
+  useShowProgress,
+} from "@/data-access-layer/event-sourced-sqlite/progress/queries";
+import { useListsDb } from "@/data-access-layer/event-sourced-sqlite/provider";
 import {
   DEFAULT_LIST_ID,
   type WatchlistItem,
@@ -19,21 +30,27 @@ import {
 import {
   deleteWatchlistMutation,
   renameWatchlistMutation,
+  restoreToListMutation,
+  toggleInListMutation,
   useWatchlistItems,
   useWatchlists,
-} from "@/data-access-layer/event-sourced/watchlist-queries";
+} from "@/data-access-layer/event-sourced-sqlite/watchlist-queries";
 import { prefetchVisibleTitles } from "@/data-access-layer/tmdb/prefetch";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { useResponsiveListView } from "@/hooks/use-responsive-list-view";
+import { useToday } from "@/hooks/use-today";
 import { formatAgo } from "@/lib/format-ago";
+import { useRegion } from "@/store/data-source-store";
 import type { MediaLike } from "@/types/unified-media";
-import { countTitles, DEFAULT_LIST_VIEW, LIST_SORTS, viewList } from "./list-view-options";
+import { listSections, type ListRow, type ListSection } from "./list-sections";
+import { changedCount, countTitles, DEFAULT_LIST_VIEW, LIST_SORTS, viewList } from "./list-view-options";
 import { ListNameDialog } from "./ListNameDialog";
-import { ListViewPanel } from "./ListViewPanel";
+import { ListViewSheet } from "./ListViewSheet";
+import { WatchRow } from "./WatchRow";
 
-type ListRow = MediaLike & { key: string };
+type Card = MediaLike & { key: string };
 
-function toRow(item: WatchlistItem): ListRow {
+function toCard(item: WatchlistItem): Card {
   return {
     key: item.key,
     id: item.id,
@@ -53,15 +70,15 @@ export function ListDetailScreen({ id }: { id: string }) {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
   const router = useRouter();
-  const db = useEventSourcedDb();
+  const db = useListsDb();
   const { lists, isLoading } = useWatchlists();
   const list = lists.find((other) => other.id === id);
-  const layout = useResponsiveListView({ key: "watchlist", minItemWidth: 100 });
+  const layout = useResponsiveListView({ key: "list_titles", minItemWidth: 100, initial: "list" });
   const { mutateAsync: rename } = useMutation(renameWatchlistMutation(db));
   const remove = useMutation(deleteWatchlistMutation(db));
   const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
 
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/watchlist"));
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const inGrid = layout.orientation === "grid";
 
   let body: React.ReactNode = null;
@@ -74,7 +91,7 @@ export function ListDetailScreen({ id }: { id: string }) {
         title="This list is gone"
         message="It was deleted from this phone."
         actionLabel="Your lists"
-        onAction={() => router.navigate("/watchlist")}
+        onAction={() => router.navigate("/")}
       />
     );
   }
@@ -188,23 +205,108 @@ function ListTitles({
   const { colors } = useAppTheme();
   const { bottom } = useSafeAreaInsets();
   const router = useRouter();
+  const db = useListsDb();
+  const today = useToday();
+  const region = useRegion();
   const { items, isLoading } = useWatchlistItems(list.id);
+  const shows = useShowProgress(list.id);
+  const movies = useMovies(list.id);
+  const { mutate: setEpisodeWatched } = useMutation(setEpisodeWatchedMutation(db));
+  const { mutate: setMovieWatched } = useMutation(setMovieWatchedMutation(db));
+  const { mutate: toggleInList } = useMutation(toggleInListMutation(db));
+  const { mutate: restoreToList } = useMutation(restoreToListMutation(db));
+  const { failed, refreshControl } = useCatalogueRefresh();
   const [search, setSearch] = useState("");
   const [view, setView] = useState(DEFAULT_LIST_VIEW);
-  const [panelOpen, setPanelOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [doneOpen, setDoneOpen] = useState(false);
+  const [lastChange, setLastChange] = useState<Undoable | null>(null);
   const { orientation, itemWidth, columns, gap } = layout;
 
-  const rows = useMemo(() => viewList(items, view, search).map(toRow), [items, view, search]);
-  const narrowed = view.show !== "all" || search.trim() !== "";
-  const changed = view.show !== DEFAULT_LIST_VIEW.show || view.sort !== DEFAULT_LIST_VIEW.sort;
-  const sortLabel = LIST_SORTS.find((sort) => sort.value === view.sort)?.label;
+  const sections = useMemo<ListSection[]>(() => {
+    const showById = new Map(shows.map((show) => [show.id, show]));
+    const movieById = new Map(movies.map((movie) => [movie.id, movie]));
+    const rows = viewList(items, view, search).map((item): ListRow => {
+      if (item.media_type === "tv") return { item, type: "tv", progress: showById.get(item.id) };
+      return { item, type: "movie", progress: movieById.get(item.id) };
+    });
+    if (view.sort === "next") return listSections(rows);
+    return rows.length > 0 ? [{ title: "", data: rows, isDone: false }] : [];
+  }, [items, shows, movies, view, search]);
+  const cards = useMemo(() => sections.flatMap((section) => section.data.map(({ item }) => item)), [sections]);
 
-  const renderItem = useCallback<ListRenderItem<ListRow>>(
-    ({ item }) => <MediaCard item={item} width={itemWidth} orientation={orientation} />,
-    [itemWidth, orientation],
-  );
+  const isSearching = search.trim() !== "";
+  const narrowed = view.show !== "all" || isSearching;
+  const sortLabel = LIST_SORTS.find((sort) => sort.value === view.sort)?.label;
+  // A search must not hide what it found.
+  const showDone = doneOpen || isSearching;
+
+  const tick = (row: ListRow) => {
+    const { title } = row.item;
+    if (row.type === "tv") {
+      if (!row.progress || row.progress.season === null || row.progress.episode === null) return;
+      const { id: showId, season, episode } = row.progress;
+      setEpisodeWatched({ showId, season, episode, watched: true });
+      setLastChange({
+        label: `${title} ${episodeRange(season, episode)} watched`,
+        undo: () => setEpisodeWatched({ showId, season, episode, watched: false }),
+      });
+      return;
+    }
+    const { id } = row.item;
+    const watched = row.progress?.is_watched !== 1;
+    setMovieWatched({ id, watched });
+    setLastChange({
+      label: watched ? `${title} watched` : `${title} not watched`,
+      undo: () => setMovieWatched({ id, watched: !watched }),
+    });
+  };
+
+  const removeRow = ({ item }: ListRow) => {
+    toggleInList({ media: toCard(item), listId: list.id });
+    setLastChange({ label: `${item.title} removed from ${list.name}`, undo: () => restoreToList(item) });
+  };
 
   if (isLoading) return <LoadingScreen />;
+
+  // A show opens on its episodes, a movie on its details.
+  const openerOf = (item: WatchlistItem) => {
+    if (item.media_type === "movie") return undefined;
+    return () => router.push({ pathname: "/show/[id]", params: { id: String(item.id), title: item.title } });
+  };
+
+  const header =
+    items.length > 0 ? (
+      <View style={styles.summary}>
+        <ViewSummary
+          parts={narrowed ? [`${cards.length} of ${items.length} match`] : [sortLabel, SHOWING[view.show]]}
+        />
+      </View>
+    ) : undefined;
+
+  const empty =
+    items.length === 0 ? (
+      <EmptyScreen
+        icon="bookmark"
+        tone="primary"
+        title="Nothing in this list yet"
+        message="Tap the bookmark on a poster and tick this list."
+        actionLabel="Find something to watch"
+        onAction={() => router.navigate("/discover")}
+      />
+    ) : (
+      <EmptyScreen
+        icon="search"
+        title="No match in this list"
+        message="Try another search, or show all titles again."
+        actionLabel="Show all"
+        onAction={() => {
+          setSearch("");
+          setView(DEFAULT_LIST_VIEW);
+        }}
+      />
+    );
+
   return (
     <>
       {items.length > 0 ? (
@@ -232,77 +334,119 @@ function ListTitles({
               </Pressable>
             ) : null}
           </View>
-          <Pressable
-            onPress={() => setPanelOpen((open) => !open)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: panelOpen }}
-            accessibilityLabel="Filter and sort"
-            style={[
-              styles.panelButton,
-              panelOpen
-                ? { backgroundColor: colors.secondaryContainer, borderColor: colors.secondaryContainer }
-                : { borderColor: colors.outlineVariant },
-            ]}
-          >
-            <AppIcon name="tune" size={20} color={colors.onSurface} />
-            <AppIcon name={panelOpen ? "expand_less" : "expand_more"} size={20} color={colors.onSurface} />
-            {changed ? (
-              <View style={[styles.dot, { backgroundColor: colors.primary, borderColor: colors.surface }]} />
-            ) : null}
-          </Pressable>
+          <FilterButton count={changedCount(view)} onPress={() => setFiltersOpen(true)} />
         </View>
       ) : null}
 
-      <FlatList
-        key={`${orientation}-${columns}`}
-        data={rows}
-        keyExtractor={(item) => item.key}
-        renderItem={renderItem}
-        {...prefetchVisibleTitles}
-        numColumns={columns}
-        columnWrapperStyle={columns > 1 ? { gap } : undefined}
-        contentContainerStyle={[styles.content, { gap, paddingBottom: bottom + 24 }]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        ListHeaderComponent={
-          items.length > 0 ? (
-            <View style={styles.listHeader}>
-              {panelOpen ? (
-                <ListViewPanel
-                  items={items}
-                  view={view}
-                  onChange={setView}
-                  orientation={orientation}
-                  onOrientationChange={layout.setOrientation}
-                />
-              ) : null}
-              <View style={styles.summary}>
-                <ViewSummary
-                  parts={narrowed ? [`${rows.length} of ${items.length} match`] : [sortLabel, SHOWING[view.show]]}
-                />
-              </View>
-            </View>
-          ) : undefined
-        }
-        ListEmptyComponent={
-          items.length === 0 ? (
-            <EmptyScreen
-              icon="bookmark"
-              tone="primary"
-              title="Nothing in this list yet"
-              message="Tap the bookmark on a poster and tick this list."
-              actionLabel="Find something to watch"
-              onAction={() => router.navigate("/")}
+      {orientation === "list" ? (
+        <SectionList
+          sections={sections.map((section) => ({
+            ...section,
+            count: section.data.length,
+            data: section.isDone && !showDone ? [] : section.data,
+          }))}
+          keyExtractor={(row) => row.item.key}
+          renderItem={({ item: row }) => (
+            <WatchRow
+              row={row}
+              listName={list.name}
+              today={today}
+              region={region}
+              onTick={() => tick(row)}
+              onRemove={() => removeRow(row)}
+              onOpen={openerOf(row.item)}
             />
-          ) : (
-            <Text style={[styles.noMatch, { color: colors.onSurfaceVariant }]}>
-              No titles here match. Try another search or filter.
-            </Text>
-          )
-        }
-      />
+          )}
+          renderSectionHeader={({ section }) => (
+            <SectionHeading
+              title={section.title}
+              count={section.count}
+              isOpen={section.isDone ? showDone : undefined}
+              onToggle={() => setDoneOpen(!doneOpen)}
+            />
+          )}
+          stickySectionHeadersEnabled={false}
+          contentContainerStyle={[styles.rows, { paddingBottom: bottom + 24 }]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          refreshControl={refreshControl}
+          ListHeaderComponent={
+            <>
+              {header}
+              {items.length > 0 ? <Notices failed={failed} /> : null}
+            </>
+          }
+          ListEmptyComponent={empty}
+        />
+      ) : (
+        <FlatList
+          key={columns}
+          data={cards}
+          keyExtractor={(card) => card.key}
+          renderItem={({ item }) => <MediaCard item={toCard(item)} width={itemWidth} onOpen={openerOf(item)} />}
+          {...prefetchVisibleTitles}
+          numColumns={columns}
+          columnWrapperStyle={columns > 1 ? { gap } : undefined}
+          contentContainerStyle={[styles.content, { gap, paddingBottom: bottom + 24 }]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          refreshControl={refreshControl}
+          ListHeaderComponent={header}
+          ListEmptyComponent={empty}
+        />
+      )}
+      {filtersOpen ? (
+        <ListViewSheet
+          items={items}
+          view={view}
+          onChange={(change) => setView((now) => ({ ...now, ...change }))}
+          orientation={orientation}
+          onOrientationChange={layout.setOrientation}
+          onDismiss={() => setFiltersOpen(false)}
+        />
+      ) : null}
+      <UndoBar last={lastChange} bottom={bottom} onDismiss={() => setLastChange(null)} />
     </>
+  );
+}
+
+function SectionHeading({
+  title,
+  count,
+  isOpen,
+  onToggle,
+}: {
+  title: string;
+  count: number;
+  /** Undefined for a section that can't be closed. */
+  isOpen: boolean | undefined;
+  onToggle: () => void;
+}) {
+  const { colors } = useAppTheme();
+  if (!title) return <View style={styles.untitled} />;
+  if (isOpen === undefined) {
+    return (
+      <View style={styles.sectionHeader}>
+        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.onSurface }]}>
+          {title}
+        </Text>
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      onPress={onToggle}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: isOpen }}
+      style={styles.sectionHeader}
+    >
+      <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>
+        {title} ({count})
+      </Text>
+      <AppIcon name={isOpen ? "expand_less" : "expand_more"} size={24} color={colors.onSurfaceVariant} />
+    </Pressable>
   );
 }
 
@@ -326,20 +470,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   searchInput: { flex: 1, fontSize: 15, paddingVertical: 0 },
-  panelButton: {
-    width: 74,
-    height: 48,
+  content: { paddingHorizontal: 12, flexGrow: 1 },
+  rows: { flexGrow: 1 },
+  sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    borderRadius: 24,
-    borderWidth: 1,
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 10,
   },
-  dot: { position: "absolute", top: 2, right: 8, width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
-  content: { paddingHorizontal: 12, flexGrow: 1 },
-  listHeader: { gap: 10 },
-  summary: { paddingHorizontal: 8 },
-  noMatch: { fontSize: 14, textAlign: "center", paddingVertical: 40, paddingHorizontal: 24 },
+  sectionTitle: { fontSize: 17, fontWeight: "700" },
+  untitled: { height: 10 },
+  summary: { paddingHorizontal: 20 },
   dialogText: { fontSize: 14, lineHeight: 20 },
 });

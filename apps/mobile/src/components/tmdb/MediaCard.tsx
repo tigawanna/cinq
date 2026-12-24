@@ -9,11 +9,13 @@ import { prefetchTitle } from "@/data-access-layer/tmdb/prefetch";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import type { ListOrientation } from "@/hooks/use-responsive-list-view";
+import { formatDate, localToday } from "@/lib/calendar-date";
 import {
   formatRating,
   getDisplayTitle,
   getMediaTypeLabel,
   getPosterUrl,
+  getReleaseDate,
   getReleaseYear,
   type MediaLike,
 } from "@/types/unified-media";
@@ -24,6 +26,8 @@ interface MediaCardProps {
   orientation?: ListOrientation;
   /** Show the Movie/TV label (search results mix both). */
   showMediaType?: boolean;
+  /** What a tap does, if not opening its details. */
+  onOpen?: () => void;
 }
 
 export function useOpenTitle() {
@@ -35,7 +39,29 @@ export function useOpenTitle() {
     });
 }
 
-function PosterImage({ uri, style, ref }: { uri: string | null; style: object; ref: Ref<HostInstance> }) {
+/** Opens a title with its poster flying along. Put `posterRef` on the poster, and hide it while `isAway`. */
+export function usePosterLink(item: Pick<MediaLike, "id" | "media_type">, posterUri: string | null) {
+  const openTitle = useOpenTitle();
+  const reduceMotion = useReducedMotion();
+  const cardId = useId();
+  const posterRef = useRef<HostInstance>(null);
+  // Its copy is flying to, or resting in, the detail screen.
+  const isAway = usePosterFlights((s) => s.hiddenCards.includes(cardId));
+  const open = () => {
+    if (posterUri && !reduceMotion) {
+      launchPoster({
+        titleKey: `${item.media_type}:${item.id}`,
+        cardId,
+        uri: posterUri,
+        measureCard: () => measureView(posterRef.current),
+      });
+    }
+    openTitle(item);
+  };
+  return { posterRef, isAway, open };
+}
+
+export function PosterImage({ uri, style, ref }: { uri: string | null; style: object; ref: Ref<HostInstance> }) {
   const { colors } = useAppTheme();
   return (
     <View
@@ -67,35 +93,24 @@ export const MediaCard = memo(function MediaCard({
   width,
   orientation = "grid",
   showMediaType,
+  onOpen,
 }: MediaCardProps) {
   const { colors } = useAppTheme();
-  const openTitle = useOpenTitle();
-  const reduceMotion = useReducedMotion();
-  const cardId = useId();
-  const posterRef = useRef<HostInstance>(null);
-  // Its copy is flying to, or resting in, the detail screen.
-  const posterAway = usePosterFlights((s) => s.hiddenCards.includes(cardId));
   const posterUri = getPosterUrl(
     item.poster_path,
     orientation === "list" ? "w185" : width > 180 ? "w500" : "w342",
   );
-  const open = () => {
-    if (posterUri && !reduceMotion) {
-      launchPoster({
-        titleKey: `${item.media_type}:${item.id}`,
-        cardId,
-        uri: posterUri,
-        measureCard: () => measureView(posterRef.current),
-      });
-    }
-    openTitle(item);
-  };
+  const { posterRef, isAway: posterAway, open: openDetails } = usePosterLink(item, posterUri);
+  const open = onOpen ?? openDetails;
   // A finger down is a good hint, and buys the time until it lifts.
   const prefetch = () => void prefetchTitle(item);
   const title = getDisplayTitle(item);
-  const year = getReleaseYear(item);
+  // Not out yet: then the day matters, not only the year.
+  const releaseDate = getReleaseDate(item);
+  const today = localToday();
+  const released = releaseDate && releaseDate > today ? formatDate(releaseDate, today) : getReleaseYear(item);
   const rating = formatRating(item.vote_average);
-  const meta = [year, showMediaType ? getMediaTypeLabel(item.media_type) : undefined]
+  const meta = [released, showMediaType ? getMediaTypeLabel(item.media_type) : undefined]
     .filter(Boolean)
     .join(" • ");
 

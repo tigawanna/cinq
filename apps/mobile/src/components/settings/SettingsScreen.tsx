@@ -14,6 +14,7 @@ import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useThemeSettings, type AppearanceMode } from "@/store/theme-settings-store";
 import { BackupSection } from "./BackupSection";
 import { DataSourceSection } from "./DataSourceSection";
+import { ReleasesSection } from "./ReleasesSection";
 import { Divider, Row, Section, settingsStyles } from "./settings-ui";
 
 const APPEARANCE_OPTIONS = [
@@ -28,6 +29,7 @@ function AccountCard() {
   const { user, available } = useAuthUser();
   const name = user?.displayName || user?.email || null;
   const initial = (name ?? "?").trim().charAt(0).toUpperCase();
+  if (!user && !available) return null;
 
   return (
     <View style={[settingsStyles.card, styles.account, { backgroundColor: colors.surfaceContainerLow }]}>
@@ -45,9 +47,7 @@ function AccountCard() {
         <Text numberOfLines={1} style={[settingsStyles.rowSubtitle, { color: colors.onSurfaceVariant }]}>
           {user
             ? (user.email ?? "")
-            : available
-              ? "Raises your Cinq server limit"
-              : "Sign in isn't available in this build"}
+            : "Raises your Cinq server limit"}
         </Text>
       </View>
       {user ? (
@@ -58,7 +58,7 @@ function AccountCard() {
         >
           <Text style={[styles.textButtonLabel, { color: colors.onSurface }]}>Sign out</Text>
         </Pressable>
-      ) : available ? (
+      ) : (
         <Pressable
           onPress={() => router.push("/signin")}
           style={[styles.textButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
@@ -66,7 +66,7 @@ function AccountCard() {
         >
           <Text style={[styles.textButtonLabel, { color: colors.onPrimary }]}>Sign in</Text>
         </Pressable>
-      ) : null}
+      )}
     </View>
   );
 }
@@ -115,7 +115,7 @@ function AccentSwatches() {
   );
 }
 
-/** Settings tab: account, movie data source, watchlist backup, light/dark, wallpaper colours and accent colour. */
+/** Settings tab: account, movie data source, releases, watchlist backup, light/dark, wallpaper colours and accent colour. */
 export function SettingsScreen() {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
@@ -135,6 +135,8 @@ export function SettingsScreen() {
       <AccountCard />
 
       <DataSourceSection />
+
+      <ReleasesSection />
 
       <BackupSection />
 

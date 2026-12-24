@@ -17,6 +17,8 @@ const serverTmdb: TmdbApi = {
     apiGet(`/v1/tmdb/genres/${type}`, { params: { ...query }, ...options }),
   details: (type, id, query, options) =>
     apiGet(`/v1/tmdb/${type}/${id}`, { params: { ...query }, ...options }),
+  episodes: (id, { seasons, ...query }, options) =>
+    apiGet(`/v1/tmdb/tv/${id}/episodes`, { params: { ...query, seasons: seasons.join(",") }, ...options }),
   recommendations: (type, id, query, options) =>
     apiGet(`/v1/tmdb/${type}/${id}/recommendations`, { params: { ...query }, ...options }),
 };

@@ -2,6 +2,7 @@ import type { MediaType } from "@cinq/tmdb";
 import type { WatchlistItem } from "@/data-access-layer/event-sourced/rows/watchlist-rows";
 
 export const LIST_SORTS = [
+  { value: "next", label: "What's next" },
   { value: "added", label: "Recently added" },
   { value: "title", label: "Title A–Z" },
   { value: "year", label: "Release year" },
@@ -15,7 +16,11 @@ export interface ListView {
   sort: ListSort;
 }
 
-export const DEFAULT_LIST_VIEW: ListView = { show: "all", sort: "added" };
+export const DEFAULT_LIST_VIEW: ListView = { show: "all", sort: "next" };
+
+/** How many filters are not as they start. */
+export const changedCount = (view: ListView) =>
+  Number(view.show !== DEFAULT_LIST_VIEW.show) + Number(view.sort !== DEFAULT_LIST_VIEW.sort);
 
 export const countTitles = (count: number) => `${count} title${count === 1 ? "" : "s"}`;
 
@@ -27,6 +32,8 @@ const plain = (text: string) =>
     .toLowerCase();
 
 const COMPARE: Record<ListSort, (a: WatchlistItem, b: WatchlistItem) => number> = {
+  // Newest first; `listSections` then puts what you can watch now on top.
+  next: (a, b) => b.added_at - a.added_at,
   added: (a, b) => b.added_at - a.added_at,
   title: (a, b) => a.title.localeCompare(b.title),
   year: (a, b) => (b.release_date ?? "").localeCompare(a.release_date ?? ""),

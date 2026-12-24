@@ -45,9 +45,11 @@ import { useQuickAdd } from "@/components/watchlist/quick-add/quick-add-store";
 import { useRecommendations, useTitleDetails } from "@/data-access-layer/tmdb/live-queries";
 import { findTitlePreview } from "@/data-access-layer/tmdb/preview";
 import { genresQueryOptions } from "@/data-access-layer/tmdb/query-options";
-import { useEventSourcedDb } from "@/data-access-layer/event-sourced/provider";
+import { useTitleAlerts } from "@/data-access-layer/event-sourced-sqlite/alerts/queries";
+import { useListsDb } from "@/data-access-layer/event-sourced-sqlite/provider";
 import { useSavedIn } from "@/data-access-layer/event-sourced/saved-titles";
-import { useWatchlists } from "@/data-access-layer/event-sourced/watchlist-queries";
+import { useWatchlists } from "@/data-access-layer/event-sourced-sqlite/watchlist-queries";
+import { readSavedTitle } from "@/data-access-layer/event-sourced-sqlite/watchlist-rows";
 import type { CastMember, MediaDetails, MediaType } from "@cinq/tmdb";
 import { useCatalogueAccess } from "@/store/data-source-store";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
@@ -63,6 +65,7 @@ import {
 } from "@/types/unified-media";
 import { GenreChips } from "./GenreChips";
 import { MediaCard } from "./MediaCard";
+import { ProgressSection } from "./ProgressSection";
 import { TmdbSetupScreen } from "./TmdbSetupScreen";
 
 const TOP_BAR_HEIGHT = 64;
@@ -154,7 +157,7 @@ function SaveButton({ media }: { media: MediaLike }) {
 
   const saved = savedIn.length > 0;
   const only = savedIn.length === 1 ? lists.find((list) => list.id === savedIn[0]) : undefined;
-  const label = !saved ? "Save to watchlist" : only ? `In ${only.name}` : `In ${savedIn.length} lists`;
+  const label = !saved ? "Save to watchlist" : only ? `Saved in “${only.name}”` : `In ${savedIn.length} lists`;
   const color = saved ? colors.onSecondaryContainer : colors.onPrimary;
 
   return (
@@ -263,15 +266,19 @@ function DetailHeader({ title, onBack }: { title: string; onBack: () => void }) 
 }
 
 /**
- * Back and share, floating over the backdrop. The bar behind them, with the
+ * Back, the bell of a saved title and share, floating over the backdrop. The bar behind them, with the
  * title, appears once the page's own title has scrolled away.
  */
 function FloatingHeader({
+  type,
+  id,
   title,
   scrollY,
   onBack,
   onShare,
 }: {
+  type: MediaType;
+  id: number;
   title: string;
   scrollY: SharedValue<number>;
   onBack: () => void;
@@ -279,6 +286,8 @@ function FloatingHeader({
 }) {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
+  const alerts = useTitleAlerts(type, id);
+  const isSaved = useSavedIn(type, id).length > 0;
   const barStyle = useAnimatedStyle(() => ({
     opacity: interpolate(scrollY.value, [BACKDROP_HEIGHT - 60, BACKDROP_HEIGHT], [0, 1], "clamp"),
   }));
@@ -306,7 +315,16 @@ function FloatingHeader({
         </Text>
       </Animated.View>
       {button("Back", "arrow_back", onBack)}
-      {button("Share", "share", onShare)}
+      <View style={styles.floatingButtons}>
+        {isSaved
+          ? button(
+              alerts.isOn ? "Release alerts are on. Turn off for this title" : "Turn on release alerts",
+              alerts.isOn ? "notifications_active" : "notifications_off",
+              alerts.toggle,
+            )
+          : null}
+        {button("Share", "share", onShare)}
+      </View>
     </View>
   );
 }
@@ -349,11 +367,11 @@ type Preview = MediaLike & { genre_ids?: number[]; vote_count?: number };
 
 /** What we can show right away: a row from a list, or the saved copy in one of the lists. */
 function usePreview(type: MediaType, id: number): Preview | undefined {
-  const db = useEventSourcedDb();
+  const db = useListsDb();
   const [preview] = useState<Preview | undefined>(() => {
     const listed = findTitlePreview(type, id);
     if (listed) return listed;
-    const saved = db.collections.watchlist_items.toArray.find((item) => item.id === id && item.media_type === type);
+    const saved = readSavedTitle(db, type, id);
     if (!saved) return undefined;
     const { title, poster_path, backdrop_path, release_date, vote_average } = saved;
     return {
@@ -538,6 +556,8 @@ function MediaDetail({
 
         <Animated.View entering={FadeInDown.duration(420).delay(200)}>
           <SaveButton media={{ ...media, media_type: type }} />
+          {/* Storing the details is work too, so it waits for the poster to land. */}
+          <ProgressSection type={type} id={id} details={inFlight ? undefined : details} />
           {genres.length > 0 ? (
             <View style={styles.section}>
               <GenreChips genres={genres} />
@@ -579,7 +599,7 @@ function MediaDetail({
           </Animated.View>
         )}
       </Animated.ScrollView>
-      <FloatingHeader title={title} scrollY={scrollY} onBack={goBack} onShare={share} />
+      <FloatingHeader type={type} id={id} title={title} scrollY={scrollY} onBack={goBack} onShare={share} />
     </View>
   );
 }
@@ -612,8 +632,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  floatingButtons: { flexDirection: "row", gap: 8 },
   floatingBar: { position: "absolute", top: 0, left: 0, right: 0 },
-  floatingTitle: { fontSize: 20, lineHeight: TOP_BAR_HEIGHT, marginHorizontal: 60 },
+  floatingTitle: { fontSize: 20, lineHeight: TOP_BAR_HEIGHT, marginLeft: 60, marginRight: 108 },
   header: { flexDirection: "row", gap: 16, paddingHorizontal: 16, marginTop: -POSTER_OVERLAP },
   poster: {
     width: 116,

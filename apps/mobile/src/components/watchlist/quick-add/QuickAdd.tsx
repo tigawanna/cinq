@@ -5,14 +5,14 @@ import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import type { Rect } from "@/components/shared/transitions/poster-flight";
-import { useEventSourcedDb } from "@/data-access-layer/event-sourced/provider";
+import { useListsDb } from "@/data-access-layer/event-sourced-sqlite/provider";
 import type { WatchlistSummary } from "@/data-access-layer/event-sourced/rows/watchlist-rows";
 import { useSavedIn } from "@/data-access-layer/event-sourced/saved-titles";
 import {
   createWatchlistMutation,
   toggleInListMutation,
   useWatchlists,
-} from "@/data-access-layer/event-sourced/watchlist-queries";
+} from "@/data-access-layer/event-sourced-sqlite/watchlist-queries";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { formatAgo } from "@/lib/format-ago";
 import type { MediaLike } from "@/types/unified-media";
@@ -29,7 +29,7 @@ const SHORT = 5;
 /** The quick-add popover and its "New watchlist" dialog. Goes above the navigator. */
 export function QuickAdd() {
   const { picking, naming, close } = useQuickAdd();
-  const db = useEventSourcedDb();
+  const db = useListsDb();
   const create = useMutation(createWatchlistMutation(db));
 
   if (naming) {
@@ -49,7 +49,7 @@ function ListPicker({ media, anchor, onClose }: { media: MediaLike; anchor: Rect
   const { colors } = useAppTheme();
   const frame = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
-  const db = useEventSourcedDb();
+  const db = useListsDb();
   const { lists, isLoading } = useWatchlists();
   const savedIn = useSavedIn(media.media_type, media.id);
   const nameNewList = useQuickAdd((s) => s.nameNewList);

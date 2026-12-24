@@ -10,6 +10,7 @@
  * Compose (Expo UI) is used for the chrome around it: app bar, segmented tabs,
  * search field, chips, bottom sheet, loading indicator and buttons.
  */
+import { useDebouncedValue } from "@tanstack/react-pacer/debouncer";
 import { useCallback } from "react";
 import { FlatList, RefreshControl, StyleSheet, Text, View, type ListRenderItem } from "react-native";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
@@ -24,6 +25,7 @@ import type { DiscoverFeed, DiscoverRow } from "@/data-access-layer/tmdb/collect
 import { useDiscoverFeed } from "@/data-access-layer/tmdb/live-queries";
 import type { MediaType } from "@cinq/tmdb";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import { useStartAtTop } from "@/hooks/use-start-at-top";
 import type { ListOrientation } from "@/hooks/use-responsive-list-view";
 
 interface DiscoverListProps {
@@ -49,8 +51,11 @@ export function DiscoverList({
 }: DiscoverListProps) {
   const { colors } = useAppTheme();
   const bottomInset = useFloatingTabBarInset();
+  // Filters apply as you tap them, so a few quick taps are one request. This remounts per type.
+  const [settledFeed] = useDebouncedValue(feed, { wait: 400 });
   const {
     items,
+    arePrevious,
     isLoading,
     isLoadingError,
     isSyncError,
@@ -61,7 +66,9 @@ export function DiscoverList({
     isRefreshing,
     refresh,
     retry,
-  } = useDiscoverFeed(type, feed);
+  } = useDiscoverFeed(type, settledFeed);
+
+  const listRef = useStartAtTop<DiscoverRow>(JSON.stringify(settledFeed), !isLoading && !arePrevious);
 
   const renderItem = useCallback<ListRenderItem<DiscoverRow>>(
     ({ item }) => <MediaCard item={item} width={itemWidth} orientation={orientation} />,
@@ -69,11 +76,11 @@ export function DiscoverList({
   );
 
   const onEndReached = useCallback(() => {
-    if (hasNextPage && !isFetchingNextPage && !isSyncError) void fetchNextPage();
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage, isSyncError]);
+    if (hasNextPage && !isFetchingNextPage && !isSyncError && !arePrevious) void fetchNextPage();
+  }, [arePrevious, fetchNextPage, hasNextPage, isFetchingNextPage, isSyncError]);
 
   if (isLoading && items.length === 0) {
-    return <LoadingScreen label={type === "movie" ? "Finding the latest movies…" : "Finding the latest shows…"} />;
+    return <LoadingScreen label={type === "movie" ? "Finding movies…" : "Finding shows…"} />;
   }
 
   if (isLoadingError && items.length === 0) {
@@ -94,7 +101,7 @@ export function DiscoverList({
       </Text>
       <ActionButton label="Retry" variant="text" onPress={() => void retry()} />
     </View>
-  ) : !hasNextPage && items.length > 0 ? (
+  ) : !hasNextPage && !arePrevious && items.length > 0 ? (
     <View style={styles.footer}>
       <Text style={[styles.footerText, { color: colors.outline }]}>You&apos;ve reached the end</Text>
     </View>
@@ -102,6 +109,7 @@ export function DiscoverList({
 
   return (
     <FlatList
+      ref={listRef}
       // Changing numColumns requires a fresh FlatList.
       key={`${orientation}-${columns}`}
       data={items}

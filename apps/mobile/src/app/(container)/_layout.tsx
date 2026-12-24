@@ -1,13 +1,15 @@
 import { Stack } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
+import { ReleaseAlerts } from "@/components/alerts/ReleaseAlerts";
 import { PosterFlights } from "@/components/shared/transitions/PosterFlights";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { StartupScreen } from "@/components/state-screens/StartupScreen";
 import { QuickAdd } from "@/components/watchlist/quick-add/QuickAdd";
-import { EventSourcedDbProvider } from "@/data-access-layer/event-sourced/provider";
-import { SavedTitlesProvider } from "@/data-access-layer/event-sourced/saved-titles";
+import { CatalogueRefresher } from "@/data-access-layer/event-sourced-sqlite/progress/queries";
+import { ListsDbProvider } from "@/data-access-layer/event-sourced-sqlite/provider";
+import { SharedListsProvider } from "@/data-access-layer/event-sourced-sqlite/shared-lists/provider";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 
 /**
@@ -24,13 +26,16 @@ const DETAIL_OPTIONS =
       } as const)
     : ({ animation: "fade" } as const);
 
+/** It opens on top of the detail screen, and only a modal can be above another one. */
+const SEASON_OPTIONS = Platform.OS === "android" ? ({ presentation: "modal", animation: "fade" } as const) : undefined;
+
 function OnMount({ run }: { run: () => void }) {
   useEffect(run, [run]);
   return null;
 }
 
 /**
- * The tab group (Lists / Discover / Settings) sits under one Stack, so
+ * The tab group (Lists / Calendar / Discover / Settings) sits under one Stack, so
  * a list, the title detail screen and auth open above the floating tab bar. The device
  * database is open for every screen in here.
  */
@@ -49,7 +54,7 @@ export default function ContainerLayout() {
   }, []);
   return (
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
-      <EventSourcedDbProvider
+      <ListsDbProvider
         // The startup screen covers the first open; this is for a retry after an error.
         fallback={mounted ? <LoadingScreen /> : null}
         errorFallback={({ error, retry }) => (
@@ -69,19 +74,23 @@ export default function ContainerLayout() {
       >
         <OnMount run={onOpened} />
         {atRest ? (
-          <SavedTitlesProvider>
+          <SharedListsProvider>
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="list/[id]" />
+              <Stack.Screen name="show/[id]" />
+              <Stack.Screen name="season/[showId]/[season]" options={SEASON_OPTIONS} />
               <Stack.Screen name="[type]/[id]" options={DETAIL_OPTIONS} />
               <Stack.Screen name="(auth)" options={{ presentation: "modal" }} />
             </Stack>
             <PosterFlights />
             <QuickAdd />
+            <CatalogueRefresher />
+            <ReleaseAlerts />
             <OnMount run={onMounted} />
-          </SavedTitlesProvider>
+          </SharedListsProvider>
         ) : null}
-      </EventSourcedDbProvider>
+      </ListsDbProvider>
       <StartupScreen settle={opened} onSettled={onAtRest} done={mounted} />
     </View>
   );

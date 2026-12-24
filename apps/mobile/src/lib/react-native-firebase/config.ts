@@ -15,7 +15,10 @@ export function getAppVariant(): string {
   return (Constants.expoConfig?.extra?.appVariant as string | undefined) ?? "production";
 }
 
-/** Crash reports come only from production release builds that have Firebase configured. */
+/**
+ * Crash reports come from release builds that have Firebase configured, testers'
+ * preview builds included. The `environment` attribute tells the two apart.
+ */
 export function isCrashlyticsEnabled(): boolean {
-  return isFirebaseEnabled() && getAppVariant() === "production" && !__DEV__;
+  return isFirebaseEnabled() && getAppVariant() !== "development" && !__DEV__;
 }

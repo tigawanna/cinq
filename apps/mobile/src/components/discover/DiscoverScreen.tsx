@@ -17,7 +17,7 @@ import { DiscoverHeader } from "./DiscoverHeader";
 import { DiscoverList } from "./DiscoverList";
 import { SearchResults } from "./SearchResults";
 
-/** The landing screen. Nothing is queried until the phone has a way to reach TMDB. */
+/** Nothing is queried until the phone has a way to reach TMDB. */
 export function DiscoverScreen() {
   const { colors } = useAppTheme();
   const access = useCatalogueAccess();
@@ -34,7 +34,7 @@ function Discover() {
   const { colors } = useAppTheme();
   const router = useRouter();
   const { user, available } = useAuthUser();
-  const { mediaType, feeds, query, setMediaType, setFeed, resetFeed, setQuery } = useDiscoverStore();
+  const { mediaType, feeds, query, setMediaType, resetFeed, setQuery } = useDiscoverStore();
   const feed = feeds[mediaType];
   const [filtersOpen, setFiltersOpen] = useState(false);
   const list = useResponsiveListView({ key: "discover" });
@@ -97,13 +97,7 @@ function Discover() {
         )}
       </Animated.View>
 
-      <DiscoverFiltersSheet
-        visible={filtersOpen}
-        type={mediaType}
-        feed={feed}
-        onApply={(next) => setFeed(mediaType, next)}
-        onDismiss={() => setFiltersOpen(false)}
-      />
+      {filtersOpen ? <DiscoverFiltersSheet type={mediaType} onDismiss={() => setFiltersOpen(false)} /> : null}
     </View>
   );
 }

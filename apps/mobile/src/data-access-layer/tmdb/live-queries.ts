@@ -19,6 +19,7 @@ import {
   tmdbQueryKeys,
   type DiscoverFeed,
 } from "./collections";
+import { useRowsWhileLoading } from "@/hooks/use-rows-while-loading";
 import { queryClient } from "@/lib/tanstack/query/queryclient";
 import type { MediaType } from "@cinq/tmdb";
 
@@ -67,6 +68,7 @@ export function useDiscoverFeed(type: MediaType, feed: DiscoverFeed) {
             eq(item.with_genres, feed.with_genres),
             eq(item.with_original_language, feed.with_original_language),
             eq(item.vote_count_gte, feed.vote_count_gte),
+            eq(item.release, feed.release),
           ),
         )
         .orderBy(({ item }) => item.rank, "asc"),
@@ -81,10 +83,14 @@ export function useDiscoverFeed(type: MediaType, feed: DiscoverFeed) {
         feed.with_genres,
         feed.with_original_language,
         feed.vote_count_gte,
+        feed.release,
       ],
       pageSize: TMDB_PAGE_SIZE,
     },
   );
+
+  // Another filter keeps the titles on screen until its own are here.
+  const { rows, arePrevious } = useRowsWhileLoading(result.data, result.isLoading);
 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const liveCollection = result.collection;
@@ -117,10 +123,12 @@ export function useDiscoverFeed(type: MediaType, feed: DiscoverFeed) {
   const error = toApiError(errorFromHealth(result.health));
 
   return {
-    items: result.data,
+    items: rows,
+    /** The titles are still those of the filters before. */
+    arePrevious,
     isLoading: result.isLoading,
     /** Nothing to show because the first load failed. */
-    isLoadingError: result.isLoadingError || (result.data.length === 0 && !!error),
+    isLoadingError: result.isLoadingError || (result.data.length === 0 && !result.isLoading && !!error),
     /** Rows are shown but a refresh / next page failed. */
     isSyncError: result.isSyncError,
     error,

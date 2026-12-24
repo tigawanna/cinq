@@ -5,6 +5,7 @@ import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
 import { Glasses } from "@/components/shared/icons/Glasses";
 import { PosterWall } from "@/components/shared/ui/PosterWall";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
+import { hasCinqServer } from "@/lib/env/client-env";
 import { useDataSource } from "@/store/data-source-store";
 import { GetKeyButton, TmdbKeyForm } from "./TmdbKeyForm";
 
@@ -74,7 +75,7 @@ export function TmdbSetupScreen({
             <TmdbKeyForm submitLabel={rejected ? "Replace key" : "Start browsing"} />
             <GetKeyButton label="Get a free key from TMDB" />
           </View>
-          <ServerOption />
+          {hasCinqServer ? <ServerOption /> : null}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

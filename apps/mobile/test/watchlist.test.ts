@@ -209,7 +209,7 @@ describe("export and import", () => {
     ["other json", "{}", /isn't a Cinq/],
     [
       "a newer version",
-      JSON.stringify({ format: "cinq-watchlist", version: 3, exported_at: "", items: [] }),
+      JSON.stringify({ format: "cinq-watchlist", version: 4, exported_at: "", items: [] }),
       /newer version/,
     ],
     [

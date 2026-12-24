@@ -15,5 +15,12 @@ if (typeof globalThis.crypto.randomUUID !== "function") {
   globalThis.crypto.randomUUID = ExpoCrypto.randomUUID;
 }
 
+// The system can start the app without a screen, only to sync or to look for new dates.
+require("./src/data-access-layer/event-sourced-sqlite/shared-lists/background-task").defineBackgroundSync();
+require("./src/data-access-layer/event-sourced-sqlite/alerts/background-refresh").defineBackgroundRefresh();
+if (require("./src/lib/react-native-firebase/config").getAppVariant() !== "production") {
+  require("./src/components/benchmark/sync-check/background-check").defineBackgroundCheck();
+}
+
 // `require` (not `import`) so it runs after the polyfill above; imports are hoisted.
 require("expo-router/entry");

@@ -76,6 +76,8 @@ q.from({ item: discoverCollections[type] })
   adapter docs require. Overlapping windows (the peek row is the next window's
   first row) then reuse one request. Pull-to-refresh invalidates that prefix
   and then calls `collection.utils.refetch()`.
+- **`release` is a window, not a date.** The feed says "next year"; `releaseDates` turns that into
+  `released_from` / `released_until` when a page is fetched, so a saved filter never goes stale.
 - **Row key: `${feedId}|${media_type}:${id}`.** A title can be in several feeds
   (for example Latest and Popular) with different `rank` and feed fields. With
   a plain `media_type:id` key, the two feeds would overwrite each other's row.

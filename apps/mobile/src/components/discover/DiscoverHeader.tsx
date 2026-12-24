@@ -6,7 +6,7 @@ import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { MediaTypeTabs } from "@/components/shared/ui/MediaTypeTabs";
 import type { DiscoverHeaderProps } from "./DiscoverHeader.types";
 import { FeedSummary } from "./FeedSummary";
-import { FilterButton } from "./FilterButton";
+import { FilterButton } from "@/components/shared/ui/FilterButton";
 
 /** iOS/web fallback for the Compose Discover header. Functional, not fancy. */
 export function DiscoverHeader(props: DiscoverHeaderProps) {

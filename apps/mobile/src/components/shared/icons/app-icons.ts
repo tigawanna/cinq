@@ -77,6 +77,13 @@ export const vectorIconNames = {
   share: "share",
   lock: "lock-outline",
   sort: "swap-vert",
+  notifications: "notifications-none",
+  notifications_active: "notifications-active",
+  notifications_off: "notifications-off",
+  schedule: "schedule",
+  public: "public",
+  calendar: "calendar-month",
+  history: "history",
 } as const satisfies Record<ComposeIconName, string> & Record<string, string>;
 
 export type AppIconName = keyof typeof vectorIconNames;

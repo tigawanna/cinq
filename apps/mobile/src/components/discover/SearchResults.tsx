@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { FlatList, StyleSheet, View, type ListRenderItem } from "react-native";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
@@ -10,6 +10,7 @@ import { prefetchVisibleTitles } from "@/data-access-layer/tmdb/prefetch";
 import { MediaCard } from "@/components/tmdb/MediaCard";
 import { toApiError } from "@/data-access-layer/tmdb/live-queries";
 import { searchInfiniteQueryOptions } from "@/data-access-layer/tmdb/query-options";
+import { useStartAtTop } from "@/hooks/use-start-at-top";
 import { useDiscoverStore } from "@/store/discover-store";
 import type { MediaResult, MediaType } from "@cinq/tmdb";
 import type { ListOrientation } from "@/hooks/use-responsive-list-view";
@@ -26,7 +27,12 @@ interface SearchResultsProps {
 /** Search within the current tab (movies or shows). Plain infinite query; see query-options.ts. */
 export function SearchResults({ query, type, columns, itemWidth, gap, orientation }: SearchResultsProps) {
   const bottomInset = useFloatingTabBarInset();
-  const search = useInfiniteQuery(searchInfiniteQueryOptions(query, type));
+  const search = useInfiniteQuery({
+    ...searchInfiniteQueryOptions(query, type),
+    // While you type on, the last results stay until the new ones are here. This remounts per type.
+    placeholderData: keepPreviousData,
+  });
+  const listRef = useStartAtTop<MediaResult>(query, !search.isPending && !search.isPlaceholderData);
 
   const setMediaType = useDiscoverStore((s) => s.setMediaType);
   const other: MediaType = type === "movie" ? "tv" : "movie";
@@ -54,13 +60,14 @@ export function SearchResults({ query, type, columns, itemWidth, gap, orientatio
     [itemWidth, orientation],
   );
 
-  if (search.isPending) return <LoadingScreen label={`Searching “${query}”…`} />;
+  if (search.isPending || (search.isPlaceholderData && items.length === 0)) return <LoadingScreen label={`Searching “${query}”…`} />;
   if (search.isError && items.length === 0) {
     return <ErrorScreen error={toApiError(search.error)} onRetry={() => void search.refetch()} />;
   }
 
   return (
     <FlatList
+      ref={listRef}
       key={`search-${orientation}-${columns}`}
       data={items}
       keyExtractor={(item) => `${item.media_type}:${item.id}`}
@@ -73,7 +80,7 @@ export function SearchResults({ query, type, columns, itemWidth, gap, orientatio
       keyboardDismissMode="on-drag"
       onEndReachedThreshold={1.5}
       onEndReached={() => {
-        if (search.hasNextPage && !search.isFetchingNextPage) void search.fetchNextPage();
+        if (search.hasNextPage && !search.isFetchingNextPage && !search.isPlaceholderData) void search.fetchNextPage();
       }}
       ListFooterComponent={
         search.isFetchingNextPage ? (

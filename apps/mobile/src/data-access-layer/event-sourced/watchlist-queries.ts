@@ -1,17 +1,7 @@
 import { eq, useLiveQuery } from "@tanstack/react-db";
-import { mutationOptions } from "@tanstack/react-query";
 import { useMemo } from "react";
-import type { MediaLike } from "@/types/unified-media";
-import { exportWatchlists, importWatchlists } from "./backup/file";
-import type { AppDb } from "./collection";
 import { useEventSourcedDb } from "./provider";
-import {
-  createWatchlist,
-  deleteWatchlist,
-  renameWatchlist,
-  summarizeLists,
-  toggleInList,
-} from "./rows/watchlist-rows";
+import { summarizeLists } from "./rows/watchlist-rows";
 
 // Explicit query keys: they skip hashing the query IR on every render.
 
@@ -43,41 +33,4 @@ export function useWatchlistItems(listId: string) {
         .orderBy(({ item }) => item.added_at, "desc"),
   });
   return { items: data, isLoading };
-}
-
-// These only touch the device, so they must also run offline: by default React
-// Query pauses mutations until there is a connection.
-const onDevice = { networkMode: "always" } as const;
-
-export function toggleInListMutation(db: AppDb) {
-  return mutationOptions({
-    ...onDevice,
-    mutationFn: (input: { media: MediaLike; listId: string }) => toggleInList({ db, ...input }),
-  });
-}
-
-export function createWatchlistMutation(db: AppDb) {
-  return mutationOptions({
-    ...onDevice,
-    mutationFn: (input: { name: string; media?: MediaLike }) => createWatchlist({ db, ...input }),
-  });
-}
-
-export function renameWatchlistMutation(db: AppDb) {
-  return mutationOptions({
-    ...onDevice,
-    mutationFn: (input: { id: string; name: string }) => renameWatchlist({ db, ...input }),
-  });
-}
-
-export function deleteWatchlistMutation(db: AppDb) {
-  return mutationOptions({ ...onDevice, mutationFn: (id: string) => deleteWatchlist({ db, id }) });
-}
-
-export function exportWatchlistsMutation(db: AppDb) {
-  return mutationOptions({ ...onDevice, mutationFn: () => exportWatchlists(db) });
-}
-
-export function importWatchlistsMutation(db: AppDb) {
-  return mutationOptions({ ...onDevice, mutationFn: () => importWatchlists(db) });
 }

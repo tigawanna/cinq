@@ -18,9 +18,10 @@ const TAB_ICONS: Record<
   string,
   { icon: AppIconName; activeIcon?: AppIconName }
 > = {
+  index: { icon: "bookmark_border", activeIcon: "bookmark" },
+  calendar: { icon: "calendar" },
+  discover: { icon: "explore" },
   settings: { icon: "settings" },
-  index: { icon: "explore" },
-  watchlist: { icon: "bookmark_border", activeIcon: "bookmark" },
 };
 
 /**

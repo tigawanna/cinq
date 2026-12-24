@@ -1,0 +1,265 @@
+import { useMutation } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+import { Pressable, SectionList, StyleSheet, Text, View } from "react-native";
+import { Button, Dialog, Portal } from "react-native-paper";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AppIcon } from "@/components/shared/icons/AppIcon";
+import { ActionButton } from "@/components/shared/ui/ActionButton";
+import { Spinner } from "@/components/shared/ui/Spinner";
+import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
+import { useOpenTitle } from "@/components/tmdb/MediaCard";
+import { NextEpisode } from "@/components/tmdb/ProgressSection";
+import {
+  loadSeasonMutation,
+  setSeasonWatchedMutation,
+  useShow,
+  useShowEpisodes,
+} from "@/data-access-layer/event-sourced-sqlite/progress/queries";
+import type { SeasonProgress } from "@/data-access-layer/event-sourced-sqlite/progress/progress-rows";
+import { useListsDb } from "@/data-access-layer/event-sourced-sqlite/provider";
+import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
+import { useToday } from "@/hooks/use-today";
+import { formatDate } from "@/lib/calendar-date";
+import { EpisodeRow } from "./EpisodeRow";
+import { countEpisodes } from "./release-text";
+import { seasonSections } from "./season-sections";
+import { TickButton } from "./TickButton";
+import { useCatalogueRefresh } from "./use-catalogue-refresh";
+import { useEpisodeTicks } from "./use-episode-ticks";
+
+/** A show from one of your lists: its seasons, each opening to its episodes. */
+export function ShowScreen({ id, title }: { id: number; title: string }) {
+  const { colors } = useAppTheme();
+  const { top, bottom } = useSafeAreaInsets();
+  const router = useRouter();
+  const openTitle = useOpenTitle();
+  const today = useToday();
+  const db = useListsDb();
+  const { progress, seasons } = useShow(id);
+  const episodes = useShowEpisodes(id);
+  const { mutate: setSeasonWatched } = useMutation(setSeasonWatchedMutation(db));
+  const { tick, question, couldNotLoadEarlier } = useEpisodeTicks(id);
+  const { refreshControl } = useCatalogueRefresh();
+  const [clearing, setClearing] = useState<SeasonProgress | null>(null);
+
+  // Until someone opens or closes one, the season you are in is open. It stays the one you started
+  // with, so ticking the last episode doesn't fold the list under your finger.
+  const [startSeason, setStartSeason] = useState(progress?.season ?? null);
+  if (startSeason === null && progress?.season != null) setStartSeason(progress.season);
+  const [chosen, setChosen] = useState<ReadonlySet<number> | null>(null);
+  const open = useMemo(() => chosen ?? new Set(startSeason === null ? [] : [startSeason]), [chosen, startSeason]);
+  const sections = useMemo(() => seasonSections(seasons, episodes, open), [seasons, episodes, open]);
+
+  const toggle = (season: number) => {
+    const next = new Set(open);
+    if (!next.delete(season)) next.add(season);
+    setChosen(next);
+  };
+  const areAllOpen = seasons.length > 0 && open.size === seasons.length;
+
+  const tickSeason = (season: SeasonProgress, isDone: boolean) => {
+    // Clearing a season can't be undone with one tap, so ask.
+    if (isDone) setClearing(season);
+    else setSeasonWatched({ showId: id, season: season.season, today, watched: true });
+  };
+
+  return (
+    <View style={[styles.container, { backgroundColor: colors.surface }]}>
+      <View style={[styles.topBar, { paddingTop: top }]}>
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          android_ripple={{ color: withAlpha(colors.onSurface, 0.12), borderless: true, radius: 24 }}
+          style={styles.topBarButton}
+        >
+          <AppIcon name="arrow_back" size={24} color={colors.onSurface} />
+        </Pressable>
+        <Text numberOfLines={1} accessibilityRole="header" style={[styles.title, { color: colors.onSurface }]}>
+          {progress?.title ?? title}
+        </Text>
+        <ActionButton label="Details" variant="text" onPress={() => openTitle({ id, media_type: "tv" })} />
+      </View>
+
+      <SectionList
+        sections={sections}
+        keyExtractor={(row) => row.key}
+        renderItem={({ item }) => <EpisodeRow row={item} today={today} onTick={tick} />}
+        renderSectionHeader={({ section }) => (
+          <SeasonHeader
+            season={section.season}
+            isOpen={section.isOpen}
+            today={today}
+            onToggle={() => toggle(section.season.season)}
+            onTick={(isDone) => tickSeason(section.season, isDone)}
+          />
+        )}
+        renderSectionFooter={({ section }) =>
+          section.isOpen && section.data.length === 0 ? <NoEpisodes showId={id} season={section.season} /> : null
+        }
+        // The season's name stays in view while you scroll through its episodes.
+        stickySectionHeadersEnabled
+        initialNumToRender={16}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: bottom + 24 }}
+        refreshControl={refreshControl}
+        ListHeaderComponent={
+          seasons.length > 0 ? (
+            <View style={styles.header}>
+              <NextEpisode id={id} next={null} />
+              {couldNotLoadEarlier ? (
+                <Text accessibilityLiveRegion="polite" style={[styles.error, { color: colors.error }]}>
+                  Couldn&apos;t load the earlier seasons, so nothing was marked. Try again when you&apos;re online.
+                </Text>
+              ) : null}
+              {seasons.length > 1 ? (
+                <View style={styles.openAll}>
+                  <ActionButton
+                    label={areAllOpen ? "Close all" : "Open all"}
+                    variant="text"
+                    onPress={() => setChosen(new Set(areAllOpen ? [] : seasons.map((season) => season.season)))}
+                  />
+                </View>
+              ) : null}
+            </View>
+          ) : undefined
+        }
+        ListEmptyComponent={
+          <EmptyScreen
+            icon="tv"
+            title="No seasons yet"
+            message="They come from TMDB. Check your connection, then pull down to try again."
+          />
+        }
+      />
+
+      {question}
+      {clearing ? (
+        <Portal>
+          <Dialog visible onDismiss={() => setClearing(null)} style={{ backgroundColor: colors.surfaceContainerHigh }}>
+            <Dialog.Title>Clear {clearing.name}?</Dialog.Title>
+            <Dialog.Content>
+              <Text style={[styles.dialogText, { color: colors.onSurfaceVariant }]}>
+                Its episodes are marked as not watched.
+              </Text>
+            </Dialog.Content>
+            <Dialog.Actions>
+              <Button onPress={() => setClearing(null)}>Cancel</Button>
+              <Button
+                onPress={() => {
+                  setSeasonWatched({ showId: id, season: clearing.season, today, watched: false });
+                  setClearing(null);
+                }}
+              >
+                Clear
+              </Button>
+            </Dialog.Actions>
+          </Dialog>
+        </Portal>
+      ) : null}
+    </View>
+  );
+}
+
+function SeasonHeader({
+  season,
+  isOpen,
+  today,
+  onToggle,
+  onTick,
+}: {
+  season: SeasonProgress;
+  isOpen: boolean;
+  today: string;
+  onToggle: () => void;
+  onTick: (isDone: boolean) => void;
+}) {
+  const { colors } = useAppTheme();
+  const isDone = season.aired > 0 && season.watched >= season.aired;
+  let detail = season.episode_count > 0 ? countEpisodes(season.episode_count) : "No episodes yet";
+  if (season.watched > 0) detail = `${season.watched} of ${detail} watched`;
+  else if (season.air_date) {
+    detail = `${detail} · ${season.air_date > today ? "from " : ""}${formatDate(season.air_date, today)}`;
+  }
+  return (
+    // Solid, because it sticks on top of the episodes.
+    <View style={[styles.season, { backgroundColor: colors.surface }]}>
+      <Pressable
+        onPress={onToggle}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: isOpen }}
+        accessibilityLabel={`${season.name}, ${detail}`}
+        android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
+        style={[styles.seasonButton, { backgroundColor: colors.surfaceContainerLow }]}
+      >
+        <AppIcon name={isOpen ? "expand_less" : "expand_more"} size={24} color={colors.onSurfaceVariant} />
+        <View style={styles.seasonText}>
+          <Text numberOfLines={1} style={[styles.seasonName, { color: colors.onSurface }]}>
+            {season.name}
+          </Text>
+          <Text numberOfLines={1} style={[styles.detail, { color: colors.onSurfaceVariant }]}>
+            {detail}
+          </Text>
+        </View>
+        {season.aired > 0 ? (
+          <TickButton isOn={isDone} label={`All of ${season.name} watched`} onPress={() => onTick(isDone)} />
+        ) : null}
+      </Pressable>
+    </View>
+  );
+}
+
+/** An open season without episodes: specials are only fetched when someone opens them. */
+function NoEpisodes({ showId, season }: { showId: number; season: SeasonProgress }) {
+  const { colors } = useAppTheme();
+  const { mutate: load, isError } = useMutation(loadSeasonMutation(useListsDb()));
+  const mustLoad = season.is_loaded === 0;
+  useEffect(() => {
+    if (mustLoad) load({ showId, season: season.season });
+  }, [mustLoad, load, showId, season.season]);
+
+  if (isError) {
+    return (
+      <View style={styles.noEpisodes}>
+        <Text style={[styles.detail, { color: colors.onSurfaceVariant }]}>Couldn&apos;t load the episodes.</Text>
+        <ActionButton label="Retry" variant="text" onPress={() => load({ showId, season: season.season })} />
+      </View>
+    );
+  }
+  return (
+    <View style={styles.noEpisodes}>
+      {mustLoad ? (
+        <Spinner size="small" />
+      ) : (
+        <Text style={[styles.detail, { color: colors.onSurfaceVariant }]}>TMDB doesn&apos;t list any episodes yet.</Text>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  topBar: { flexDirection: "row", alignItems: "center", paddingLeft: 4, paddingRight: 8 },
+  topBarButton: { width: 48, height: 64, alignItems: "center", justifyContent: "center" },
+  title: { flex: 1, fontSize: 20, fontWeight: "700", paddingHorizontal: 4 },
+  header: { paddingBottom: 4 },
+  openAll: { alignItems: "flex-end", paddingHorizontal: 8, paddingTop: 4 },
+  error: { fontSize: 13, lineHeight: 18, paddingHorizontal: 20, paddingTop: 12 },
+  season: { paddingHorizontal: 12, paddingVertical: 4 },
+  seasonButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 64,
+    paddingLeft: 12,
+    paddingRight: 8,
+    paddingVertical: 10,
+    borderRadius: 16,
+    overflow: "hidden",
+  },
+  seasonText: { flex: 1, gap: 2 },
+  seasonName: { fontSize: 16, fontWeight: "700" },
+  detail: { fontSize: 13, lineHeight: 18 },
+  noEpisodes: { alignItems: "center", gap: 4, paddingVertical: 16 },
+  dialogText: { fontSize: 14, lineHeight: 20 },
+});

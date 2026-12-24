@@ -1,97 +1,83 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ActionButton } from "@/components/shared/ui/ActionButton";
-import { RNChip } from "@/components/shared/ui/RNChip";
-import { Spinner } from "@/components/shared/ui/Spinner";
-import { useAppTheme } from "@/hooks/theme/use-app-theme";
-import { LANGUAGE_OPTIONS, MIN_VOTE_OPTIONS, SORT_OPTIONS } from "@/store/discover-store";
-import { minVotesLabel, type DiscoverFiltersSheetProps } from "./DiscoverFiltersSheet.types";
-import { useFilterDraft } from "./use-filter-draft";
+import type { MediaType } from "@cinq/tmdb";
+import { FilterSheet } from "@/components/shared/ui/FilterSheet";
+import type { FilterSection } from "@/components/shared/ui/FilterSheet.types";
+import { useToday } from "@/hooks/use-today";
+import {
+  LANGUAGE_OPTIONS,
+  MIN_VOTE_OPTIONS,
+  minVotesLabel,
+  releaseOptions,
+  sortOptions,
+} from "@/store/discover-store";
+import { useFeedFilters } from "./use-feed-filters";
 
-/** iOS/web fallback: a plain RN modal sheet with the same filters. */
-export function DiscoverFiltersSheet(props: DiscoverFiltersSheetProps) {
+/** Release, sort, genre, language and votes for one tab of Discover. */
+export function DiscoverFiltersSheet({ type, onDismiss }: { type: MediaType; onDismiss: () => void }) {
+  const today = useToday();
+  const { feed, genres, selectedGenres, isDefault, ...set } = useFeedFilters(type);
+
+  let genreState: FilterSection["state"];
+  if (genres.isPending) genreState = "loading";
+  else if (!genres.data) genreState = "error";
+
+  const sections: FilterSection[] = [
+    {
+      title: type === "movie" ? "Release" : "First episode",
+      options: releaseOptions(today).map(({ value, label }) => ({
+        key: value,
+        label,
+        selected: feed.release === value,
+        onPress: () => set.setRelease(value),
+      })),
+    },
+    {
+      title: "Sort by",
+      options: sortOptions(type, feed.release).map(({ value, label }) => ({
+        key: value,
+        label,
+        selected: feed.sort_by === value,
+        onPress: () => set.setSort(value),
+      })),
+    },
+    {
+      title: "Genres",
+      inTwoRows: true,
+      state: genreState,
+      options: (genres.data ?? []).map(({ id, name }) => ({
+        key: id,
+        label: name,
+        selected: selectedGenres.includes(id),
+        onPress: () => set.toggleGenre(id),
+      })),
+    },
+    {
+      title: "Original language",
+      options: LANGUAGE_OPTIONS.map(({ value, label }) => ({
+        key: value,
+        label,
+        selected: feed.with_original_language === value,
+        onPress: () => set.setLanguage(value),
+      })),
+    },
+  ];
+  if (feed.release === "released") {
+    sections.push({
+      title: "Minimum votes",
+      options: MIN_VOTE_OPTIONS.map((votes) => ({
+        key: votes,
+        label: minVotesLabel(votes),
+        selected: feed.vote_count_gte === votes,
+        onPress: () => set.setMinVotes(votes),
+      })),
+    });
+  }
   return (
-    <Modal visible={props.visible} transparent animationType="slide" onRequestClose={props.onDismiss}>
-      {props.visible ? <FiltersSheetContent {...props} /> : null}
-    </Modal>
+    <FilterSheet
+      title={type === "movie" ? "Filter movies" : "Filter shows"}
+      sections={sections}
+      canReset={!isDefault}
+      onReset={set.reset}
+      onDismiss={onDismiss}
+    />
   );
 }
-
-function FiltersSheetContent({ type, feed, onApply, onDismiss }: DiscoverFiltersSheetProps) {
-  const { colors } = useAppTheme();
-  const { bottom } = useSafeAreaInsets();
-  const { draft, genres, selectedGenres, setSort, toggleGenre, setLanguage, setMinVotes, reset } =
-    useFilterDraft(type, feed);
-
-  const section = (title: string) => (
-    <Text style={[styles.section, { color: colors.onSurfaceVariant }]}>{title}</Text>
-  );
-
-  return (
-    <>
-      <Pressable style={[styles.backdrop, { backgroundColor: `${colors.scrim.slice(0, 7)}66` }]} onPress={onDismiss} />
-      <View style={[styles.sheet, { backgroundColor: colors.surfaceContainerLow, paddingBottom: bottom + 16 }]}>
-        <View style={[styles.handle, { backgroundColor: colors.onSurfaceVariant }]} />
-        <ScrollView contentContainerStyle={styles.content}>
-          <Text style={[styles.title, { color: colors.onSurface }]}>
-            {type === "movie" ? "Filter movies" : "Filter shows"}
-          </Text>
-          {section("Sort by")}
-          <View style={styles.flow}>
-            {SORT_OPTIONS[type].map((o) => (
-              <RNChip key={o.value} label={o.label} selected={draft.sort_by === o.value} onPress={() => setSort(o.value)} />
-            ))}
-          </View>
-          {section("Genres")}
-          {genres.isPending ? (
-            <Spinner size="small" />
-          ) : (
-            <View style={styles.flow}>
-              {(genres.data ?? []).map((g) => (
-                <RNChip key={g.id} label={g.name} selected={selectedGenres.includes(g.id)} onPress={() => toggleGenre(g.id)} />
-              ))}
-            </View>
-          )}
-          {section("Original language")}
-          <View style={styles.flow}>
-            {LANGUAGE_OPTIONS.map((l) => (
-              <RNChip
-                key={l.value}
-                label={l.label}
-                selected={draft.with_original_language === l.value}
-                onPress={() => setLanguage(l.value)}
-              />
-            ))}
-          </View>
-          {section("Minimum votes")}
-          <View style={styles.flow}>
-            {MIN_VOTE_OPTIONS.map((v) => (
-              <RNChip key={v} label={minVotesLabel(v)} selected={draft.vote_count_gte === v} onPress={() => setMinVotes(v)} />
-            ))}
-          </View>
-          <View style={styles.actions}>
-            <ActionButton label="Reset" variant="outlined" onPress={reset} />
-            <ActionButton
-              label="Show results"
-              onPress={() => {
-                onApply(draft);
-                onDismiss();
-              }}
-            />
-          </View>
-        </ScrollView>
-      </View>
-    </>
-  );
-}
-
-const styles = StyleSheet.create({
-  backdrop: { flex: 1 },
-  sheet: { maxHeight: "85%", borderTopLeftRadius: 28, borderTopRightRadius: 28 },
-  handle: { alignSelf: "center", width: 32, height: 4, borderRadius: 2, marginTop: 12, opacity: 0.4 },
-  content: { padding: 24, gap: 14 },
-  title: { fontSize: 24, fontWeight: "500" },
-  section: { fontSize: 14, fontWeight: "600" },
-  flow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  actions: { flexDirection: "row", justifyContent: "flex-end", gap: 12, marginTop: 8 },
-});

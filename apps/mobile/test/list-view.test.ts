@@ -19,6 +19,10 @@ describe("viewList", () => {
     expect(titles(items, { show: "all", sort: "rating" }, "")).toEqual(["Severance", "Amélie", "Dune"]);
   });
 
+  it("starts with what you can watch now, else the newest", () => {
+    expect(DEFAULT_LIST_VIEW.sort).toBe("next");
+  });
+
   it("filters by type and searches without caring about accents", () => {
     expect(titles(items, { show: "tv", sort: "added" }, "")).toEqual(["Severance"]);
     expect(titles(items, DEFAULT_LIST_VIEW, " amelie ")).toEqual(["Amélie"]);

@@ -19,6 +19,7 @@ import {
   type SimpleComparison,
 } from "@tanstack/query-db-collection";
 import { ApiError } from "@/data-access-layer/api/errors";
+import { addDays, localToday } from "@/lib/calendar-date";
 import { fetchDetails, fetchDiscoverPage, fetchRecommendationsPage } from "./api";
 import { loadRankedPages } from "./paging";
 import type {
@@ -136,6 +137,31 @@ export interface DiscoverFeed {
   with_genres: string;
   with_original_language: string;
   vote_count_gte: number;
+  release: ReleaseWindow;
+}
+
+/** Released titles, or a stretch of time ahead. Turned into dates only when a page is fetched. */
+export type ReleaseWindow = "released" | "next_30_days" | "this_year" | "next_year" | "all_upcoming";
+
+export function releaseDates(
+  window: ReleaseWindow,
+  today: string,
+): Pick<DiscoverQuery, "released_from" | "released_until"> {
+  const year = Number(today.slice(0, 4));
+  const tomorrow = addDays(today, 1);
+  switch (window) {
+    case "next_30_days":
+      return { released_from: tomorrow, released_until: addDays(today, 30) };
+    case "this_year":
+      return { released_from: tomorrow, released_until: `${year}-12-31` };
+    case "next_year":
+      return { released_from: `${year + 1}-01-01`, released_until: `${year + 1}-12-31` };
+    case "all_upcoming":
+      return { released_from: tomorrow };
+    default:
+      // What the server and the SDK give without dates.
+      return {};
+  }
 }
 
 export type DiscoverRow = MediaResult &
@@ -152,6 +178,7 @@ export function discoverFeedId(feed: DiscoverFeed): string {
     feed.with_genres || "-",
     feed.with_original_language || "-",
     feed.vote_count_gte || 0,
+    feed.release,
   ].join(";");
 }
 
@@ -167,6 +194,7 @@ function feedFromFilters(type: MediaType, filters: SimpleComparison[]): Discover
     with_genres: String(eqValue(filters, "with_genres") ?? ""),
     with_original_language: String(eqValue(filters, "with_original_language") ?? ""),
     vote_count_gte: Number(eqValue(filters, "vote_count_gte") ?? 0) || 0,
+    release: (eqValue(filters, "release") as ReleaseWindow | undefined) ?? "released",
   };
 }
 
@@ -176,6 +204,7 @@ function feedToParams(feed: DiscoverFeed): DiscoverQuery {
     with_genres: feed.with_genres || undefined,
     with_original_language: feed.with_original_language || undefined,
     "vote_count.gte": feed.vote_count_gte > 0 ? feed.vote_count_gte : undefined,
+    ...releaseDates(feed.release, localToday()),
   };
 }
 
@@ -200,7 +229,8 @@ function createDiscoverCollection(type: MediaType) {
         const feedId = discoverFeedId(feed);
         const params = feedToParams(feed);
         const ranked = await loadRankedPages(options, (page) =>
-          fetchPageCached(tmdbQueryKeys.discoverPages(type, feedId, page), (signal) =>
+          // With the dates: tomorrow the same filter is another request.
+          fetchPageCached(tmdbQueryKeys.discoverPages(type, `${feedId};${localToday()}`, page), (signal) =>
             fetchDiscoverPage(type, { ...params, page }, signal),
           ),
         );

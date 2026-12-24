@@ -59,6 +59,6 @@ export const persistOptions = {
   persister: asyncStoragePersister,
   maxAge: 1000 * 60 * 60 * 24,
   // Bump to drop every persisted entry after a breaking change to row shapes.
-  buster: "discover-v1",
+  buster: "discover-v2",
   dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
 };

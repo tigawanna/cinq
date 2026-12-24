@@ -1,4 +1,5 @@
 import { onAuthStateChanged } from "@react-native-firebase/auth";
+import { hasCinqServer } from "@/lib/env/client-env";
 import { isFirebaseEnabled } from "@/lib/react-native-firebase/config";
 import {
   getCurrentUser,
@@ -10,7 +11,8 @@ import { useEffect, useState } from "react";
 /**
  * Subscribes to Firebase auth state. `initializing` stays true until the first
  * callback, so screens can wait for the persisted session before deciding.
- * `available` is false in builds without Firebase (sign in is hidden there).
+ * `available` is false in builds without Firebase or without a Cinq server, which is all an
+ * account is for (sign in is hidden there).
  */
 export function useAuthUser() {
   const [user, setUser] = useState<FirebaseUser | null>(() => getCurrentUser());
@@ -25,5 +27,5 @@ export function useAuthUser() {
     });
   }, []);
 
-  return { user, initializing, available: isFirebaseEnabled() };
+  return { user, initializing, available: isFirebaseEnabled() && hasCinqServer };
 }

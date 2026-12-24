@@ -1,10 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
 import { BackupError } from "@/data-access-layer/event-sourced/backup/format";
-import { useEventSourcedDb } from "@/data-access-layer/event-sourced/provider";
+import { useListsDb } from "@/data-access-layer/event-sourced-sqlite/provider";
 import {
   exportWatchlistsMutation,
   importWatchlistsMutation,
-} from "@/data-access-layer/event-sourced/watchlist-queries";
+} from "@/data-access-layer/event-sourced-sqlite/watchlist-queries";
 import { MutationButton } from "@/lib/tanstack/query/MutationButton";
 import { Divider, Row, Section } from "./settings-ui";
 
@@ -14,15 +14,20 @@ function describeError(error: Error, task: string) {
   return error instanceof BackupError ? error.message : `The ${task} didn't work. Try again.`;
 }
 
-function describeImport({ lists, added, skipped }: { lists: number; added: number; skipped: number }) {
-  if (added === 0 && lists > 0) return `Added ${lists} list${lists === 1 ? "" : "s"}.`;
-  if (added === 0) return "Nothing new: those titles are already saved.";
-  return `Added ${plural(added)}.${skipped > 0 ? ` ${plural(skipped)} already saved.` : ""}`;
+function describeImport(result: { lists: number; added: number; skipped: number; watched: number }) {
+  const { lists, added, skipped, watched } = result;
+  const parts: string[] = [];
+  if (added > 0) parts.push(`Added ${plural(added)}.`);
+  else if (lists > 0) parts.push(`Added ${lists} list${lists === 1 ? "" : "s"}.`);
+  if (watched > 0) parts.push(`${watched} marked as watched.`);
+  if (parts.length === 0) return "Nothing new: all of it is already on this phone.";
+  if (added > 0 && skipped > 0) parts.push(`${plural(skipped)} already saved.`);
+  return parts.join(" ");
 }
 
 /** Moves the lists between phones, or to Drive, as a file. No account needed. */
 export function BackupSection() {
-  const db = useEventSourcedDb();
+  const db = useListsDb();
   const exporting = useMutation(exportWatchlistsMutation(db));
   const importing = useMutation(importWatchlistsMutation(db));
 

@@ -14,6 +14,8 @@ interface Options {
   horizontalPadding?: number;
   /** Gap between columns. */
   gap?: number;
+  /** Until someone chooses. */
+  initial?: ListOrientation;
 }
 
 /**
@@ -27,10 +29,11 @@ export function useResponsiveListView({
   maxColumns = 6,
   horizontalPadding = 24,
   gap = 12,
+  initial = "grid",
 }: Options) {
   const storageKey = `listview_${key}`;
   const { width } = useWindowDimensions();
-  const [orientation, setOrientationState] = useState<ListOrientation>("grid");
+  const [orientation, setOrientationState] = useState<ListOrientation>(initial);
   const [isLoadingOrientation, setIsLoadingOrientation] = useState(true);
 
   useEffect(() => {

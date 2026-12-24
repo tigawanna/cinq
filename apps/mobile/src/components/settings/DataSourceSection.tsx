@@ -4,6 +4,7 @@ import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { GetKeyButton, TmdbKeyForm } from "@/components/tmdb/TmdbKeyForm";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
+import { hasCinqServer } from "@/lib/env/client-env";
 import { useDataSource } from "@/store/data-source-store";
 import { Divider, Row, Section, settingsStyles } from "./settings-ui";
 
@@ -51,7 +52,7 @@ function AddKey() {
   );
 }
 
-/** On this device with the user's own TMDB key (default), or through the Cinq server. */
+/** On this device with the user's own TMDB key (default), or through the Cinq server if this build knows one. */
 export function DataSourceSection() {
   const { colors } = useAppTheme();
   const { source, setSource, tmdbKey, setTmdbKey } = useDataSource();
@@ -59,41 +60,38 @@ export function DataSourceSection() {
 
   return (
     <Section title="Movie data">
-      <Row
-        icon="cloud"
-        title="Use the Cinq server"
-        subtitle={
-          useServer
-            ? "Searches and browsing go through our server. No key needed."
-            : "Off: this phone gets movies and shows straight from TMDB."
-        }
-        trailing={
-          <Switch
-            accessibilityLabel="Use the Cinq server"
-            value={useServer}
-            onValueChange={(on) => setSource(on ? "server" : "device")}
-            trackColor={{ false: colors.surfaceContainerHighest, true: colors.primary }}
-            thumbColor={useServer ? colors.onPrimary : colors.outline}
-          />
-        }
-      />
-      {useServer ? null : (
+      {hasCinqServer ? (
         <>
-          <Divider />
-          {tmdbKey ? (
-            <Row
-              icon="key"
-              title="Your TMDB key"
-              subtitle={`Saved on this phone, ends in ${tmdbKey.slice(-4)}`}
-              trailing={
-                <ActionButton label="Remove" variant="text" onPress={() => void setTmdbKey(null)} />
-              }
-            />
-          ) : (
-            <AddKey />
-          )}
+          <Row
+            icon="cloud"
+            title="Use the Cinq server"
+            subtitle={
+              useServer
+                ? "Searches and browsing go through our server. No key needed."
+                : "Off: this phone gets movies and shows straight from TMDB."
+            }
+            trailing={
+              <Switch
+                accessibilityLabel="Use the Cinq server"
+                value={useServer}
+                onValueChange={(on) => setSource(on ? "server" : "device")}
+                trackColor={{ false: colors.surfaceContainerHighest, true: colors.primary }}
+                thumbColor={useServer ? colors.onPrimary : colors.outline}
+              />
+            }
+          />
+          {useServer ? null : <Divider />}
         </>
-      )}
+      ) : null}
+      {!useServer && tmdbKey ? (
+        <Row
+          icon="key"
+          title="Your TMDB key"
+          subtitle={`Saved on this phone, ends in ${tmdbKey.slice(-4)}`}
+          trailing={<ActionButton label="Remove" variant="text" onPress={() => void setTmdbKey(null)} />}
+        />
+      ) : null}
+      {!useServer && !tmdbKey ? <AddKey /> : null}
     </Section>
   );
 }

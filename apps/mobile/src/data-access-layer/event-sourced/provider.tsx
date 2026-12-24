@@ -2,7 +2,7 @@ import { useEnsureDb } from "event-sourced-collection/react";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { db as dbProxy, ensureDb, type AppDb } from "./collection";
 
-const EventSourcedDbContext = createContext<AppDb | null>(null);
+export const EventSourcedDbContext = createContext<AppDb | null>(null);
 
 interface EventSourcedDbProviderProps {
   children: ReactNode;

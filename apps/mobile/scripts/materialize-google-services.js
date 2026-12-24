@@ -46,11 +46,17 @@ function main() {
   }
 
   const variant = process.env.APP_VARIANT ?? "production";
-  if (variant !== "production") {
+  if (variant === "development") {
     return;
   }
 
   const source = readGoogleServicesSource();
+  if (!source && variant !== "production") {
+    console.warn(
+      `[materialize-google-services] no google-services.json: this ${variant} build has no sign in or crash reports`,
+    );
+    return;
+  }
   if (!source) {
     console.error("[materialize-google-services] google-services.json is required for production builds");
     console.error("");

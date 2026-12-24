@@ -1,5 +1,5 @@
-import { DiscoverScreen } from "@/components/discover/DiscoverScreen";
+import { ListsScreen } from "@/components/watchlist/ListsScreen";
 
-export default function DiscoverRoute() {
-  return <DiscoverScreen />;
+export default function ListsRoute() {
+  return <ListsScreen />;
 }

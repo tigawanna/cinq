@@ -32,8 +32,13 @@ export function fetchSearchPage(
   return withTmdb((tmdb) => tmdb.search({ query, type, page }, { signal }));
 }
 
-export function fetchDetails(type: MediaType, id: number, signal?: AbortSignal) {
+export function fetchDetails<T extends MediaType>(type: T, id: number, signal?: AbortSignal) {
   return withTmdb((tmdb) => tmdb.details(type, id, {}, { signal }));
+}
+
+/** The episodes of up to 20 seasons. */
+export function fetchEpisodes(id: number, seasons: readonly number[], signal?: AbortSignal) {
+  return withTmdb((tmdb) => tmdb.episodes(id, { seasons }, { signal }));
 }
 
 export function fetchRecommendationsPage(

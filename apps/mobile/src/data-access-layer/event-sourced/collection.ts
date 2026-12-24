@@ -33,21 +33,21 @@ const appCollections = defineCollections({
 
 export type AppDb = EventSourcedDB<typeof appCollections>;
 
-export const {
-  ensureDb,
-  db,
-  close,
-} = createEventSourcedDBHandle({
-  setup: async () => {
-    const database = await openDatabaseAsync("cinq.sqlite");
-    // Each change is several small commits (row + event); WAL makes those cheap.
-    await database.execAsync("PRAGMA journal_mode = WAL");
-    return {
-      persistence: createExpoSQLitePersistence({ database }),
-      createCollection,
-      persistedCollectionOptions,
-      collections: appCollections,
-      close: () => database.closeAsync(),
-    };
-  },
-});
+/** A database in its own file. The app has one; the benchmark uses another. */
+export const createDbHandle = (fileName: string) =>
+  createEventSourcedDBHandle({
+    setup: async () => {
+      const database = await openDatabaseAsync(fileName);
+      // Each change is several small commits (row + event); WAL makes those cheap.
+      await database.execAsync("PRAGMA journal_mode = WAL");
+      return {
+        persistence: createExpoSQLitePersistence({ database }),
+        createCollection,
+        persistedCollectionOptions,
+        collections: appCollections,
+        close: () => database.closeAsync(),
+      };
+    },
+  });
+
+export const { ensureDb, db, close } = createDbHandle("cinq.sqlite");
