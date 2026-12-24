@@ -1,6 +1,7 @@
-import type { MediaType } from "@cinq/tmdb";
-import type { DiscoverFeed } from "@/data-access-layer/tmdb/collections";
+import type { ReactNode } from "react";
+import type { ExpandingOption } from "@/components/shared/ui/ExpandingSwitch";
 import type { ListOrientation } from "@/hooks/use-responsive-list-view";
+import type { DiscoverTab } from "@/store/discover-store";
 
 export interface AccountMenuState {
   /** False in builds without Firebase: the menu explains sign-in is unavailable. */
@@ -11,21 +12,32 @@ export interface AccountMenuState {
 }
 
 export interface DiscoverHeaderProps {
-  mediaType: MediaType;
-  onMediaTypeChange: (type: MediaType) => void;
+  tab: DiscoverTab;
+  onTabChange: (tab: DiscoverTab) => void;
   query: string;
   onQueryChange: (query: string) => void;
-  /** True while search results replace the feed (the feed summary is hidden). */
-  searching: boolean;
-  feed: DiscoverFeed;
+  onQueryClear: () => void;
+  /** See `queryClears` in the store. */
+  queryClears: number;
+  /** False while search results or nothing at all is shown: there is nothing to filter. */
+  canFilter: boolean;
   filterCount: number;
+  /** What the list below shows, in words. */
+  summary: ReactNode;
   onOpenFilters: () => void;
   orientation: ListOrientation;
   onToggleOrientation: () => void;
   account: AccountMenuState;
 }
 
-export const MEDIA_TABS = [
+export const DISCOVER_TABS: readonly ExpandingOption<DiscoverTab>[] = [
   { value: "movie", label: "Movies", icon: "movie" },
   { value: "tv", label: "Shows", icon: "tv" },
-] as const satisfies readonly { value: MediaType; label: string; icon: "movie" | "tv" }[];
+  { value: "person", label: "Actors", icon: "person" },
+];
+
+export const SEARCH_PLACEHOLDER: Record<DiscoverTab, string> = {
+  movie: "Search movies",
+  tv: "Search shows",
+  person: "Search actors",
+};

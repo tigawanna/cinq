@@ -1,5 +1,5 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
-import { fetchGenres, fetchSearchPage, TMDB_MAX_PAGE } from "./api";
+import { fetchFilmography, fetchGenres, fetchPeople, fetchSearchPage, TMDB_MAX_PAGE } from "./api";
 import { tmdbQueryKeys } from "./collections";
 import type { MediaType, SearchType } from "@cinq/tmdb";
 
@@ -31,5 +31,25 @@ export function searchInfiniteQueryOptions(query: string, type: SearchType = "mu
       last.page < Math.min(last.total_pages, TMDB_MAX_PAGE) ? last.page + 1 : undefined,
     enabled: trimmed.length >= 2,
     staleTime: 1000 * 60 * 2,
+  });
+}
+
+/** The first page only: typing on finds someone sooner than scrolling. */
+export function peopleQueryOptions(query: string) {
+  const trimmed = query.trim();
+  return queryOptions({
+    queryKey: tmdbQueryKeys.people(trimmed),
+    queryFn: ({ signal }) => fetchPeople(trimmed, signal),
+    enabled: trimmed.length >= 2,
+    staleTime: 1000 * 60 * 2,
+    select: (data) => data.results,
+  });
+}
+
+export function filmographyQueryOptions(personId: number) {
+  return queryOptions({
+    queryKey: tmdbQueryKeys.filmography(personId),
+    queryFn: ({ signal }) => fetchFilmography(personId, signal),
+    staleTime: 1000 * 60 * 60,
   });
 }

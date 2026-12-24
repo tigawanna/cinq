@@ -14,6 +14,8 @@ describe("OpenAPI", () => {
         "/v1/tmdb/discover/{type}",
         "/v1/tmdb/trending/{type}",
         "/v1/tmdb/search",
+        "/v1/tmdb/search/people",
+        "/v1/tmdb/people/{id}/filmography",
         "/v1/tmdb/genres/{type}",
         "/v1/tmdb/{type}/{id}",
         "/v1/tmdb/{type}/{id}/recommendations",

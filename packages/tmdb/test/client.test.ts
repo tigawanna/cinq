@@ -214,3 +214,27 @@ describe("resolveReleases", () => {
     });
   });
 });
+
+describe("filmography", () => {
+  it("has each title once, without talk shows and archive footage", async () => {
+    const cast = [
+      { id: 1, media_type: "tv", name: "Soap", character: "Donna", credit_id: "a", order: 1 },
+      { id: 1, media_type: "tv", name: "Soap", character: "Donna Brown" },
+      { id: 1, media_type: "movie", title: "Same id", character: "Self" },
+      { id: 2, media_type: "tv", name: "Talk show", character: "Self - Guest" },
+      { id: 3, media_type: "movie", title: "Clips", character: "Self (archive footage)" },
+      { id: 4, media_type: "tv", name: "Drama", character: "Selfridge" },
+      { id: 5, media_type: "tv", name: "Announced" },
+    ];
+    const { fetch, url } = setup({ cast, crew: [{ id: 9, media_type: "movie" }] });
+    const { results } = await createTmdbClient({ apiKey: KEY, fetch }).filmography(7);
+    expect(url().pathname).toBe("/3/person/7/combined_credits");
+    expect(results.map((title) => `${title.media_type}:${title.id}`)).toEqual([
+      "tv:1",
+      "movie:1",
+      "tv:4",
+      "tv:5",
+    ]);
+    expect(results[0]).toEqual({ id: 1, media_type: "tv", name: "Soap" });
+  });
+});

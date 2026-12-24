@@ -26,6 +26,7 @@ Research was done on 24 December 2026. Sources are at the end of each part.
   Movies open their details
 - [x] Movies: announced, in theatres on a date, in theatres now, out on digital
 - [x] Discover: a release filter (released, next 30 days, this year, next year, all upcoming)
+- [x] Discover: search by actor, and see their movies and shows together
 - [x] Alerts for saved titles, planned on the phone
 - [x] Dates are checked when the app opens. A background task helps between openings, but nothing relies on it
 - [x] The export file also carries what you watched
@@ -92,6 +93,9 @@ Before the Play Store:
   and the calendar shows dates over all lists.
 - **Filters are always a bottom sheet** (`FilterSheet`), and apply as you tap them. In Discover the feed waits
   0.4 seconds, so a few quick taps are one request.
+- **One actor at a time.** TMDB can only combine actors for movies: for shows it ignores `with_cast` and sends
+  everything. An actor's titles come from `/person/{id}/combined_credits`. Being themselves on TV (talk shows,
+  award nights) is left out.
 - **Old results stay until the new ones are here**, in search and in Discover. A spinner only shows when there is
   nothing to show yet. TanStack Query has `keepPreviousData` for this; TanStack DB does not, so Discover uses
   `useRowsWhileLoading`.

@@ -10,14 +10,13 @@ import {
   type TextFieldRef,
 } from "@expo/ui/jetpack-compose";
 import { background, clip, fillMaxWidth, Shapes, weight } from "@expo/ui/jetpack-compose/modifiers";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { composeIcons } from "@/components/shared/icons/app-icons";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
-import { MediaTypeTabs } from "@/components/shared/ui/MediaTypeTabs";
-import type { AccountMenuState, DiscoverHeaderProps } from "./DiscoverHeader.types";
-import { FeedSummary } from "./FeedSummary";
+import { ExpandingSwitch } from "@/components/shared/ui/ExpandingSwitch";
+import { DISCOVER_TABS, SEARCH_PLACEHOLDER, type AccountMenuState, type DiscoverHeaderProps } from "./DiscoverHeader.types";
 import { FilterButton } from "@/components/shared/ui/FilterButton";
 
 function AccountMenu({ account }: { account: AccountMenuState }) {
@@ -81,19 +80,22 @@ function AccountMenu({ account }: { account: AccountMenuState }) {
 
 /**
  * Discover chrome: a Compose pill search bar carrying the screen actions, the
- * RN Movies/Shows switch with the filters button beside it, then a line
+ * RN Movies/Shows/Actors switch with the filters button beside it, then a line
  * saying how the feed is sorted and filtered.
  */
 export function DiscoverHeader(props: DiscoverHeaderProps) {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
   const searchRef = useRef<TextFieldRef>(null);
-  const placeholder = props.mediaType === "movie" ? "Search movies" : "Search shows";
 
-  const clearSearch = () => {
+  // The native field keeps its own text, so it has to be told.
+  const { queryClears } = props;
+  const lastClear = useRef(queryClears);
+  useEffect(() => {
+    if (lastClear.current === queryClears) return;
+    lastClear.current = queryClears;
     void searchRef.current?.clear();
-    props.onQueryChange("");
-  };
+  }, [queryClears]);
 
   return (
     <View style={[styles.container, { paddingTop: top + 8, backgroundColor: colors.surface }]}>
@@ -116,14 +118,14 @@ export function DiscoverHeader(props: DiscoverHeaderProps) {
             modifiers={[weight(1)]}
           >
             <TextField.Placeholder>
-              <Text color={colors.onSurfaceVariant}>{placeholder}</Text>
+              <Text color={colors.onSurfaceVariant}>{SEARCH_PLACEHOLDER[props.tab]}</Text>
             </TextField.Placeholder>
             <TextField.LeadingIcon>
               <Icon source={composeIcons.search} size={24} tint={colors.onSurfaceVariant} />
             </TextField.LeadingIcon>
           </TextField>
           {props.query ? (
-            <IconButton onClick={clearSearch}>
+            <IconButton onClick={props.onQueryClear}>
               <Icon source={composeIcons.close} size={22} contentDescription="Clear search" />
             </IconButton>
           ) : (
@@ -140,11 +142,11 @@ export function DiscoverHeader(props: DiscoverHeaderProps) {
       </AppHost>
 
       <View style={styles.switchRow}>
-        <MediaTypeTabs value={props.mediaType} onChange={props.onMediaTypeChange} />
-        {props.searching ? null : <FilterButton count={props.filterCount} onPress={props.onOpenFilters} />}
+        <ExpandingSwitch options={DISCOVER_TABS} value={props.tab} onChange={props.onTabChange} />
+        {props.canFilter ? <FilterButton count={props.filterCount} onPress={props.onOpenFilters} /> : null}
       </View>
 
-      {props.searching ? null : <FeedSummary type={props.mediaType} feed={props.feed} />}
+      {props.summary}
     </View>
   );
 }

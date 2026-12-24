@@ -119,6 +119,8 @@ export const apiPaths = {
   discover: (type: MediaType) => `/v1/tmdb/discover/${type}`,
   trending: (type: MediaType) => `/v1/tmdb/trending/${type}`,
   search: () => `/v1/tmdb/search`,
+  searchPeople: () => `/v1/tmdb/search/people`,
+  filmography: (personId: number | string) => `/v1/tmdb/people/${personId}/filmography`,
   details: (type: MediaType, id: number | string) => `/v1/tmdb/${type}/${id}`,
   recommendations: (type: MediaType, id: number | string) =>
     `/v1/tmdb/${type}/${id}/recommendations`,

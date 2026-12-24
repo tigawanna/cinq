@@ -11,10 +11,19 @@ import {
   mediaIdParam,
   mediaTypeParam,
   pageLanguageQuery,
+  peopleQuery,
+  personIdParam,
   searchQuery,
   trendingQuery,
 } from "../schemas/query";
-import { genresResponse, mediaDetails, pagedMedia, showEpisodes } from "../schemas/responses";
+import {
+  filmography,
+  genresResponse,
+  mediaDetails,
+  pagedMedia,
+  pagedPeople,
+  showEpisodes,
+} from "../schemas/responses";
 
 /** The key is read per request, so `wrangler secret put` rotates it with no deploy. */
 const tmdb = (c: Context<AppEnv>) => createTmdbClient({ apiKey: c.env.TMDB_API_KEY });
@@ -65,6 +74,35 @@ export const tmdbRoutes = new Hono<AppEnv>()
     async (c) => {
       const data = await tmdb(c).search(c.req.valid("query"));
       c.header("Cache-Control", cacheControl(CACHE_TTL.list));
+      return c.json(data);
+    },
+  )
+  .get(
+    "/search/people",
+    describeRoute({
+      tags: ["search"],
+      summary: "Search actors and other people by name",
+      responses: { ...jsonOk(pagedPeople), ...commonErrorResponses },
+    }),
+    validate("query", peopleQuery),
+    async (c) => {
+      const data = await tmdb(c).searchPeople(c.req.valid("query"));
+      c.header("Cache-Control", cacheControl(CACHE_TTL.list));
+      return c.json(data);
+    },
+  )
+  .get(
+    "/people/:id/filmography",
+    describeRoute({
+      tags: ["details"],
+      summary: "The movies and shows someone acted in",
+      responses: { ...jsonOk(filmography), ...commonErrorResponses, 404: notFoundResponse },
+    }),
+    validate("param", personIdParam),
+    validate("query", languageQuery),
+    async (c) => {
+      const data = await tmdb(c).filmography(c.req.valid("param").id, c.req.valid("query"));
+      c.header("Cache-Control", cacheControl(CACHE_TTL.detail));
       return c.json(data);
     },
   )

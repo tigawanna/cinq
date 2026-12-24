@@ -13,6 +13,10 @@ const serverTmdb: TmdbApi = {
   trending: (type, query, options) =>
     apiGet(`/v1/tmdb/trending/${type}`, { params: { ...query }, ...options }),
   search: (query, options) => apiGet("/v1/tmdb/search", { params: { ...query }, ...options }),
+  searchPeople: (query, options) =>
+    apiGet("/v1/tmdb/search/people", { params: { ...query }, ...options }),
+  filmography: (id, query, options) =>
+    apiGet(`/v1/tmdb/people/${id}/filmography`, { params: { ...query }, ...options }),
   genres: (type, query, options) =>
     apiGet(`/v1/tmdb/genres/${type}`, { params: { ...query }, ...options }),
   details: (type, id, query, options) =>

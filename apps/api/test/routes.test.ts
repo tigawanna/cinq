@@ -347,6 +347,28 @@ describe("CORS", () => {
   });
 });
 
+describe("people", () => {
+  it("searches them by name and sends what they acted in", async () => {
+    let fetchMock = mockTmdb(paged([{ id: 5, name: "Ann", known_for: [{ name: "Show" }] }]));
+    const people = await request("/v1/tmdb/search/people?query=ann");
+    expect(calledUrl(fetchMock).pathname).toBe("/3/search/person");
+    expect((await people.json()) as unknown).toMatchObject({
+      results: [{ id: 5, name: "Ann", profile_path: null, known_for: ["Show"] }],
+    });
+    fetchMock = mockTmdb({ cast: [{ ...movie, media_type: "movie", character: "Kim" }] });
+    const films = await request("/v1/tmdb/people/5/filmography");
+    expect(calledUrl(fetchMock).pathname).toBe("/3/person/5/combined_credits");
+    expect(((await films.json()) as { results: unknown[] }).results).toHaveLength(1);
+  });
+
+  it("rejects an empty name and a bad id", async () => {
+    const fetchMock = mockTmdb();
+    expect((await request("/v1/tmdb/search/people?query=")).status).toBe(400);
+    expect((await request("/v1/tmdb/people/0/filmography")).status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe("GET /v1/tmdb/tv/:id/episodes", () => {
   it("sends the episodes of the asked seasons, without the cast", async () => {
     const episode = {

@@ -1,8 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { DEFAULT_ACTOR_VIEW, type ActorView } from "@/components/discover/actor-titles";
 import type { DiscoverFeed, ReleaseWindow } from "@/data-access-layer/tmdb/collections";
-import type { DiscoverSortBy, MediaType } from "@cinq/tmdb";
+import type { DiscoverSortBy, MediaType, Person } from "@cinq/tmdb";
 
 /** "Latest released" is the default feed for both tabs. */
 export const DEFAULT_FEEDS: Record<MediaType, DiscoverFeed> = {
@@ -110,38 +111,76 @@ export function genresFromParam(value: string): number[] {
     .filter((n) => Number.isInteger(n) && n > 0);
 }
 
+/** Actors show movies and shows together, so they have a tab of their own. */
+export type DiscoverTab = MediaType | "person";
+
+const TAB_ORDER: readonly DiscoverTab[] = ["movie", "tv", "person"];
+
 interface DiscoverState {
-  mediaType: MediaType;
+  tab: DiscoverTab;
+  /** The last move was to a tab further right. */
+  movedRight: boolean;
   feeds: Record<MediaType, DiscoverFeed>;
   /** Raw search box text (not persisted). */
   query: string;
-  setMediaType: (type: MediaType) => void;
+  /** Goes up when the search box must be emptied: the native one keeps its own text. */
+  queryClears: number;
+  /** Whose movies and shows the Actors tab lists (not persisted). */
+  actor: Person | null;
+  actorView: ActorView;
+  setTab: (tab: DiscoverTab) => void;
   setFeed: (type: MediaType, patch: Partial<DiscoverFeed>) => void;
   resetFeed: (type: MediaType) => void;
   setQuery: (query: string) => void;
+  clearQuery: () => void;
+  /** Also empties the search box: their titles take the place of the names. */
+  setActor: (actor: Person | null) => void;
+  setActorView: (change: Partial<ActorView>) => void;
+}
+
+export function migrateDiscover(saved: unknown, version: number): Pick<DiscoverState, "tab" | "feeds"> {
+  const old = (saved ?? {}) as { mediaType?: MediaType; tab?: DiscoverTab; feeds?: DiscoverState["feeds"] };
+  return {
+    tab: old.tab ?? old.mediaType ?? "movie",
+    feeds: version < 2 || !old.feeds ? DEFAULT_FEEDS : old.feeds,
+  };
 }
 
 /** UI state for Discover: which tab is open and each tab's feed filters. */
 export const useDiscoverStore = create<DiscoverState>()(
   persist(
     (set) => ({
-      mediaType: "movie",
+      tab: "movie",
+      movedRight: false,
       feeds: DEFAULT_FEEDS,
       query: "",
-      setMediaType: (mediaType) => set({ mediaType }),
+      queryClears: 0,
+      actor: null,
+      actorView: DEFAULT_ACTOR_VIEW,
+      setTab: (tab) =>
+        set((state) => ({ tab, movedRight: TAB_ORDER.indexOf(tab) > TAB_ORDER.indexOf(state.tab) })),
       setFeed: (type, patch) =>
         set((state) => ({ feeds: { ...state.feeds, [type]: { ...state.feeds[type], ...patch } } })),
       resetFeed: (type) =>
         set((state) => ({ feeds: { ...state.feeds, [type]: DEFAULT_FEEDS[type] } })),
       setQuery: (query) => set({ query }),
+      clearQuery: () => set((state) => ({ query: "", queryClears: state.queryClears + 1 })),
+      setActor: (actor) =>
+        set((state) => ({
+          actor,
+          actorView: DEFAULT_ACTOR_VIEW,
+          query: "",
+          queryClears: state.queryClears + 1,
+        })),
+      setActorView: (change) => set((state) => ({ actorView: { ...state.actorView, ...change } })),
     }),
     {
       name: "cinq-discover",
-      // 2: feeds have `release`.
-      version: 2,
-      migrate: (saved) => ({ ...(saved as DiscoverState), feeds: DEFAULT_FEEDS }),
+      // 2: feeds have `release`. 3: `mediaType` became `tab`.
+      version: 3,
+      migrate: migrateDiscover,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (state) => ({ mediaType: state.mediaType, feeds: state.feeds }),
+      partialize: (state) => ({ tab: state.tab, feeds: state.feeds }),
     },
   ),
 );

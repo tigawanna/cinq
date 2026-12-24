@@ -51,6 +51,8 @@ export const tmdbQueryKeys = {
     ["tmdb", "pages", "recommendations", source, page] as const,
   genres: (type: MediaType) => ["tmdb", "genres", type] as const,
   search: (query: string, type: string) => ["tmdb", "search", type, query] as const,
+  people: (query: string) => ["tmdb", "people", query] as const,
+  filmography: (personId: number) => ["tmdb", "filmography", personId] as const,
 };
 
 // ---------------------------------------------------------------------------

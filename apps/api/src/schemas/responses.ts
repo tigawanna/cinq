@@ -5,7 +5,14 @@
  */
 import { z } from "zod";
 
-export { genresResponse, mediaDetails, pagedMedia, showEpisodes } from "@cinq/tmdb/schemas";
+export {
+  filmography,
+  genresResponse,
+  mediaDetails,
+  pagedMedia,
+  pagedPeople,
+  showEpisodes,
+} from "@cinq/tmdb/schemas";
 
 export const healthResponse = z
   .object({ ok: z.literal(true), service: z.literal("cinq-api"), tmdbConfigured: z.boolean() })

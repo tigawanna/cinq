@@ -57,6 +57,21 @@ export const paged = <T extends z.ZodType>(item: T) =>
 
 export const pagedMedia = paged(mediaResult).meta({ id: "PagedMedia" });
 
+export const person = z
+  .object({
+    id: z.number().int(),
+    name: z.string(),
+    profile_path: z.string().nullable(),
+    known_for: z.array(z.string()).meta({ description: "Titles, best known first." }),
+  })
+  .meta({ id: "Person" });
+
+export const pagedPeople = paged(person).meta({ id: "PagedPeople" });
+
+export const filmography = z
+  .object({ id: z.number().int(), results: z.array(mediaResult) })
+  .meta({ id: "Filmography" });
+
 export const genre = z.object({ id: z.number().int(), name: z.string() }).meta({ id: "Genre" });
 
 export const genresResponse = z.object({ genres: z.array(genre) }).meta({ id: "GenresResponse" });

@@ -32,6 +32,10 @@ export type RecommendationsResponse<T extends MediaType = MediaType> = Paged<Res
 /** Multi search never contains `person` results. */
 export type SearchResponse = Paged<MediaResult>;
 
+export type Person = z.infer<typeof schemas.person>;
+export type PeopleResponse = Paged<Person>;
+export type Filmography = z.infer<typeof schemas.filmography>;
+
 export type Genre = z.infer<typeof schemas.genre>;
 export type GenresResponse = z.infer<typeof schemas.genresResponse>;
 export type Video = z.infer<typeof schemas.video>;
@@ -100,6 +104,10 @@ export interface EpisodesQuery extends LanguageQuery {
 export interface TrendingQuery extends CommonQuery {
   /** Default "week". */
   window?: TrendingWindow;
+}
+
+export interface PeopleQuery extends PageLanguageQuery {
+  query: string;
 }
 
 export interface SearchQuery extends CommonQuery {

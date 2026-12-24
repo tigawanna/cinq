@@ -34,7 +34,7 @@ export function SearchResults({ query, type, columns, itemWidth, gap, orientatio
   });
   const listRef = useStartAtTop<MediaResult>(query, !search.isPending && !search.isPlaceholderData);
 
-  const setMediaType = useDiscoverStore((s) => s.setMediaType);
+  const setTab = useDiscoverStore((s) => s.setTab);
   const other: MediaType = type === "movie" ? "tv" : "movie";
   const otherLabel = other === "movie" ? "movies" : "shows";
 
@@ -93,9 +93,9 @@ export function SearchResults({ query, type, columns, itemWidth, gap, orientatio
         <EmptyScreen
           icon="search"
           title={`No ${type === "movie" ? "movies" : "shows"} match “${query}”`}
-          message={`Check the spelling, or look for it in ${otherLabel} instead.`}
+          message={`Check the spelling, or look in ${otherLabel} or actors instead.`}
           actionLabel={`Search ${otherLabel}`}
-          onAction={() => setMediaType(other)}
+          onAction={() => setTab(other)}
         />
       }
     />

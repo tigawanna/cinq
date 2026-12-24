@@ -32,6 +32,15 @@ export function fetchSearchPage(
   return withTmdb((tmdb) => tmdb.search({ query, type, page }, { signal }));
 }
 
+export function fetchPeople(query: string, signal?: AbortSignal) {
+  return withTmdb((tmdb) => tmdb.searchPeople({ query }, { signal }));
+}
+
+/** The movies and shows someone acted in. */
+export function fetchFilmography(personId: number, signal?: AbortSignal) {
+  return withTmdb((tmdb) => tmdb.filmography(personId, {}, { signal }));
+}
+
 export function fetchDetails<T extends MediaType>(type: T, id: number, signal?: AbortSignal) {
   return withTmdb((tmdb) => tmdb.details(type, id, {}, { signal }));
 }

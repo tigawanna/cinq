@@ -3,9 +3,8 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-nativ
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
-import { MediaTypeTabs } from "@/components/shared/ui/MediaTypeTabs";
-import type { DiscoverHeaderProps } from "./DiscoverHeader.types";
-import { FeedSummary } from "./FeedSummary";
+import { ExpandingSwitch } from "@/components/shared/ui/ExpandingSwitch";
+import { DISCOVER_TABS, SEARCH_PLACEHOLDER, type DiscoverHeaderProps } from "./DiscoverHeader.types";
 import { FilterButton } from "@/components/shared/ui/FilterButton";
 
 /** iOS/web fallback for the Compose Discover header. Functional, not fancy. */
@@ -22,7 +21,7 @@ export function DiscoverHeader(props: DiscoverHeaderProps) {
         <TextInput
           value={props.query}
           onChangeText={props.onQueryChange}
-          placeholder={props.mediaType === "movie" ? "Search movies" : "Search shows"}
+          placeholder={SEARCH_PLACEHOLDER[props.tab]}
           placeholderTextColor={colors.onSurfaceVariant}
           returnKeyType="search"
           autoCorrect={false}
@@ -30,7 +29,7 @@ export function DiscoverHeader(props: DiscoverHeaderProps) {
           style={[styles.searchInput, { color: colors.onSurface }]}
         />
         {props.query ? (
-          <Pressable onPress={() => props.onQueryChange("")} hitSlop={8} style={styles.iconButton}>
+          <Pressable onPress={props.onQueryClear} hitSlop={8} style={styles.iconButton}>
             <AppIcon name="close" size={22} color={colors.onSurfaceVariant} />
           </Pressable>
         ) : (
@@ -47,11 +46,11 @@ export function DiscoverHeader(props: DiscoverHeaderProps) {
       </View>
 
       <View style={styles.switchRow}>
-        <MediaTypeTabs value={props.mediaType} onChange={props.onMediaTypeChange} />
-        {props.searching ? null : <FilterButton count={props.filterCount} onPress={props.onOpenFilters} />}
+        <ExpandingSwitch options={DISCOVER_TABS} value={props.tab} onChange={props.onTabChange} />
+        {props.canFilter ? <FilterButton count={props.filterCount} onPress={props.onOpenFilters} /> : null}
       </View>
 
-      {props.searching ? null : <FeedSummary type={props.mediaType} feed={props.feed} />}
+      {props.summary}
 
       <Modal transparent visible={menuOpen} animationType="fade" onRequestClose={() => setMenuOpen(false)}>
         <Pressable style={styles.menuBackdrop} onPress={() => setMenuOpen(false)}>

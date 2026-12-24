@@ -24,14 +24,15 @@ export const mediaTypeParam = z.object({
   type: z.enum(["movie", "tv"], { error: `type must be "movie" or "tv"` }),
 });
 
-export const mediaIdParam = mediaTypeParam.extend({
-  id: z
-    .string()
-    .regex(/^\d{1,10}$/, "id must be a positive integer")
-    .refine((v) => Number(v) > 0, "id must be a positive integer")
-    .transform(Number)
-    .meta({ description: "TMDB id.", example: "550" }),
-});
+const tmdbId = z
+  .string()
+  .regex(/^\d{1,10}$/, "id must be a positive integer")
+  .refine((v) => Number(v) > 0, "id must be a positive integer")
+  .transform(Number)
+  .meta({ description: "TMDB id.", example: "550" });
+
+export const mediaIdParam = mediaTypeParam.extend({ id: tmdbId });
+export const personIdParam = z.object({ id: tmdbId });
 
 /* ---------- shared query params ---------- */
 
@@ -124,13 +125,18 @@ export const discoverQuery = commonQuery.extend({
 
 /* ---------- /search ---------- */
 
-export const searchQuery = commonQuery.extend({
-  query: z
+const searchText = (example: string) =>
+  z
     .string({ error: "query is required" })
     .trim()
     .min(1, "query is required")
     .max(MAX_QUERY_LENGTH, `query must be at most ${MAX_QUERY_LENGTH} characters`)
-    .meta({ example: "dune" }),
+    .meta({ example });
+
+export const peopleQuery = pageLanguageQuery.extend({ query: searchText("margot robbie") });
+
+export const searchQuery = commonQuery.extend({
+  query: searchText("dune"),
   type: optionalText(
     z.enum(["multi", "movie", "tv"], { error: `type must be "multi", "movie" or "tv"` }),
   )

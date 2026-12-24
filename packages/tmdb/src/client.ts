@@ -12,11 +12,15 @@ import type {
   DiscoverResponse,
   Episode,
   EpisodesQuery,
+  Filmography,
   GenresResponse,
   LanguageQuery,
   MediaType,
   Paged,
   PageLanguageQuery,
+  PeopleQuery,
+  PeopleResponse,
+  Person,
   RecommendationsResponse,
   SearchQuery,
   SearchResponse,
@@ -64,6 +68,10 @@ export interface TmdbApi {
   ): Promise<TrendingResponse<T>>;
   /** Movies and shows; people are never returned. */
   search(query: SearchQuery, options?: RequestOptions): Promise<SearchResponse>;
+  /** Actors and other people, by name. */
+  searchPeople(query: PeopleQuery, options?: RequestOptions): Promise<PeopleResponse>;
+  /** The movies and shows someone acted in, each once. No talk shows or award nights. */
+  filmography(id: number, query?: LanguageQuery, options?: RequestOptions): Promise<Filmography>;
   genres(type: MediaType, query?: LanguageQuery, options?: RequestOptions): Promise<GenresResponse>;
   /** Details with videos, credits and external ids. Movies also have their release dates per country. */
   details<T extends MediaType>(
@@ -150,6 +158,45 @@ function checkId(id: number) {
   }
 }
 
+function checkQuery(query: string): string {
+  const text = query.trim();
+  if (!text || text.length > MAX_QUERY_LENGTH) {
+    throw new TmdbError("invalid_request", `query must be 1 to ${MAX_QUERY_LENGTH} characters`);
+  }
+  return text;
+}
+
+function toPerson(raw: Raw): Person {
+  const titles = Array.isArray(raw.known_for) ? (raw.known_for as Raw[]) : [];
+  return {
+    id: Number(raw.id),
+    name: typeof raw.name === "string" ? raw.name : "",
+    profile_path: typeof raw.profile_path === "string" ? raw.profile_path : null,
+    known_for: titles
+      .map((title) => title.title ?? title.name)
+      .filter((title): title is string => typeof title === "string"),
+  };
+}
+
+/** Someone being themselves on TV is a guest or a nominee. In a movie it can be a real part. */
+function isRole({ media_type, character }: Raw): boolean {
+  const part = typeof character === "string" ? character : "";
+  if (part.includes("archive footage")) return false;
+  if (media_type === "tv") return !/^(self|himself|herself|themselves)\b/i.test(part);
+  return media_type === "movie";
+}
+
+/** TMDB sends one entry per part played, so a title can come back twice. */
+function toFilmography(id: number, cast: Raw[]): Filmography {
+  const titles = new Map<string, Raw>();
+  for (const credit of cast.filter(isRole)) {
+    const { character: _character, credit_id: _creditId, order: _order, ...title } = credit;
+    const key = `${title.media_type}:${title.id}`;
+    if (!titles.has(key)) titles.set(key, title);
+  }
+  return { id, results: [...titles.values()] as unknown as Filmography["results"] };
+}
+
 /** Drops guest stars and crew, which are most of what TMDB sends. */
 function toEpisode(raw: Raw, season: number): Episode {
   return {
@@ -215,12 +262,8 @@ export function createTmdbClient(config: TmdbClientOptions): TmdbClient {
     },
 
     async search({ query, type = "multi", page, language, region }, options) {
-      const text = query.trim();
-      if (!text || text.length > MAX_QUERY_LENGTH) {
-        throw new TmdbError("invalid_request", `query must be 1 to ${MAX_QUERY_LENGTH} characters`);
-      }
       const params = {
-        query: text,
+        query: checkQuery(query),
         page: clampPage(page),
         language,
         region,
@@ -229,6 +272,28 @@ export function createTmdbClient(config: TmdbClientOptions): TmdbClient {
       const data = await get<Paged<Raw>>(`/search/${type}`, params, options);
       const body = type === "multi" ? keepMovieAndTv(data) : tagResults(data, type);
       return body as unknown as SearchResponse;
+    },
+
+    async searchPeople({ query, page, language }, options) {
+      const params = {
+        query: checkQuery(query),
+        page: clampPage(page),
+        language,
+        include_adult: "false",
+      };
+      const data = await get<Paged<Raw>>("/search/person", params, options);
+      return { ...data, results: (data.results ?? []).map(toPerson) };
+    },
+
+    // Discover can't do this for shows: TMDB ignores `with_cast` there and sends everything.
+    async filmography(id, { language } = {}, options) {
+      checkId(id);
+      const data = await get<{ cast?: Raw[] }>(
+        `/person/${id}/combined_credits`,
+        { language },
+        options,
+      );
+      return toFilmography(id, data.cast ?? []);
     },
 
     async genres(type, { language } = {}, options) {
