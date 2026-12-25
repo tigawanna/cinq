@@ -45,3 +45,6 @@ build-*
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
+
+# Clones of other projects, to look things up in
+/apps/mobile/.refrences
