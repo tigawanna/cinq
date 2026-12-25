@@ -207,7 +207,7 @@ function SyncDialog({ onDismiss, onConfirm }: { onDismiss: () => void; onConfirm
             watched it on Trakt.
           </Text>
           <Text style={[styles.note, { color: colors.onSurfaceVariant }]}>
-            Your lists aren&apos;t synced. Turn this on for one phone only.
+            Your lists aren&apos;t synced.
           </Text>
         </Dialog.Content>
         <Dialog.Actions>

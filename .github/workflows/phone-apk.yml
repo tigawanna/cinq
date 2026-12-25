@@ -4,7 +4,9 @@
 # This repository is public, so:
 # - it runs only for a push to those two branches. Never add `pull_request`: strangers can open those.
 # - it runs only when the owner is the one who pushed.
-# - it uses no secrets. The APK is signed with Android's public debug key, which is fine for
+# - its one secret is Firebase's google-services.json, which git doesn't have. Everyone with the APK can read it.
+#   Without that secret the app is built without sign in. Without the variable EXPO_PUBLIC_API_URL it has no server.
+# - it has no signing key. The APK is signed with Android's public debug key, which is fine for
 #   trying it out and can't be used for the Play Store. Store builds are made by EAS.
 name: Phone APK
 
@@ -32,6 +34,8 @@ jobs:
       APP_VARIANT: ${{ github.ref_name }}
       BUILD_TYPE: ${{ github.ref_name == 'development' && 'debug' || 'release' }}
       EXPO_NO_GIT_STATUS: "true"
+      # Our server, https. Settings > Secrets and variables > Actions > Variables.
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
       # Nearly every phone since 2017. All four types take about four times as long to compile.
       ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a
     steps:
@@ -57,6 +61,8 @@ jobs:
       - run: pnpm check-types
       - run: pnpm test
       - run: pnpm run eas-build-pre-install
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
       - run: pnpm exec expo prebuild --platform android --no-install
       - run: ./gradlew ":app:assemble${BUILD_TYPE^}" --no-daemon
         working-directory: apps/mobile/android

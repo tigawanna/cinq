@@ -275,3 +275,38 @@ it("stops when it is turned off, without remembering a sync", async () => {
   await running;
   expect(useTrakt.getState()).toMatchObject({ isInSync: false, isSyncing: false, combinedWith: null, error: null });
 });
+
+it("keeps two phones the same, each with its own connection", async () => {
+  const other = await openPhone();
+  // The store is per phone, so switching phones switches it too.
+  const saved = new Map<Phone, ReturnType<typeof useTrakt.getState>>();
+  let current = phone;
+  const syncOn = async (next: Phone) => {
+    saved.set(current, useTrakt.getState());
+    const state = saved.get(next);
+    if (state) useTrakt.setState(state);
+    else setTraktInSync(true);
+    current = next;
+    await syncWithTrakt(next.db, new AbortController().signal);
+    expect(useTrakt.getState().error).toBeNull();
+  };
+  const watchedOn = async ({ db }: Phone) =>
+    [...((await readLibrary(db)).watchedEpisodes.get(5)?.values() ?? [])].map((row) => row.episode).sort();
+  try {
+    trakt.watch("5/1/1", "5/1/2");
+    await syncOn(phone);
+    await syncOn(other);
+    await episode(3);
+    await episode(1, false);
+    await setEpisodeWatched({ db: other.db, showId: 5, season: 1, episode: 3, watched: true });
+    await syncOn(phone);
+    await syncOn(other);
+    await syncOn(phone);
+    expect(await watchedOn(phone)).toEqual([2, 3]);
+    expect(await watchedOn(other)).toEqual([2, 3]);
+    // Marked on both phones, counted once.
+    expect(trakt.keys).toEqual(["5/1/2", "5/1/3"]);
+  } finally {
+    await other.close();
+  }
+});

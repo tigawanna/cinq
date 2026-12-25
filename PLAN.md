@@ -4,15 +4,19 @@ Five phases, in this order. Sharing is **not** in the first beta.
 
 On 25 December 2026 we switched the data layer to [Jazz](https://jazz.tools) and took SQLite out. Jazz adds 18.5 MB to the
 app, and in return it does accounts, sync, permissions and history. So we use what it has, and only build what it
-doesn't have. The phases were put in a new order for that on the same day: accounts and sync came forward.
+doesn't have.
 
-| Phase | What | State |
-| ----- | ---- | ----- |
-| 1 | The basics: lists, show progress, calendar, release dates, alerts | built, and tried on the phone with Jazz |
-| 2 | Your account: the same Cinq on all your phones | being built |
-| 3 | Import from Trakt | built: import from the account or a file, and a sync of what was watched |
-| 4 | Rating, and passing it on | researched |
-| 5 | Sharing and community | permissions built and tested |
+**Trakt is the only sync for now** (decided on 25 December 2026). Jazz stays, as the database on the phone. There is no Cinq
+server and no Cinq account in the beta: nobody knows the app yet, so it isn't worth $5 a month or a second copy of what
+Trakt already keeps. Until we know how Cinq earns money, as much as possible stays in Trakt. See "What syncs, and where".
+
+| Phase | What                                                              | State                                                |
+| ----- | ----------------------------------------------------------------- | ---------------------------------------------------- |
+| 1     | The basics: lists, show progress, calendar, release dates, alerts | built, and tried on the phone with Jazz              |
+| 2     | Your account: the same Cinq on all your phones                    | built, **on hold** until there is a server           |
+| 3     | Trakt: import, and the only sync                                  | built. The sync still has to run with a real account |
+| 4     | Rating, kept in Trakt too                                         | researched, next                                     |
+| 5     | Sharing and community                                             | permissions built and tested, needs a server         |
 
 Research was done on 24 and 25 December 2026. Sources are at the end of each part.
 
@@ -21,30 +25,50 @@ Research was done on 24 and 25 December 2026. Sources are at the end of each par
 Where we stopped on 25 December 2026: phases 1 and 2 are on the branch `phase-1-watch-tracking`, not merged into `main` yet.
 
 1. **Use phase 1 for a while**, and fix what lands under "Rough edges".
-2. **Finish phase 2**: what is left are the steps marked "Dennis" there. Nothing else can be tried on a real phone
-   before those.
+2. **Phase 3: run the Trakt sync with a real account.** Everything else rests on it.
 3. **Merge the branch into `main`.**
-4. **Phase 3: import from Trakt.** Both imports are built. Try them with a real account and a real export.
+4. **Phase 4: ratings**, which also go to Trakt.
+5. **Ask Trakt for Production access** before more than 16 people are invited.
+
+Phase 2 waits. Don't deploy `apps/api` or set `EXPO_PUBLIC_API_URL`: without that address the app doesn't offer accounts.
 
 The hardening round in [TODO.md](TODO.md) comes after the first beta.
+
+## What syncs, and where
+
+|                                | On the phone | On Trakt                                  |
+| ------------------------------ | ------------ | ----------------------------------------- |
+| Watched episodes and movies    | yes          | yes, both ways, when "Keep in sync" is on |
+| Ratings (phase 4)              | yes          | yes                                       |
+| Lists                          | yes          | no. They are imported once                |
+| Settings, alerts, muted titles | yes          | no                                        |
+
+- Everybody connects their own Trakt account, and each phone gets the history from there. Trakt is optional: without it
+  everything works, and the export file is the only copy outside the phone.
+- Trakt doesn't send what changed. It only says **that** something changed. Cinq then reads the history again, about 12
+  requests for 2,900 episodes, and adds or removes the difference on the phone.
+- A free Trakt account holds [100,000 watched, 10,000 ratings, a watchlist of 250 and 5 lists of
+  250](https://forums.trakt.tv/t/updating-trakt-limits-for-2026/101592). Read the real numbers from `GET /users/settings`.
+- **When a server comes back**, on a VPS or on Cloudflare, it only gets what Trakt can't do, such as shared and public lists.
+  Watched titles and ratings stay in Trakt, so nothing is stored online twice.
 
 ## What Jazz does for us
 
 Look here before building something: most of it was going to be our own code when the data was in SQLite.
 
-| We need | With SQLite we would have built | With Jazz |
-| ------- | ------------------------------- | --------- |
-| Lists on a second phone | An event log, a sync engine, a server with D1 | It syncs by itself once there is a server |
-| Start without an account, sign up later | Two kinds of storage | Two sessions of the same database: one without a server, one with. We only add the first to the second |
-| The same settings everywhere | Another endpoint | A `settings` table |
-| Who may see and change a list | SQL checks in every route | Rules next to the tables, checked by the server |
-| Invite links | Codes, expiry and races in SQL | A private table and one `serializableTransaction`: [the recipe](https://jazz.tools/docs/recipes/access-control/invite-links) |
-| Who added a title | A column we fill in | `$createdBy` on every row |
-| What changed in a shared list | An activity table | `app.$history.watchlist_items` |
-| "Not saved yet", "refused" | Our own queue and its states | `useSyncStatus()` and `db.onMutationError()` |
-| Ratings of everyone in a list | An endpoint that adds them up | A table with a read rule, and `useAll` |
-| Lists on the web | An API for them | The same tables and rules, with Jazz's thin client (190 KB, nothing stored) |
-| Older app versions | Versioned endpoints | Migrations next to the schema. Old and new versions work side by side |
+| We need                                 | With SQLite we would have built               | With Jazz                                                                                                                    |
+| --------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Lists on a second phone                 | An event log, a sync engine, a server with D1 | It syncs by itself once there is a server                                                                                    |
+| Start without an account, sign up later | Two kinds of storage                          | Two sessions of the same database: one without a server, one with. We only add the first to the second                       |
+| The same settings everywhere            | Another endpoint                              | A `settings` table                                                                                                           |
+| Who may see and change a list           | SQL checks in every route                     | Rules next to the tables, checked by the server                                                                              |
+| Invite links                            | Codes, expiry and races in SQL                | A private table and one `serializableTransaction`: [the recipe](https://jazz.tools/docs/recipes/access-control/invite-links) |
+| Who added a title                       | A column we fill in                           | `$createdBy` on every row                                                                                                    |
+| What changed in a shared list           | An activity table                             | `app.$history.watchlist_items`                                                                                               |
+| "Not saved yet", "refused"              | Our own queue and its states                  | `useSyncStatus()` and `db.onMutationError()`                                                                                 |
+| Ratings of everyone in a list           | An endpoint that adds them up                 | A table with a read rule, and `useAll`                                                                                       |
+| Lists on the web                        | An API for them                               | The same tables and rules, with Jazz's thin client (190 KB, nothing stored)                                                  |
+| Older app versions                      | Versioned endpoints                           | Migrations next to the schema. Old and new versions work side by side                                                        |
 
 What it doesn't do: import from other sites, push notifications, finding people by name, and signing in. Firebase
 does the signing in.
@@ -61,7 +85,7 @@ does the signing in.
       is under the month it returns, and an announced one without a date is at the end
 - [x] Episodes per season on the show's page, each with its own date
 - [x] A show in a list opens on its seasons, each opening to its episodes; the one you are in starts open.
-  Movies open their details
+      Movies open their details
 - [x] Movies: announced, in theatres on a date, in theatres now, out on digital
 - [x] Discover: a release filter (released, next 30 days, this year, next year, all upcoming)
 - [x] Discover: search by actor, and see their movies and shows together
@@ -146,9 +170,9 @@ What comes up while using the app. Fix these before starting phase 2, or move th
 
 Tried on 24 December 2026 from a clean copy of the project, with the locked versions, for arm64 phones only:
 
-| Build | Result | Size |
-| ----- | ------ | ---- |
-| Preview APK | builds, installs, starts in about 1.5 s on the Infinix | 47.7 MB |
+| Build                         | Result                                                                       | Size    |
+| ----------------------------- | ---------------------------------------------------------------------------- | ------- |
+| Preview APK                   | builds, installs, starts in about 1.5 s on the Infinix                       | 47.7 MB |
 | Production AAB, with Firebase | builds. The same version as an APK opens on the Infinix, and Firebase starts | 40.3 MB |
 
 Native code is 28 MB of the APK and our JavaScript 8 MB. An APK for every phone type is a lot bigger. The Play
@@ -221,22 +245,22 @@ Before the Play Store:
 Tried on 24 December 2026 on an Infinix X6531 (Android 14), charging and with the screen on. Its battery saver
 ("Hiber" in logcat) freezes an app about 5 seconds after you leave it, and takes its alarms and jobs away.
 
-| How the app was left | What happened to an alert planned a few minutes ahead |
-| -------------------- | ----------------------------------------------------- |
-| Home button, so its process stays, frozen | Not shown on time: 3 of 3 were still missing 4 to 11 minutes later. All 3 came within seconds once the process ended. Showing one alert starts the process, so a later one can be held again |
-| Removed from recent apps, or its process ended | Shown on its own, 1.5 minutes after its time, within Android's normal margin |
-| Force-stopped | Android forgets it. Cinq plans everything again at the next start and shows what was missed (that last part only in tests) |
-| Phone switched off at that time | Not tried. From its code, `expo-notifications` drops an alert whose time passed when the phone starts again |
+| How the app was left                           | What happened to an alert planned a few minutes ahead                                                                                                                                        |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home button, so its process stays, frozen      | Not shown on time: 3 of 3 were still missing 4 to 11 minutes later. All 3 came within seconds once the process ended. Showing one alert starts the process, so a later one can be held again |
+| Removed from recent apps, or its process ended | Shown on its own, 1.5 minutes after its time, within Android's normal margin                                                                                                                 |
+| Force-stopped                                  | Android forgets it. Cinq plans everything again at the next start and shows what was missed (that last part only in tests)                                                                   |
+| Phone switched off at that time                | Not tried. From its code, `expo-notifications` drops an alert whose time passed when the phone starts again                                                                                  |
 
 So while the app is closed alerts are **held back, not lost**, and can come hours late. How late in daily use is not known yet.
 A 9:00 alert has a normal margin of up to an hour on any phone.
 
-| Option | For | Against |
-| ------ | --- | ------- |
-| **Accept late alerts in the beta** (chosen) | Nothing to ask or build. A release day is not urgent, and the watchlist is right when opened | Can be late on phones like this one |
-| Ask to exempt Cinq from battery saving | No server | The person must change a phone setting. Not tried here |
-| Alarm-clock alarms (`delivery: "alarmClock"`) | Meant to survive battery savers | Needs a permission the person must turn on in settings, shows an alarm icon all the time, and is meant for urgent things. Not tried here |
-| Push from the server | Does not need the phone's alarms | The server must know what each person waits for, which breaks "no account, on your phone". Not tried here |
+| Option                                        | For                                                                                          | Against                                                                                                                                  |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **Accept late alerts in the beta** (chosen)   | Nothing to ask or build. A release day is not urgent, and the watchlist is right when opened | Can be late on phones like this one                                                                                                      |
+| Ask to exempt Cinq from battery saving        | No server                                                                                    | The person must change a phone setting. Not tried here                                                                                   |
+| Alarm-clock alarms (`delivery: "alarmClock"`) | Meant to survive battery savers                                                              | Needs a permission the person must turn on in settings, shows an alarm icon all the time, and is meant for urgent things. Not tried here |
+| Push from the server                          | Does not need the phone's alarms                                                             | The server must know what each person waits for, which breaks "no account, on your phone". Not tried here                                |
 
 Decided on 24 December 2026: late alerts are fine for the beta. Making them sturdier is in the hardening round in
 [TODO.md](TODO.md). Try the battery exemption first: a line in Settings that opens the phone's page for it.
@@ -244,13 +268,13 @@ Push becomes possible with the accounts and server of phase 2, and fits phase 5.
 
 ### What TMDB offers
 
-| Needed | Where |
-| ------ | ----- |
-| Next and last episode | `next_episode_to_air`, `last_episode_to_air` in show details |
-| A date per episode | season details, `air_date` |
-| Several seasons in one request | `append_to_response=season/1,season/2`, at most 20. 21 gives a 400 |
-| Dates per country and kind | `release_dates`: 1 premiere, 2 limited, 3 theatrical, 4 digital, 5 physical, 6 TV |
-| Upcoming titles | discover with `primary_release_date` or `first_air_date` in the future |
+| Needed                         | Where                                                                             |
+| ------------------------------ | --------------------------------------------------------------------------------- |
+| Next and last episode          | `next_episode_to_air`, `last_episode_to_air` in show details                      |
+| A date per episode             | season details, `air_date`                                                        |
+| Several seasons in one request | `append_to_response=season/1,season/2`, at most 20. 21 gives a 400                |
+| Dates per country and kind     | `release_dates`: 1 premiere, 2 limited, 3 theatrical, 4 digital, 5 physical, 6 TV |
+| Upcoming titles                | discover with `primary_release_date` or `first_air_date` in the future            |
 
 - A season's response is mostly guest stars and crew: 20 seasons were 1 MB. Cinq keeps only the episode fields.
 - Unreleased titles have no votes, so the minimum of 10 votes must go for them.
@@ -281,6 +305,25 @@ real requests.
 
 ## Phase 2: your account, the same Cinq on all your phones
 
+**On hold since 25 December 2026.** Trakt is the only sync for now. The code stays and is tested, and the app hides it while
+it has no server address. Before it is used again: decide what still belongs in it, because what was watched is in Trakt.
+
+### From phone to phone, without a server
+
+Researched on 25 December 2026. **Jazz can't do it.** Phones only connect to a server ("Core"), which accepts every write and
+checks the rules. That server runs on Node or Cloudflare. The native code for phones has the connecting side only, and it
+refuses an address on the local network that isn't `https`.
+
+| Way                                                                    | What it takes                                                                                                                                                                 |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **The export file, over Quick Share**                                  | Works now: Export, pick the other phone, and Import there. It adds and never removes. About 200 KB for 2,900 episodes, no internet                                            |
+| QR code and Wi-Fi                                                      | One phone shows a code with its address and a key, the other fetches the same file. A native TCP module, a QR scanner, a new build, and Wi-Fi that lets phones see each other |
+| [Nearby Connections](https://developers.google.com/nearby/connections) | Bluetooth and Wi-Fi without a router, Android only, more permissions, and only a community module for React Native                                                            |
+| Jazz on a VPS                                                          | A real sync, both ways, all the time. It is built (this phase)                                                                                                                |
+
+The second and third only **move** a library once. Keeping two phones the same that way means building our own sync.
+**Choice:** use the file now, and make it easier if testers ask for it.
+
 **Goal:** sign in on a second phone and find your lists, what you watched and your settings there. Without an account
 nothing changes: everything works, and stays on the phone.
 
@@ -306,14 +349,16 @@ further work, an import is done once and is on every phone, and sharing is then 
 
 1. [x] A `settings` table with its migration, and the Settings screen on it
 2. [x] Jazz in `apps/api`, with the Firebase token. Tried with real Jazz clients against `wrangler dev`: 6,000 episodes in
-   one change took 7 s to save and 0.5 s to reach the other phone
+       one change took 7 s to save and 0.5 s to reach the other phone
 3. [x] The phone: server address and token, signing in, signing out, adding a guest's lists to an account
 4. [x] Settings shows whether everything is saved to your account
 5. [x] Deleting your account and everything in it, from the app. The Play Store requires it
-6. [ ] Dennis: register `com.tigawanna.cinq.preview` in Firebase, and get `google-services.json` into the GitHub build
-7. [ ] Dennis: deploy the API (`pnpm --filter @cinq/api run deploy`), and set `EXPO_PUBLIC_API_URL` on GitHub and expo.dev
-8. [ ] Real Firebase sign-in on a phone. So far it was tried with a made-up person and a server on the laptop
-9. [ ] Two real phones, including changes made offline on both. See what hibernation and requests cost
+6. [x] The GitHub build takes `google-services.json` from the secret `GOOGLE_SERVICES_JSON`, and the server's address from
+       the variable `EXPO_PUBLIC_API_URL`. Without them it builds an app without sign in, as before
+7. [x] Register `com.tigawanna.cinq.preview` in Firebase, and set that secret (25 December)
+8. [ ] Dennis: check in the Firebase console that sign-in with email and password is on, deploy the API (`pnpm --filter @cinq/api run deploy`), and set `EXPO_PUBLIC_API_URL` on GitHub and expo.dev
+9. [ ] Real Firebase sign-in on a phone. So far it was tried with a made-up person and a server on the laptop
+10. [ ] Two real phones, including changes made offline on both. See what hibernation and requests cost
 
 **To decide later:** TMDB's dates are stored per account, so two people with the same show store them twice. If that
 gets costly, the server can keep one copy that everyone reads.
@@ -371,8 +416,8 @@ What we know:
 - Trakt counts a play twice when it is sent twice. So nothing is sent before Cinq knows what changed there, and a request
   whose answer got lost is not repeated: the next sync looks first.
 - When more than half of the history on Trakt is suddenly gone, Cinq keeps everything and turns the sync off.
-- The connection and the switch are per phone. Two phones that share a Cinq account should not both have it on: they could
-  send the same episode at the same moment.
+- The connection and the switch are per phone, and two phones can both have it on. Only once two phones share a Cinq account
+  (phase 2) should just one of them sync: they would have the same rows, and could send an episode at the same moment.
 
 **How the file import works** (`library/trakt`)
 
@@ -414,20 +459,19 @@ Sources: [authentication](https://developer.trakt.tv/docs/authentication-oauth),
 
 ## Phase 4: rating, and passing it on
 
-| Site | Can Cinq send a rating? | What we can do |
-| ---- | ----------------------- | -------------- |
-| Trakt | Yes, 1 to 10, movies, shows, seasons and episodes | Send it, with the sign-in from phase 3 |
-| TMDB | Yes, movies and shows, after the user approves a session | Send it. Optional |
-| Letterboxd | Only with an API key, given on request. They refuse private and personal projects | Open the film (`letterboxd.com/tmdb/{id}`), and export a CSV that they import. Films only |
-| IMDb | No public way found. Their API sells data to read | Open `imdb.com/title/{imdb_id}` |
-| Rotten Tomatoes | No public way found. The developer site could not be opened | Open their search |
+| Site            | Can Cinq send a rating?                                                           | What we can do                                                                            |
+| --------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Trakt           | Yes, 1 to 10, movies, shows, seasons and episodes                                 | Send it, with the sign-in from phase 3                                                    |
+| TMDB            | Yes, movies and shows, after the user approves a session                          | Send it. Optional                                                                         |
+| Letterboxd      | Only with an API key, given on request. They refuse private and personal projects | Open the film (`letterboxd.com/tmdb/{id}`), and export a CSV that they import. Films only |
+| IMDb            | No public way found. Their API sells data to read                                 | Open `imdb.com/title/{imdb_id}`                                                           |
+| Rotten Tomatoes | No public way found. The developer site could not be opened                       | Open their search                                                                         |
 
 Plan:
 
-1. A `ratings` table in Jazz, one row per title (later also per episode), 1 to 10, shown as half stars. It is on all your
-   phones without further work. In phase 5 its read rule also lets in the people you share a list with.
+1. A `ratings` table in Jazz, one row per title (later also per episode), 1 to 10, shown as half stars. In phase 5 its read rule also lets in the people you share a list with.
 2. "Rate on…" with links to the sites. `external_ids` already brings the IMDb id.
-3. Send to Trakt when connected.
+3. Keep them the same on Trakt, as a part of "Keep in sync". And import the ratings that are there.
 4. Letterboxd export: `tmdbID,Title,Year,Rating10,WatchedDate`, at most 1 MB per file.
 5. Ask Letterboxd for access once Cinq is public.
 
@@ -441,19 +485,19 @@ Sources: [Letterboxd API](https://letterboxd.com/api-beta/),
 **Goal:** a tester shares a list with a friend, and both add, watch and rate titles in it, online or offline. Private
 lists keep working with no account.
 
-The server, accounts and sync are there after phase 2, and the rules are in `packages/db/jazz/schema.ts`, tried against
+This needs a server: see phase 2, which is on hold. Its code is there, and the rules are in `packages/db/jazz/schema.ts`, tried against
 a real Jazz server in `packages/db/test/jazz-permissions.test.ts`. What is left is invites, names and screens.
 
 ### Who may do what
 
-| | Owner | Editor | Viewer | Anyone else |
-| --- | --- | --- | --- | --- |
-| See a private list | yes | yes | yes | no |
-| See a public list | yes | yes | yes | yes |
-| Add and remove titles | yes | yes | no | no |
-| Rename, delete, make public | yes | no | no | no |
-| Invite and remove people | yes | no | no | no |
-| Leave | – | yes | yes | – |
+|                             | Owner | Editor | Viewer | Anyone else |
+| --------------------------- | ----- | ------ | ------ | ----------- |
+| See a private list          | yes   | yes    | yes    | no          |
+| See a public list           | yes   | yes    | yes    | yes         |
+| Add and remove titles       | yes   | yes    | no     | no          |
+| Rename, delete, make public | yes   | no     | no     | no          |
+| Invite and remove people    | yes   | no     | no     | no          |
+| Leave                       | –     | yes    | yes    | –           |
 
 What you watched, rated and muted is visible to nobody else, unless you share it with a list.
 
