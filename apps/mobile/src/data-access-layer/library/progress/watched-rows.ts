@@ -1,7 +1,7 @@
 import { app } from "@cinq/db/jazz";
 import type { MediaType } from "@cinq/tmdb";
 import type { LibraryDb } from "../jazz";
-import { toSeasons, toWatchedEpisodes } from "../library";
+import { toSeasons, toWatchedEpisodes, type RowsOf } from "../library";
 import { toWatchlistItem } from "../lists";
 import { addToList, pickList, readItemRows, write, type Transaction } from "../watchlist-rows";
 import { episodeKey } from "./keys";
@@ -25,6 +25,16 @@ async function saveShow(tx: Transaction, account: string, showId: number) {
   await addToList(tx, account, toWatchlistItem(media, await pickList(tx, account)));
 }
 
+/** A row that Trakt has stays until it is removed there too, see `trakt/sync.ts`. */
+function unwatchEpisodes(tx: Transaction, rows: RowsOf<typeof app.watched_episodes>) {
+  for (const { id, trakt } of rows) {
+    if (trakt === null) tx.delete(app.watched_episodes, id);
+    else if (trakt !== "removed") tx.update(app.watched_episodes, id, { trakt: "removed" });
+  }
+}
+
+const isWatched = (row: { trakt: string | null }) => row.trakt !== "removed";
+
 interface EpisodeRef {
   showId: number;
   season: number;
@@ -41,11 +51,8 @@ export function setEpisodeWatched({
 }: EpisodeRef & { db: LibraryDb; watched: boolean }) {
   return write(db, async (tx) => {
     const rows = await tx.all(app.watched_episodes.where({ show_id: showId, season, episode }));
-    if (!watched) {
-      for (const row of rows) tx.delete(app.watched_episodes, row.id);
-      return;
-    }
-    if (rows.length === 0) tx.insert(app.watched_episodes, { show_id: showId, season, episode, watched_at: new Date() });
+    if (!watched) return unwatchEpisodes(tx, rows);
+    if (!rows.some(isWatched)) tx.insert(app.watched_episodes, { show_id: showId, season, episode, watched_at: new Date() });
     await saveShow(tx, db.account, showId);
   });
 }
@@ -88,8 +95,7 @@ export function setSeasonWatched({
 }) {
   if (watched) return markAired(db, showId, today, (row) => row.season === season);
   return write(db, async (tx) => {
-    const rows = await tx.all(app.watched_episodes.where({ show_id: showId, season }));
-    for (const row of rows) tx.delete(app.watched_episodes, row.id);
+    unwatchEpisodes(tx, await tx.all(app.watched_episodes.where({ show_id: showId, season })));
   });
 }
 
@@ -112,8 +118,14 @@ export function setWatchedUpTo({
 export function setMovieWatched({ db, id, watched }: { db: LibraryDb; id: number; watched: boolean }) {
   return write(db, async (tx) => {
     const rows = await tx.all(app.watched_movies.where({ tmdb_id: id }));
-    if (!watched) for (const row of rows) tx.delete(app.watched_movies, row.id);
-    else if (rows.length === 0) tx.insert(app.watched_movies, { tmdb_id: id, watched_at: new Date() });
+    if (watched) {
+      if (!rows.some(isWatched)) tx.insert(app.watched_movies, { tmdb_id: id, watched_at: new Date() });
+      return;
+    }
+    for (const row of rows) {
+      if (row.trakt === null) tx.delete(app.watched_movies, row.id);
+      else if (isWatched(row)) tx.update(app.watched_movies, row.id, { trakt: "removed" });
+    }
   });
 }
 

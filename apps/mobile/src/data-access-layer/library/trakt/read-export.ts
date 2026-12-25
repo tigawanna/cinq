@@ -5,10 +5,11 @@ import { DEFAULT_LIST_ID, MAX_LIST_NAME, watchlistKey, type WatchlistItem } from
 import { episodeKey } from "../progress/keys";
 
 /**
- * The ZIP that people download from Trakt (Settings, Data): JSON files in the shape of Trakt's API,
- * with TMDB ids. Trakt doesn't document it. The names and fields are the ones that several open
- * source importers read, see "Import from Trakt" in PLAN.md. So a row that looks different is
- * counted and left out, and never stops the rest.
+ * What Trakt knows about someone, as JSON files in the shape of Trakt's API, with TMDB ids. They come
+ * from the API itself (`api.ts`) or from the ZIP that people download from Trakt (Settings, Data).
+ * Trakt doesn't document the ZIP. Its names and fields are the ones that several open source importers
+ * read, see "Import from Trakt" in PLAN.md. So a row that looks different is counted and left out, and
+ * never stops the rest.
  */
 
 /** Shows you started, because Cinq only follows shows that are in a list. */
@@ -24,6 +25,7 @@ const FILES = {
   /** One row per time something was watched. Split in parts when it is long. */
   history: /^watched-history(-\d+)?\.json$/,
   movies: /^watched-movies(-\d+)?\.json$/,
+  shows: /^watched-shows(-\d+)?\.json$/,
   dropped: /^hidden-progress-watched(-\d+)?\.json$/,
 };
 /** No real library comes near this. It stops a file that was made to fill the memory. */
@@ -35,6 +37,7 @@ const title = z.object({
   title: z.string().nullish(),
   ids: z.object({ tmdb: z.number().int().positive().nullish() }),
   aired_episodes: number.nullish(),
+  status: z.string().nullish(),
 });
 const historyRow = z.object({
   watched_at: time,
@@ -86,8 +89,9 @@ function unpack(zip: Uint8Array): Map<string, unknown> {
   return files;
 }
 
-export function readTraktExport(zip: Uint8Array, now = Date.now()): TraktExport {
-  const files = unpack(zip);
+export const readTraktExport = (zip: Uint8Array, now = Date.now()) => readTraktFiles(unpack(zip), now);
+
+export function readTraktFiles(files: ReadonlyMap<string, unknown>, now = Date.now()): TraktExport {
   let skipped = 0;
 
   /** The valid rows of all files with such a name. */
@@ -164,9 +168,11 @@ export function readTraktExport(zip: Uint8Array, now = Date.now()): TraktExport 
   }
 
   const dropped = new Set([...rows(FILES.dropped, z.object({ show: title.optional() }))].map((row) => row.show?.ids.tmdb));
+  const details = new Map([...rows(FILES.shows, z.object({ show: title }))].map(({ show }) => [show.ids.tmdb, show]));
   const before = items.size;
   for (const [id, { show, seen, last }] of shows) {
-    if (!dropped.has(id) && isFollowed({ seen, last, aired: show.aired_episodes, now })) {
+    const { aired_episodes: aired = show.aired_episodes, status } = details.get(id) ?? show;
+    if (!dropped.has(id) && isFollowed({ seen, last, aired, status, now })) {
       addItem(WATCHING_LIST_ID, "tv", show, last);
     }
   }
@@ -186,10 +192,19 @@ export function readTraktExport(zip: Uint8Array, now = Date.now()): TraktExport 
 
 const TWO_YEARS = 2 * 365 * 24 * 3_600_000;
 
+interface StartedShow {
+  seen: number;
+  last: number;
+  aired?: number | null;
+  status?: string | null;
+  now: number;
+}
+
 /**
- * Shows with episodes left. Of the others the export doesn't say whether they will come back, so
+ * Shows with episodes left, and the others when they will come back. Where Trakt doesn't say that,
  * they are followed when they were watched in the last two years.
  */
-function isFollowed({ seen, last, aired, now }: { seen: number; last: number; aired?: number | null; now: number }) {
-  return aired === undefined || aired === null || seen < aired || last > now - TWO_YEARS;
+function isFollowed({ seen, last, aired, status, now }: StartedShow) {
+  if (aired === undefined || aired === null || seen < aired) return true;
+  return status ? status !== "ended" && status !== "canceled" : last > now - TWO_YEARS;
 }

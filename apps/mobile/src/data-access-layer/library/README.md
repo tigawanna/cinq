@@ -17,7 +17,7 @@ watchlist-rows.ts     every write to the lists
 watchlist-queries.ts  what screens import: hooks and mutations
 saved-titles.ts       which lists hold a title, for the bookmark on every poster
 backup/               the export file
-trakt/                reads the ZIP people download from Trakt, and adds what is new
+trakt/                the connection to Trakt, importing from it or from its ZIP, and keeping what was watched in sync
 progress/             what was watched, TMDB's episodes and dates, and what comes next
 alerts/               plans the notifications, and checks for new dates in the background
 ```
@@ -48,6 +48,8 @@ await write(db, async (tx) => {
 - Read before you add. Two phones can still add the same thing while they are apart, so read **all** rows for it, delete
   all of them when it goes, and let `library.ts` show them as one.
 - One row per fact. A row per watched episode survives changes from two phones; a list or a counter in one row doesn't.
+- Never delete a watched row yourself: use `progress/watched-rows.ts`. A row that Trakt has must be removed there too, and
+  is only marked until then. Reads through `library.ts` leave it out.
 - The default list is a list like any other, and can be deleted. It only shows up by itself while there is no other list.
   Use `pickList` for a title that has to go somewhere without the user choosing.
 - Mutations that only write to Jazz use `onDevice`: they run offline, and one after the other.

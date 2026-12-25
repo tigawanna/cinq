@@ -35,7 +35,7 @@ import { prefetchVisibleTitles } from "@/data-access-layer/tmdb/prefetch";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { useResponsiveListView } from "@/hooks/use-responsive-list-view";
 import { useToday } from "@/hooks/use-today";
-import { formatAgo } from "@/lib/format-ago";
+import { formatAgoInline } from "@/lib/format-ago";
 import { useRegion } from "@/data-access-layer/library/settings/queries";
 import type { MediaLike } from "@/types/unified-media";
 import { listSections, type ListRow, type ListSection } from "./list-sections";
@@ -112,7 +112,7 @@ export function ListDetailScreen({ id }: { id: string }) {
               </Text>
               <Text numberOfLines={1} style={[styles.facts, { color: colors.onSurfaceVariant }]}>
                 {countTitles(list.count)}
-                {list.last_added_at ? ` · Added to ${formatAgo(list.last_added_at).toLowerCase()}` : ""}
+                {list.last_added_at ? ` · Added to ${formatAgoInline(list.last_added_at)}` : ""}
               </Text>
             </>
           ) : null}

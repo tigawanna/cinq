@@ -12,6 +12,7 @@ import { mergeLibrary, toggleInList } from "@/data-access-layer/library/watchlis
 import { openPhone, type Phone } from "./fake-jazz";
 
 vi.mock("expo-file-system", () => ({ File: class {} }));
+vi.mock("expo-secure-store", () => ({}));
 vi.mock("jazz-tools/expo", () => ({}));
 vi.mock("@/data-access-layer/auth/auth-api", () => ({}));
 vi.mock("@react-native-async-storage/async-storage", () => ({

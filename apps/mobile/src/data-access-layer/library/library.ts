@@ -61,7 +61,8 @@ export function toListsAndItems(rows: RowsOf<ReturnType<typeof ownLists>>): Pick
 
 export function toWatchedEpisodes(rows: RowsOf<typeof app.watched_episodes>): Library["watchedEpisodes"] {
   const shows = new Map<number, Map<string, WatchedEpisode>>();
-  for (const { show_id, season, episode, watched_at } of rows) {
+  for (const { show_id, season, episode, watched_at, trakt } of rows) {
+    if (trakt === "removed") continue;
     const show = shows.get(show_id) ?? new Map<string, WatchedEpisode>();
     show.set(episodeKey(show_id, season, episode), { show_id, season, episode, watched_at: watched_at.getTime() });
     shows.set(show_id, show);
@@ -70,7 +71,7 @@ export function toWatchedEpisodes(rows: RowsOf<typeof app.watched_episodes>): Li
 }
 
 export const toWatchedMovies = (rows: RowsOf<typeof app.watched_movies>): Library["watchedMovies"] =>
-  new Map(rows.map((row) => [row.tmdb_id, row.watched_at.getTime()]));
+  new Map(rows.filter((row) => row.trakt !== "removed").map((row) => [row.tmdb_id, row.watched_at.getTime()]));
 
 export const toMuted = (rows: RowsOf<typeof app.muted_titles>): Library["muted"] =>
   new Map(

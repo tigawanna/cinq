@@ -1,13 +1,17 @@
 import { useMutation } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
+import { Pressable } from "react-native";
+import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { BackupError } from "@/data-access-layer/library/backup/format";
 import { useLibraryDb } from "@/data-access-layer/library/provider";
 import {
   exportWatchlistsMutation,
   importWatchlistsMutation,
 } from "@/data-access-layer/library/watchlist-queries";
+import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { MutationButton } from "@/lib/tanstack/query/MutationButton";
+import { useTrakt } from "@/store/trakt-store";
 import { Divider, Row, Section } from "./settings-ui";
-import { TraktImport } from "./TraktImport";
 
 const plural = (count: number) => `${count} title${count === 1 ? "" : "s"}`;
 
@@ -26,9 +30,17 @@ function describeImport(result: { lists: number; added: number; skipped: number;
   return parts.join(" ");
 }
 
+function describeTrakt(isConnected: boolean, isInSync: boolean) {
+  if (isInSync) return "In sync with your account";
+  return isConnected ? "Connected" : "Import your lists and history, or keep them in sync";
+}
+
 /** Moves the lists between phones, or to Drive, as a file. No account needed. */
 export function BackupSection() {
   const db = useLibraryDb();
+  const router = useRouter();
+  const { colors } = useAppTheme();
+  const { isConnected, isInSync } = useTrakt();
   const exporting = useMutation(exportWatchlistsMutation(db));
   const importing = useMutation(importWatchlistsMutation(db));
 
@@ -73,7 +85,18 @@ export function BackupSection() {
         }
       />
       <Divider />
-      <TraktImport />
+      <Pressable
+        onPress={() => router.push("/trakt")}
+        accessibilityRole="button"
+        android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
+      >
+        <Row
+          icon="sync"
+          title="Trakt"
+          subtitle={describeTrakt(isConnected, isInSync)}
+          trailing={<AppIcon name="chevron_right" size={24} color={colors.onSurfaceVariant} />}
+        />
+      </Pressable>
     </Section>
   );
 }

@@ -12,7 +12,7 @@ import { useReadyCounts } from "@/data-access-layer/library/progress/queries";
 import { DEFAULT_LIST_ID, type WatchlistSummary } from "@/data-access-layer/library/lists";
 import { createWatchlistMutation, useWatchlists } from "@/data-access-layer/library/watchlist-queries";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
-import { formatAgo } from "@/lib/format-ago";
+import { formatAgoInline } from "@/lib/format-ago";
 import { countTitles } from "./list-view-options";
 import { ListNameDialog } from "./ListNameDialog";
 import { PosterStack } from "./PosterStack";
@@ -121,7 +121,7 @@ function ListCard({ list, ready }: { list: WatchlistSummary; ready: ReadyCount |
         </Text>
         <Text numberOfLines={1} style={[styles.detail, { color: colors.onSurfaceVariant }]}>
           {countTitles(list.count)}
-          {list.last_added_at ? ` · Added to ${formatAgo(list.last_added_at).toLowerCase()}` : ""}
+          {list.last_added_at ? ` · Added to ${formatAgoInline(list.last_added_at)}` : ""}
         </Text>
         {nowText ? (
           <Text numberOfLines={1} style={[styles.now, { color: colors.primary }]}>

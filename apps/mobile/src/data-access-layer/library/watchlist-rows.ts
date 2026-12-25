@@ -148,10 +148,13 @@ function mergeLists({ db, incoming }: { db: LibraryDb; incoming: LibraryData }) 
 export async function mergeLibrary({
   db,
   incoming,
+  trakt = null,
   onProgress,
 }: {
   db: LibraryDb;
   incoming: LibraryData;
+  /** `seen` for what a sync found in the history on Trakt. */
+  trakt?: "seen" | null;
   /** From 0 to 1. */
   onProgress?: (done: number) => void;
 }) {
@@ -169,13 +172,13 @@ export async function mergeLibrary({
   const episodes = new Set<string | number>([...here.watchedEpisodes.values()].flatMap((show) => [...show.keys()]));
   for (const { show_id, season, episode, watched_at } of incoming.watched_episodes) {
     if (!isNew(episodes, episodeKey(show_id, season, episode))) continue;
-    const row = { show_id, season, episode, watched_at: new Date(watched_at) };
+    const row = { show_id, season, episode, watched_at: new Date(watched_at), trakt };
     adds.push((tx) => tx.insert(app.watched_episodes, row));
   }
   const movies = new Set<string | number>(here.watchedMovies.keys());
   for (const { id: tmdb_id, watched_at } of incoming.watched_movies) {
     if (!isNew(movies, tmdb_id)) continue;
-    adds.push((tx) => tx.insert(app.watched_movies, { tmdb_id, watched_at: new Date(watched_at) }));
+    adds.push((tx) => tx.insert(app.watched_movies, { tmdb_id, watched_at: new Date(watched_at), trakt }));
   }
   const watched = adds.length - before;
   const muted = new Set<string | number>(here.muted.keys());

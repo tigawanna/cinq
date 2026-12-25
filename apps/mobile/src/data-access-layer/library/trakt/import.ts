@@ -3,11 +3,13 @@ import { BackupError, type LibraryData } from "../backup/format";
 import type { LibraryDb } from "../jazz";
 import { readLibrary, type Library } from "../library";
 import { episodeKey, titleKey } from "../progress/keys";
-import { readTraktExport, WATCHING_LIST_ID } from "./read-export";
+import { readAccount } from "./api";
+import { withTrakt } from "./connection";
+import { readTraktExport, readTraktFiles, WATCHING_LIST_ID } from "./read-export";
 
 const MAX_FILE_BYTES = 60 * 1024 * 1024;
 
-/** What an export has and this library doesn't. */
+/** What Trakt has and this library doesn't. */
 export interface TraktPlan {
   data: LibraryData;
   skipped: number;
@@ -49,3 +51,10 @@ export async function pickTraktExport(db: LibraryDb): Promise<TraktPlan | null> 
   const found = readTraktExport(await file.bytes());
   return planImport(await readLibrary(db), found);
 }
+
+/** Reads the connected account, and says what it would add. `onRows` gets how many rows have been read. */
+export const readTraktAccount = (db: LibraryDb, signal: AbortSignal, onRows: (count: number) => void) =>
+  withTrakt(signal, async (api) => {
+    const found = readTraktFiles(await readAccount(api, onRows));
+    return planImport(await readLibrary(db), found);
+  });

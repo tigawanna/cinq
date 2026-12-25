@@ -10,6 +10,7 @@ import { QuickAdd } from "@/components/watchlist/quick-add/QuickAdd";
 import { forgetAccount } from "@/data-access-layer/library/account/account-session";
 import { CatalogueRefresher } from "@/data-access-layer/library/progress/queries";
 import { LibraryProvider, useSettings } from "@/data-access-layer/library/provider";
+import { TraktSync } from "@/data-access-layer/library/trakt/queries";
 import { useAppTheme, useApplyLook } from "@/hooks/theme/use-app-theme";
 
 /** Where the app starts, also after signing in or out. Without it that is the sign-in form. */
@@ -102,6 +103,7 @@ export default function ContainerLayout() {
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="list/[id]" />
               <Stack.Screen name="show/[id]" />
+              <Stack.Screen name="trakt" />
               <Stack.Screen name="season/[showId]/[season]" options={SEASON_OPTIONS} />
               <Stack.Screen name="[type]/[id]" options={DETAIL_OPTIONS} />
               <Stack.Screen name="(auth)" options={{ presentation: "modal" }} />
@@ -110,6 +112,7 @@ export default function ContainerLayout() {
             <QuickAdd />
             <CatalogueRefresher />
             <ReleaseAlerts />
+            <TraktSync />
             <OnMount run={onMounted} />
           </>
         ) : null}

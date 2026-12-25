@@ -10,7 +10,7 @@ doesn't have. The phases were put in a new order for that on the same day: accou
 | ----- | ---- | ----- |
 | 1 | The basics: lists, show progress, calendar, release dates, alerts | built, and tried on the phone with Jazz |
 | 2 | Your account: the same Cinq on all your phones | being built |
-| 3 | Import from Trakt | the file import is built |
+| 3 | Import from Trakt | built: import from the account or a file, and a sync of what was watched |
 | 4 | Rating, and passing it on | researched |
 | 5 | Sharing and community | permissions built and tested |
 
@@ -24,7 +24,7 @@ Where we stopped on 25 December 2026: phases 1 and 2 are on the branch `phase-1-
 2. **Finish phase 2**: what is left are the steps marked "Dennis" there. Nothing else can be tried on a real phone
    before those.
 3. **Merge the branch into `main`.**
-4. **Phase 3: import from Trakt.** The file import is built. Try it with a real export.
+4. **Phase 3: import from Trakt.** Both imports are built. Try them with a real account and a real export.
 
 The hardening round in [TODO.md](TODO.md) comes after the first beta.
 
@@ -325,27 +325,54 @@ Sources: [Cloudflare](https://jazz.tools/docs/setup/deployment/cloudflare),
 ## Phase 3: import from Trakt
 
 **Signing in to Trakt has nothing to do with Firebase or Jazz.** Firebase says who you are in Cinq. Trakt only gives this
-phone permission to read your Trakt account. You can import without a Cinq account, and the Trakt token stays in
-the phone's secure storage.
+phone permission to use your Trakt account. You can do that without a Cinq account. The Trakt tokens stay in the phone's
+keystore, and never go to Jazz.
 
 What we know:
 
 - Trakt recommends OAuth with **PKCE** for mobile apps. It needs **no client secret**, so nothing has to go
   through our server. Secrets are being phased out for user sign-in.
-- It asks for an `https://` return address (a verified Android App Link) and advises against `cinq://`. So we need
-  a domain that serves `assetlinks.json`. The API can do that once it is deployed. The **device code** flow,
-  where you type a code on Trakt's page, needs no return address and is a good first version.
+- For an app that is open to everyone, PKCE needs an `https://` return address (a verified Android App Link), so a domain
+  that serves `assetlinks.json`. The **device code** flow, where you approve a code on Trakt's page, needs no return
+  address and no secret either. **We use the device code.** The form for a Development app does ask for an address:
+  ours says `cinq://trakt`, which nothing uses.
+- The Trakt app "cinq" is a **Development** app: its owner and 16 invited people can sign in (Members, on
+  developer.trakt.tv). Opening it to everyone gives a second Client ID, and asks for a privacy policy, a link to the app
+  and a link that shows the "not endorsed" sentence.
 - Access tokens last 7 days. Each refresh token works once, so the new one must be saved at once.
 - Limits: 500 reads per 5 minutes and 1 write per second per user. An import only reads.
 - Movies, shows and episodes come with TMDB ids, so they map straight onto our keys.
 - Free for free and paid apps. We must show "Cinq uses Trakt but is not endorsed or certified by Trakt" in
-  Settings and in the store text. An app that nobody uses for 30 days is deleted.
+  Settings and in the store text. An app that nobody uses for 30 days is deleted, and so is one that was only used for
+  testing in its first 30 days.
 - Apps on the free tier count towards a limit of **community apps per Trakt user**. Someone who already uses
-  another app may have to disconnect it. Reports say one app since July 2026; Trakt's own docs name no number.
+  other apps may have to disconnect one. Free accounts can connect **two** since 18 September 2026.
   Being exempt costs $149 a month.
 - Trakt also lets people download their data. Importing that file needs no sign-in and no app slot.
 
-**Decided on 25 December 2026:** a one-time import from the downloaded file first.
+**Decided on 25 December 2026:** a one-time import, from the downloaded file and from the account with a sign-in.
+
+**How the account import works** (`library/trakt/api.ts`)
+
+- Settings, Trakt, Connect: Cinq shows a code and opens Trakt's page with the code filled in. You approve it
+  there. Import then reads the watchlist, favorites, lists, dropped shows and history, 250 rows at a time.
+- The rows have the same shape as the files in the ZIP, so the reader, the preview and the writing are shared.
+- Trakt also says whether a show has ended, so "Watching" is more exact than with the file.
+
+**How the sync works** (`library/trakt/sync.ts`)
+
+- Off until you turn it on. It covers watched episodes and movies, not lists and not ratings.
+- The first time, both histories are added together and nothing is removed. After that, marking and unmarking go both ways.
+  Unmarking in Cinq removes every play of that episode on Trakt, because Cinq keeps one time per episode.
+- Every watched row in Jazz has a `trakt` column: `sent`, `seen` or `removed`. So there is no second copy of the history.
+  Only what was `seen` on Trakt can later be removed here.
+- It runs 10 seconds after the last change, and when the app opens if the last time was over 15 minutes ago. It first asks
+  Trakt whether anything changed, and only then reads the history. That also happens once a day.
+- Trakt counts a play twice when it is sent twice. So nothing is sent before Cinq knows what changed there, and a request
+  whose answer got lost is not repeated: the next sync looks first.
+- When more than half of the history on Trakt is suddenly gone, Cinq keeps everything and turns the sync off.
+- The connection and the switch are per phone. Two phones that share a Cinq account should not both have it on: they could
+  send the same episode at the same moment.
 
 **How the file import works** (`library/trakt`)
 
@@ -370,14 +397,20 @@ What we know:
 2. [x] Try it on the phone, with a made-up export of real titles (25 December)
 3. [ ] Try it with a real export
 4. [ ] Ratings, from the same file: with phase 4
-5. [ ] Maybe later: sign in with the device code, and read page by page. Then Settings must say "Cinq uses Trakt but is not
-       endorsed or certified by Trakt"
-6. [ ] Two-way sync is a separate decision. Trakt does not remove duplicate plays, so we would have to
+5. [x] Sign in with the device code, and read the account page by page
+6. [x] Try that with a real account: 2,902 episodes, 4 movies and 30 titles were read, and nothing was skipped (25 December)
+7. [x] A screen of its own in Settings, and a connection that stays until you disconnect
+8. [x] Keep what was watched in sync, both ways
+9. [ ] Try the sync with a real account
+10. [ ] Maybe: sync the watchlist too. Trakt takes a title off its watchlist once it is watched, and Cinq must not follow
+        that, because it only follows shows that are in a list. Free Trakt accounts are also limited in lists and titles.
+11. [ ] Before the app is open to everyone: ask Trakt for Production access
 
 Sources: [authentication](https://developer.trakt.tv/docs/authentication-oauth),
 [PKCE](https://developer.trakt.tv/docs/pkce), [use policy](https://developer.trakt.tv/docs/api-use-policy),
-[rate limits](https://developer.trakt.tv/docs/rate-limiting), [premium](https://developer.trakt.tv/docs/premium).
-The one-app report is from a search summary and was not confirmed.
+[rate limits](https://developer.trakt.tv/docs/rate-limiting), [premium](https://developer.trakt.tv/docs/premium),
+[creating an app](https://developer.trakt.tv/docs/create-an-app),
+[two connected apps](https://github.com/trakt/trakt-api/discussions/943).
 
 ## Phase 4: rating, and passing it on
 

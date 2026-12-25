@@ -14,7 +14,7 @@ import {
   useWatchlists,
 } from "@/data-access-layer/library/watchlist-queries";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
-import { formatAgo } from "@/lib/format-ago";
+import { formatAgoInline } from "@/lib/format-ago";
 import type { MediaLike } from "@/types/unified-media";
 import { ListNameDialog } from "../ListNameDialog";
 import { countTitles } from "../list-view-options";
@@ -158,7 +158,7 @@ function ListOption({
           {list.name}
         </Text>
         <Text numberOfLines={1} style={[styles.detail, { color: colors.onSurfaceVariant }]}>
-          {list.last_added_at ? `Added ${formatAgo(list.last_added_at).toLowerCase()} · ` : ""}
+          {list.last_added_at ? `Added ${formatAgoInline(list.last_added_at)} · ` : ""}
           {countTitles(list.count)}
         </Text>
       </View>

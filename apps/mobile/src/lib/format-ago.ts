@@ -17,3 +17,9 @@ export function formatAgo(time: number, now = Date.now()): string {
   if (days < 31) return `${Math.floor(days / 7)} weeks ago`;
   return new Date(time).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
+
+/** For inside a sentence: "yesterday", but a date keeps its capital, "Jun 21, 2022". */
+export function formatAgoInline(time: number, now = Date.now()): string {
+  const text = formatAgo(time, now);
+  return /^(Just now|Yesterday|Last week)$/.test(text) ? text.toLowerCase() : text;
+}

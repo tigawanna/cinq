@@ -12,6 +12,14 @@ const episodes = z.array(
 );
 
 /**
+ * For people who keep Cinq in sync with Trakt. Null: Trakt doesn't know it from us.
+ * - `sent`: sent to Trakt, but not seen there yet. Trakt may not have that episode.
+ * - `seen`: it was in the history on Trakt. When it is gone there later, it goes here too.
+ * - `removed`: no longer watched, and still to be removed on Trakt. Reads leave it out.
+ */
+const onTrakt = s.enum("sent", "seen", "removed").optional();
+
+/**
  * Everything Cinq keeps: what the user did, and what TMDB said about it so that progress and the
  * calendar work offline. Jazz stores it, syncs it and checks who may read and write it.
  *
@@ -60,11 +68,13 @@ export const schema = s.defineSchema({
     season: s.int(),
     episode: s.int(),
     watched_at: s.timestamp(),
+    trakt: onTrakt,
   }),
 
   watched_movies: s.table({
     tmdb_id: s.int(),
     watched_at: s.timestamp(),
+    trakt: onTrakt,
   }),
 
   /** Saved titles give release alerts. A row means: not this one. */
