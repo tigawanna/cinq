@@ -98,7 +98,7 @@ describe("on this phone", () => {
     expect(await saved(db)).toEqual({ "movie:1": [DEFAULT_LIST_ID] });
   });
 
-  it("creates, renames and deletes lists, but keeps the default one", async () => {
+  it("creates, renames and deletes lists", async () => {
     expect(await summaries(db)).toMatchObject([{ id: DEFAULT_LIST_ID, name: "Watchlist", count: 0 }]);
     await renameWatchlist({ db, id: DEFAULT_LIST_ID, name: "To watch" });
     await renameWatchlist({ db, id: DEFAULT_LIST_ID, name: "Later" });
@@ -110,8 +110,30 @@ describe("on this phone", () => {
     expect(await summaries(db)).toMatchObject([{ id: DEFAULT_LIST_ID, name: "Later", count: 1, posters: ["/p.jpg"] }]);
     expect(await saved(db)).toEqual({ "movie:1": [DEFAULT_LIST_ID] });
     expect(await db.db.all(app.watchlist_items)).toHaveLength(1);
-    await expect(deleteWatchlist({ db, id: DEFAULT_LIST_ID })).rejects.toThrow();
     await expect(toggle(db, dune, weekend.id)).rejects.toThrow("doesn't exist");
+  });
+
+  it("deletes the default list too, and only has it again when there is no other", async () => {
+    await toggle(db, dune);
+    const weekend = await createWatchlist({ db, name: "Weekend", media: show });
+    expect(await summaries(db)).toHaveLength(2);
+    await deleteWatchlist({ db, id: DEFAULT_LIST_ID });
+    expect(await summaries(db)).toMatchObject([{ id: weekend.id, name: "Weekend", count: 1 }]);
+    expect(await saved(db)).toEqual({ "tv:1": [weekend.id] });
+    // The export file must not bring it back.
+    const { lists } = parseBackup(serializeBackup(toLibraryData(await readLibrary(db))));
+    expect(lists.map((list) => list.id)).toEqual([weekend.id]);
+
+    await deleteWatchlist({ db, id: weekend.id });
+    expect(await summaries(db)).toMatchObject([{ id: DEFAULT_LIST_ID, name: "Watchlist", count: 0 }]);
+    await toggle(db, dune);
+    expect(await summaries(db)).toMatchObject([{ id: DEFAULT_LIST_ID, count: 1 }]);
+  });
+
+  it("keeps the default list next to a new one while something is in it, without a name of its own", async () => {
+    await toggle(db, dune);
+    await createWatchlist({ db, name: "Weekend" });
+    expect((await summaries(db)).map((list) => list.name).sort()).toEqual(["Watchlist", "Weekend"]);
   });
 
   it("puts the list added to last first, with its newest three posters", () => {
@@ -125,8 +147,8 @@ describe("on this phone", () => {
     expect(summarizeLists(lists, items)).toMatchObject([
       { id: "old", count: 4, last_added_at: 90, posters: ["/9.jpg", "/8.jpg", "/7.jpg"] },
       { id: "new", count: 1 },
-      { id: DEFAULT_LIST_ID, count: 0, last_added_at: null },
     ]);
+    expect(summarizeLists([], [])).toMatchObject([{ id: DEFAULT_LIST_ID, count: 0, last_added_at: null }]);
   });
 });
 
@@ -222,7 +244,7 @@ describe("with a server", () => {
       for (const db of [one, two]) {
         const { items, lists, watchedEpisodes } = await readLibrary(db);
         expect(items.map((item) => item.title).sort()).toEqual(["Dune", "Show"]);
-        expect(lists).toMatchObject([{ name: "Weekend" }]);
+        expect(lists.map((list) => list.name).sort()).toEqual(["Watchlist", "Weekend"]);
         expect([...watchedEpisodes.keys()].sort()).toEqual([1, 9]);
       }
     }, 5000);

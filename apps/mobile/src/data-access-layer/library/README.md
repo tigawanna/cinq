@@ -42,6 +42,8 @@ await write(db, async (tx) => {
 - Read before you add. Two phones can still add the same thing while they are apart, so read **all** rows for it, delete
   all of them when it goes, and let `library.ts` show them as one.
 - One row per fact. A row per watched episode survives changes from two phones; a list or a counter in one row doesn't.
+- The default list is a list like any other, and can be deleted. It only shows up by itself while there is no other list.
+  Use `pickList` for a title that has to go somewhere without the user choosing.
 - Mutations that only write to Jazz use `onDevice`: they run offline, and one after the other.
 - Jazz's `s.int()` has 32 bits. Times are `s.timestamp()`. A JSON column is replaced as a whole.
 - What only this phone needs, such as which alerts it planned, goes in AsyncStorage: Jazz will sync.

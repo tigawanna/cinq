@@ -3,7 +3,7 @@ import type { MediaType } from "@cinq/tmdb";
 import type { Db } from "jazz-tools";
 import type { LibraryData } from "./backup/format";
 import type { LibraryDb } from "./jazz";
-import { watchlistKey, type Watchlist, type WatchlistItem } from "./lists";
+import { DEFAULT_LIST_NAME, watchlistKey, type Watchlist, type WatchlistItem } from "./lists";
 import { episodeKey, titleKey } from "./progress/keys";
 
 export type WatchedEpisode = LibraryData["watched_episodes"][number];
@@ -16,7 +16,7 @@ export type WatchedEpisode = LibraryData["watched_episodes"][number];
  * rows are told apart by what they are about, here and when they are removed.
  */
 export interface Library {
-  /** Without the default list, until someone gives it a name. */
+  /** Without the default list, until something is put in it. */
   lists: Watchlist[];
   /** Newest first. */
   items: WatchlistItem[];
@@ -45,7 +45,10 @@ export function toListsAndItems(rows: RowsOf<ReturnType<typeof ownLists>>): Pick
   const lists = new Map<string, Watchlist>();
   const items = new Map<string, WatchlistItem>();
   for (const { key: list_id, name, created_at, items: titles } of rows) {
-    if (name !== null) lists.set(list_id, { id: list_id, name, created_at: created_at.getTime() });
+    // Only the default list can be without a name. Another phone may have given it one.
+    if (name !== null || !lists.has(list_id)) {
+      lists.set(list_id, { id: list_id, name: name ?? DEFAULT_LIST_NAME, created_at: created_at.getTime() });
+    }
     for (const row of titles) {
       const { tmdb_id: id, media_type, title, poster_path, backdrop_path, release_date, vote_average } = row;
       const key = watchlistKey(media_type, id, list_id);

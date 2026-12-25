@@ -1,6 +1,6 @@
 import type { MediaType } from "@cinq/tmdb";
 import { episodeRange } from "@/components/progress/release-text";
-import type { MovieRelease, SeasonRun } from "@/data-access-layer/library/progress/progress-rows";
+import type { AnnouncedSeason, MovieRelease, SeasonRun } from "@/data-access-layer/library/progress/progress-rows";
 import { addDays, daysBetween, formatDate, formatDay, monthHeading } from "@/lib/calendar-date";
 
 export interface CalendarRow {
@@ -9,10 +9,10 @@ export interface CalendarRow {
   id: number;
   title: string;
   posterPath: string | null;
-  /** The day it is listed under: the first episode, or the release. */
-  date: string;
+  /** The day it is listed under: the first episode, the first one after a long break, or the release. */
+  date: string | null;
   /** The last day something happened, to leave out what is long over. */
-  lastDate: string;
+  lastDate: string | null;
   state: "coming" | "now" | "over";
   /** Where it stands, in a few words. */
   status: string;
@@ -54,13 +54,33 @@ export function seasonRow(run: SeasonRun, today: string): CalendarRow {
     detail: run.episode_count > 0 ? episodes : "",
   };
   if (run.state === "coming") return { ...row, state: "coming", status: until(run.start_date, today) };
-  if (run.state === "ended") return { ...row, state: "over", status: "Finished airing" };
-  let detail = "Next episode: no date yet";
   if (run.next_date !== null && run.next_first !== null) {
     const next = episodeRange(run.season, run.next_first, run.next_last ?? run.next_first);
-    detail = `${next} · ${formatDay(run.next_date, today)}`;
+    const day = formatDay(run.next_date, today);
+    if (run.state === "returning") {
+      const main = `Season ${run.season} · Back ${formatDate(run.next_date, today)}`;
+      return { ...row, date: run.next_date, state: "coming", status: until(run.next_date, today), main, detail: next };
+    }
+    return { ...row, state: "now", status: "Running now", detail: `${next} · ${day}` };
   }
-  return { ...row, state: "now", status: "Running now", detail };
+  if (run.state === "ended") return { ...row, state: "over", status: "Finished airing" };
+  return { ...row, state: "now", status: "Running now", detail: "Next episode: no date yet" };
+}
+
+export function announcedRow({ show_id, title, poster_path, season }: AnnouncedSeason): CalendarRow {
+  return {
+    key: `tv:${show_id}:${season}`,
+    type: "tv",
+    id: show_id,
+    title,
+    posterPath: poster_path,
+    date: null,
+    lastDate: null,
+    state: "coming",
+    status: "Announced",
+    main: `Season ${season}`,
+    detail: "",
+  };
 }
 
 /** A movie without any date has no place in a calendar. */
@@ -93,24 +113,25 @@ export function movieRow(movie: MovieRelease, today: string, region: string): Ca
   return { ...row, state: "over", status: "Released" };
 }
 
-/** Rows under the month they start in, oldest first. `olderCount` is what was left out. */
+/** Rows under the month they start in, oldest first, and those without a date at the end. `olderCount` is what was left out. */
 export function calendarSections(
   rows: CalendarRow[],
   today: string,
   showOlder: boolean,
 ): { sections: CalendarSection[]; olderCount: number } {
   const recent = addDays(today, -RECENT_DAYS);
-  const isOlder = (row: CalendarRow) => row.state === "over" && row.lastDate < recent;
+  const isOlder = (row: CalendarRow) => row.state === "over" && row.lastDate !== null && row.lastDate < recent;
   const olderCount = rows.filter(isOlder).length;
   const shown = showOlder ? [...rows] : rows.filter((row) => !isOlder(row));
-  shown.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+  const day = (row: CalendarRow) => row.date ?? "9999";
+  shown.sort((a, b) => day(a).localeCompare(day(b)) || a.title.localeCompare(b.title));
 
   const sections: CalendarSection[] = [];
   for (const row of shown) {
-    const title = monthHeading(row.date, today);
+    const title = row.date === null ? "No date yet" : monthHeading(row.date, today);
     const last = sections.at(-1);
     if (last?.title === title) last.data.push(row);
-    else sections.push({ title, isThisMonth: row.date.slice(0, 7) === today.slice(0, 7), data: [row] });
+    else sections.push({ title, isThisMonth: row.date?.slice(0, 7) === today.slice(0, 7), data: [row] });
   }
   return { sections, olderCount };
 }

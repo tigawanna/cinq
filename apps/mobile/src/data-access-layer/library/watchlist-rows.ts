@@ -5,7 +5,7 @@ import type { MediaLike } from "@/types/unified-media";
 import type { LibraryData } from "./backup/format";
 import type { LibraryDb } from "./jazz";
 import { ownLists, toListsAndItems, toMuted, toWatchedEpisodes, toWatchedMovies, type Reader } from "./library";
-import { DEFAULT_LIST_ID, toWatchlistItem, type Watchlist, type WatchlistItem } from "./lists";
+import { DEFAULT_LIST_ID, summarizeLists, toWatchlistItem, type Watchlist, type WatchlistItem } from "./lists";
 import { episodeKey, titleKey } from "./progress/keys";
 
 export type Transaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -39,6 +39,13 @@ function insertItem(tx: Transaction, list_id: string, item: WatchlistItem) {
   const { id: tmdb_id, media_type, title, poster_path, backdrop_path, release_date, vote_average } = item;
   const facts = { title, poster_path, backdrop_path, release_date, vote_average };
   tx.insert(app.watchlist_items, { list_id, tmdb_id, media_type, ...facts, added_at: new Date(item.added_at) });
+}
+
+/** Where a title goes when nobody picked a list: the default list or, once that is deleted, the one added to last. */
+export async function pickList(tx: Transaction, account: string): Promise<string> {
+  const { lists, items } = toListsAndItems(await tx.all(ownLists(account)));
+  const summaries = summarizeLists(lists, items);
+  return (summaries.find((list) => list.id === DEFAULT_LIST_ID) ?? summaries[0])?.id ?? DEFAULT_LIST_ID;
 }
 
 /** Puts a title in its list, as part of a larger change. */
@@ -83,10 +90,9 @@ export function renameWatchlist({ db, id, name }: { db: LibraryDb; id: string; n
   });
 }
 
-/** Deletes the list and what is in it. The default list can't be deleted. */
-export async function deleteWatchlist({ db, id }: { db: LibraryDb; id: string }) {
-  if (id === DEFAULT_LIST_ID) throw new Error("The default list can't be deleted.");
-  await write(db, async (tx) => {
+/** Deletes the list and what is in it. */
+export function deleteWatchlist({ db, id }: { db: LibraryDb; id: string }) {
+  return write(db, async (tx) => {
     for (const list of await tx.all(ownLists(db.account).where({ key: id }))) {
       for (const item of list.items) tx.delete(app.watchlist_items, item.id);
       tx.delete(app.watchlists, list.id);

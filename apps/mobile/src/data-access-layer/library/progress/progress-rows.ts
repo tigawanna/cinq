@@ -1,6 +1,6 @@
 import type { CatalogueSeason, CatalogueTitle } from "@cinq/db/jazz";
 import type { MediaType } from "@cinq/tmdb";
-import { addDays } from "@/lib/calendar-date";
+import { addDays, daysBetween } from "@/lib/calendar-date";
 import type { Library } from "../library";
 import { episodeKey, titleKey } from "./keys";
 
@@ -13,7 +13,7 @@ import { episodeKey, titleKey } from "./keys";
 /** How long a movie counts as being in theatres. TMDB doesn't say when it leaves. */
 export const DAYS_IN_THEATRES = 60;
 
-/** How long a season without a next date still counts as running. */
+/** How long a season can go without a new episode and still count as running. */
 const LONGEST_BREAK = 60;
 
 interface SavedTitle {
@@ -149,7 +149,8 @@ export interface SeasonRun {
   poster_path: string | null;
   season: number;
   episode_count: number;
-  state: "coming" | "running" | "ended";
+  /** `returning` is in a long break, and has a date for the next episode. */
+  state: "coming" | "running" | "returning" | "ended";
   start_date: string;
   /** The last date TMDB knows. */
   last_date: string;
@@ -169,10 +170,14 @@ function seasonRun(show: SavedTitle, season: CatalogueSeason, today: string): Se
   if (start_date === null || last_date === null) return null;
   const is_open = dates.length < Math.max(season.episodes.length, season.episode_count);
   const next_date = dates.find((date) => date >= today) ?? null;
+  const previous = dates.filter((date) => date < today).at(-1);
   const next = dated.filter((row) => row.air_date === next_date).map((row) => row.episode);
 
   let state: SeasonRun["state"] = "ended";
   if (start_date > today) state = "coming";
+  else if (previous && next_date !== null && next_date > today && daysBetween(previous, next_date) > LONGEST_BREAK) {
+    state = "returning";
+  }
   // Or a break in the middle: more episodes will come, and the last one is not long ago.
   else if (next_date !== null || (is_open && last_date > addDays(today, -LONGEST_BREAK))) state = "running";
   return {
@@ -202,6 +207,29 @@ export function readSeasonRuns(library: Library, today: string): SeasonRun[] {
   return runs.sort(
     (a, b) => compare(a.start_date, b.start_date) || compare(a.title, b.title) || a.season - b.season,
   );
+}
+
+export interface AnnouncedSeason {
+  show_id: number;
+  title: string;
+  poster_path: string | null;
+  season: number;
+}
+
+/** The next season of every saved show that TMDB lists without any date, by title. */
+export function readAnnouncedSeasons(library: Library): AnnouncedSeason[] {
+  const hasDate = ({ air_date, episodes }: CatalogueSeason) =>
+    air_date !== null || episodes.some((episode) => episode.air_date !== null);
+  return savedTitles(library, "tv")
+    .flatMap(({ id, title, poster_path }) => {
+      const status = library.titles.get(titleKey("tv", id))?.status;
+      if (status === "Ended" || status === "Canceled") return [];
+      const seasons = library.seasons.get(id) ?? [];
+      const lastDated = seasons.findLast(hasDate)?.season ?? 0;
+      const next = seasons.find(({ season }) => season > lastDated);
+      return next ? [{ show_id: id, title, poster_path, season: next.season }] : [];
+    })
+    .sort((a, b) => compare(a.title, b.title));
 }
 
 export interface SeasonProgress {

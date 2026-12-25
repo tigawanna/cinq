@@ -7,6 +7,7 @@ import { readLibrary } from "@/data-access-layer/library/library";
 import { pruneCatalogue, storeTitle } from "@/data-access-layer/library/progress/catalogue-rows";
 import {
   hasUnwatchedBefore,
+  readAnnouncedSeasons,
   readEpisodes,
   readMovie,
   readMovies,
@@ -29,7 +30,7 @@ import {
   setSeasonWatched,
   setWatchedUpTo,
 } from "@/data-access-layer/library/progress/watched-rows";
-import { createWatchlist, restoreToList, toggleInList } from "@/data-access-layer/library/watchlist-rows";
+import { createWatchlist, deleteWatchlist, restoreToList, toggleInList } from "@/data-access-layer/library/watchlist-rows";
 import { phoneRegion, useDataSource } from "@/store/data-source-store";
 import { openPhone, type Phone } from "./fake-jazz";
 import { addMovie, addShow, sameDay, weekly } from "./progress-world";
@@ -146,6 +147,22 @@ describe("seasons in the calendar", () => {
     await follow(1, { 1: ["2026-12-20", "2026-12-27", null] });
     expect(readSeasonRuns(await read(), TODAY)).toMatchObject([{ state: "running", next_date: null, next_first: null }]);
     expect(readSeasonRuns(await read(), "2027-06-01")).toMatchObject([{ state: "ended" }]);
+  });
+
+  it("knows when a season comes back after a long break", async () => {
+    await follow(1, { 1: ["2026-12-20", "2026-12-27", "2027-06-25", "2027-07-02"] });
+    expect(readSeasonRuns(await read(), TODAY)).toMatchObject([{ state: "returning", next_date: "2027-06-25", next_first: 3 }]);
+    expect(readSeasonRuns(await read(), "2027-06-25")).toMatchObject([{ state: "running" }]);
+    expect(readSeasonRuns(await read(), "2027-06-26")).toMatchObject([{ state: "running", next_first: 4 }]);
+  });
+
+  it("knows the next season before it has a date, unless the show is over", async () => {
+    addShow(tmdb, 2, { 1: ["2026-01-01"], 2: [] }, { status: "Canceled" });
+    addShow(tmdb, 3, { 1: ["2026-01-01"], 2: ["2027-03-01"] });
+    for (const id of [2, 3]) await save("tv", id);
+    // A season in the middle without dates is a gap in TMDB, not news.
+    await follow(1, { 0: [], 1: ["2025-01-01"], 2: [null], 3: ["2026-01-01"], 4: [], 5: [] });
+    expect(readAnnouncedSeasons(await read())).toMatchObject([{ show_id: 1, season: 4 }]);
   });
 });
 
@@ -282,6 +299,20 @@ describe("where you are in a show", () => {
     await watch(1, 1);
     expect(await show()).toMatchObject({ id: 1, title: "Show 1", watched: 1 });
     expect((await read()).items).toMatchObject([{ id: 1, list_id: DEFAULT_LIST_ID }]);
+  });
+
+  it("saves it to the list you used last once the default one is deleted", async () => {
+    await save("movie", 5);
+    const old = await createWatchlist({ db, name: "Old" });
+    const used = await createWatchlist({ db, name: "Used" });
+    vi.setSystemTime(Date.now() + DAY);
+    await save("movie", 6, used.id);
+    await deleteWatchlist({ db, id: DEFAULT_LIST_ID });
+    await saveToCatalogue(db, addShow(tmdb, 1, { 1: sameDay("2026-01-01", 3) }));
+    await watch(1, 1);
+    const { items, lists } = await read();
+    expect(items.find((item) => item.media_type === "tv")).toMatchObject({ id: 1, list_id: used.id });
+    expect(lists.map((list) => list.id).sort()).toEqual([old.id, used.id].sort());
   });
 
   it("asks for no episodes of a show that is only opened, until you mark them", async () => {

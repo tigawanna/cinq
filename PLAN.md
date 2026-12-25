@@ -37,7 +37,8 @@ Phase 3 and 4 follow in that order. The hardening round in [TODO.md](TODO.md) co
 - [x] Shows: next episode, how many are left, tick it off from the list
 - [x] Inside a list: what is ready to watch, in theatres and coming up, with a tick and a button to remove a title
 - [x] Calendar: every season and movie you saved under the month it starts, with "Running now", "In theatres now" or
-      the dates it aired. What ended more than 90 days ago opens on request
+      the dates it aired. What ended more than 90 days ago opens on request. A season that comes back after a long break
+      is under the month it returns, and an announced one without a date is at the end
 - [x] Episodes per season on the show's page, each with its own date
 - [x] A show in a list opens on its seasons, each opening to its episodes; the one you are in starts open.
   Movies open their details

@@ -11,6 +11,7 @@ import { onDevice } from "../watchlist-queries";
 import { readKnownSeasons } from "./catalogue-rows";
 import { titleKey } from "./keys";
 import {
+  readAnnouncedSeasons,
   readEpisodes,
   readMovie,
   readMovies,
@@ -36,6 +37,12 @@ export function useSeasonRuns() {
   const library = useLibrary();
   const today = useToday();
   return useMemo(() => readSeasonRuns(library, today), [library, today]);
+}
+
+/** The seasons that will come but have no date yet, for the calendar. */
+export function useAnnouncedSeasons() {
+  const library = useLibrary();
+  return useMemo(() => readAnnouncedSeasons(library), [library]);
 }
 
 /** The movies of one list, or of all lists. */

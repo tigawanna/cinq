@@ -1,9 +1,9 @@
 import type { MediaType } from "@cinq/tmdb";
 import { getDisplayTitle, getReleaseDate, type MediaLike } from "@/types/unified-media";
 
-/** The list everyone starts with. It is always shown, also before it has a row. */
+/** The list everyone starts with. It is shown before it has a row, but only while there is no other list. */
 export const DEFAULT_LIST_ID = "watchlist";
-const DEFAULT_LIST_NAME = "Watchlist";
+export const DEFAULT_LIST_NAME = "Watchlist";
 
 export const MAX_LIST_NAME = 60;
 
@@ -59,14 +59,15 @@ export function toWatchlistItem(media: MediaLike, listId: string): WatchlistItem
   };
 }
 
-/** Every list, the one added to most recently first. `items` must be newest first. */
+/**
+ * Every list, the one added to most recently first. Never empty, so that there is always a list to
+ * save to. `items` must be newest first.
+ */
 export function summarizeLists(lists: Watchlist[], items: WatchlistItem[]): WatchlistSummary[] {
-  const summaries = new Map<string, WatchlistSummary>();
-  const start = (list: Watchlist) =>
-    summaries.set(list.id, { ...list, count: 0, last_added_at: null, posters: [] });
-
-  start({ id: DEFAULT_LIST_ID, name: DEFAULT_LIST_NAME, created_at: 0 });
-  lists.forEach(start);
+  const shown = lists.length > 0 ? lists : [{ id: DEFAULT_LIST_ID, name: DEFAULT_LIST_NAME, created_at: 0 }];
+  const summaries = new Map<string, WatchlistSummary>(
+    shown.map((list) => [list.id, { ...list, count: 0, last_added_at: null, posters: [] }]),
+  );
   for (const item of items) {
     const summary = summaries.get(item.list_id);
     if (!summary) continue;

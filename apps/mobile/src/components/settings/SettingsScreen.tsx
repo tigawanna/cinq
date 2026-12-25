@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-nat
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import type { AppIconName } from "@/components/shared/icons/app-icons";
+import { BouncyRow } from "@/components/shared/ui/BouncyRow";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
 import { SegmentedSwitch } from "@/components/shared/ui/SegmentedSwitch";
 import { signOutUser } from "@/data-access-layer/auth/auth-api";
@@ -77,7 +78,7 @@ function AccentSwatches() {
   const pickAccent = useThemeSettings((s) => s.pickAccent);
 
   return (
-    <View style={styles.swatches}>
+    <BouncyRow style={styles.swatchRow} contentContainerStyle={styles.swatches}>
       {ACCENTS.map((option) => {
         // While wallpaper colours are on, no accent is in use: none shows as selected.
         const selected = !isDynamic && option.id === accent;
@@ -111,7 +112,7 @@ function AccentSwatches() {
           </Pressable>
         );
       })}
-    </View>
+    </BouncyRow>
   );
 }
 
@@ -207,7 +208,9 @@ const styles = StyleSheet.create({
   accountName: { fontSize: 17, fontWeight: "700" },
   textButton: { height: 40, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1, justifyContent: "center" },
   textButtonLabel: { fontSize: 14, fontWeight: "700" },
-  swatches: { flexDirection: "row", justifyContent: "space-between" },
+  // Over the padding of the card, so that the colours scroll to its edge.
+  swatchRow: { marginHorizontal: -16 },
+  swatches: { flexDirection: "row", gap: 16, paddingHorizontal: 16 },
   swatchItem: { alignItems: "center", gap: 6 },
   swatchRing: { padding: 3, borderRadius: 28, borderWidth: 2 },
   swatch: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },

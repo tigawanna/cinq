@@ -10,12 +10,12 @@ import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
 import { SegmentedSwitch } from "@/components/shared/ui/SegmentedSwitch";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
-import { useMovies, useSeasonRuns } from "@/data-access-layer/library/progress/queries";
+import { useAnnouncedSeasons, useMovies, useSeasonRuns } from "@/data-access-layer/library/progress/queries";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useToday } from "@/hooks/use-today";
 import { useCalendarView } from "@/store/calendar-view-store";
 import { useRegion } from "@/store/data-source-store";
-import { calendarSections, movieRow, seasonRow, type CalendarRow } from "./calendar-rows";
+import { announcedRow, calendarSections, movieRow, seasonRow, type CalendarRow } from "./calendar-rows";
 
 const TYPES = [
   { value: "tv", label: "Shows" },
@@ -49,7 +49,12 @@ export function CalendarScreen() {
 function Shows() {
   const today = useToday();
   const runs = useSeasonRuns();
-  return <Months type="tv" rows={useMemo(() => runs.map((run) => seasonRow(run, today)), [runs, today])} />;
+  const announced = useAnnouncedSeasons();
+  const rows = useMemo(
+    () => [...runs.map((run) => seasonRow(run, today)), ...announced.map(announcedRow)],
+    [runs, announced, today],
+  );
+  return <Months type="tv" rows={rows} />;
 }
 
 function Movies() {

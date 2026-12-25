@@ -2,8 +2,8 @@ import { app } from "@cinq/db/jazz";
 import type { MediaType } from "@cinq/tmdb";
 import type { LibraryDb } from "../jazz";
 import { toSeasons, toWatchedEpisodes } from "../library";
-import { DEFAULT_LIST_ID, toWatchlistItem } from "../lists";
-import { addToList, readItemRows, write, type Transaction } from "../watchlist-rows";
+import { toWatchlistItem } from "../lists";
+import { addToList, pickList, readItemRows, write, type Transaction } from "../watchlist-rows";
 import { episodeKey } from "./keys";
 
 /** What the user did with a title. Each function is one transaction. */
@@ -22,7 +22,7 @@ async function saveShow(tx: Transaction, account: string, showId: number) {
     first_air_date: show.first_date ?? undefined,
     vote_average: show.vote_average ?? undefined,
   };
-  await addToList(tx, account, toWatchlistItem(media, DEFAULT_LIST_ID));
+  await addToList(tx, account, toWatchlistItem(media, await pickList(tx, account)));
 }
 
 interface EpisodeRef {

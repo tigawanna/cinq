@@ -22,11 +22,7 @@ import {
   useShowProgress,
 } from "@/data-access-layer/library/progress/queries";
 import { useLibraryDb } from "@/data-access-layer/library/provider";
-import {
-  DEFAULT_LIST_ID,
-  type WatchlistItem,
-  type WatchlistSummary,
-} from "@/data-access-layer/library/lists";
+import type { WatchlistItem, WatchlistSummary } from "@/data-access-layer/library/lists";
 import {
   deleteWatchlistMutation,
   renameWatchlistMutation,
@@ -132,16 +128,7 @@ export function ListDetailScreen({ id }: { id: string }) {
                   icon: inGrid ? "view_list" : "view_module",
                   onPress: layout.toggleOrientation,
                 },
-                ...(id === DEFAULT_LIST_ID
-                  ? []
-                  : [
-                      {
-                        label: "Delete list",
-                        icon: "delete" as const,
-                        destructive: true,
-                        onPress: () => setDialog("delete"),
-                      },
-                    ]),
+                { label: "Delete list", icon: "delete", destructive: true, onPress: () => setDialog("delete") },
               ]}
             />
           </View>

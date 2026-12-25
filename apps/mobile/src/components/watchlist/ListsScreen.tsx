@@ -9,7 +9,7 @@ import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { useLibraryDb } from "@/data-access-layer/library/provider";
 import type { ReadyCount } from "@/data-access-layer/library/progress/progress-rows";
 import { useReadyCounts } from "@/data-access-layer/library/progress/queries";
-import type { WatchlistSummary } from "@/data-access-layer/library/lists";
+import { DEFAULT_LIST_ID, type WatchlistSummary } from "@/data-access-layer/library/lists";
 import { createWatchlistMutation, useWatchlists } from "@/data-access-layer/library/watchlist-queries";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { formatAgo } from "@/lib/format-ago";
@@ -32,7 +32,7 @@ export function ListsScreen() {
   const { mutateAsync: create } = useMutation(createWatchlistMutation(db));
   const [naming, setNaming] = useState(false);
   // Only the default list, with nothing in it yet.
-  const untouched = lists.length === 1 && lists[0]?.count === 0;
+  const untouched = lists.length === 1 && lists[0]?.id === DEFAULT_LIST_ID && lists[0].count === 0;
 
   // Nothing to see here yet, so start where you can find something.
   useFocusEffect(

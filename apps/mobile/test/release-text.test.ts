@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vite-plus/test";
-import { calendarSections, movieRow, seasonRow } from "@/components/calendar/calendar-rows";
+import { announcedRow, calendarSections, movieRow, seasonRow } from "@/components/calendar/calendar-rows";
 import { movieText, showText } from "@/components/progress/release-text";
 import { listSections, type ListRow } from "@/components/watchlist/list-sections";
 import type { MovieRelease, SeasonRun, ShowProgress } from "@/data-access-layer/library/progress/progress-rows";
@@ -130,6 +130,10 @@ it("says how a season airs", () => {
   expect(text({ state: "running", is_open: true })).toBe(
     "Running now | Season 2 · From 14 Nov 2026 | Next episode: no date yet",
   );
+  const back = { next_date: "2027-06-25", next_first: 13, next_last: 13 };
+  expect(text({ state: "returning", last_date: "2027-08-01", ...back })).toBe(
+    "In 161 days | Season 2 · Back 25 Jun | S2 E13",
+  );
   expect(text({ state: "coming", start_date: "2027-01-20", last_date: "2027-01-20", episode_count: 1 })).toBe(
     "In 5 days | Season 2 · 20 Jan | 1 episode",
   );
@@ -157,7 +161,9 @@ it("lists the calendar by month, and leaves out what is long over", () => {
     run({ show_id: 2, state: "ended", start_date: "2025-07-01", last_date: "2025-08-01" }),
     run({ show_id: 3, state: "running", start_date: "2025-09-01", last_date: "2027-03-01" }),
     run({ show_id: 4, state: "ended", start_date: "2027-01-02", last_date: "2027-01-09" }),
+    run({ show_id: 5, state: "returning", start_date: "2025-03-01", last_date: "2028-02-01", next_date: "2028-02-01", next_first: 9 }),
   ].map((season) => seasonRow(season, TODAY));
+  rows.unshift(announcedRow({ show_id: 6, title: "Show", poster_path: null, season: 5 }));
   const months = (showOlder: boolean) =>
     calendarSections(rows, TODAY, showOlder).sections.map((month) => [month.title, month.isThisMonth]);
   expect(calendarSections(rows, TODAY, false).olderCount).toBe(1);
@@ -165,6 +171,8 @@ it("lists the calendar by month, and leaves out what is long over", () => {
     ["September 2025", false],
     ["January", true],
     ["July", false],
+    ["February 2028", false],
+    ["No date yet", false],
   ]);
   expect(months(true)[0]).toEqual(["July 2025", false]);
 });
