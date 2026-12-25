@@ -4,7 +4,7 @@ import type { Db } from "jazz-tools";
 import type { MediaLike } from "@/types/unified-media";
 import type { LibraryData } from "./backup/format";
 import type { LibraryDb } from "./jazz";
-import { ownLists, toListsAndItems, toMuted, toWatchedEpisodes, toWatchedMovies, type Reader } from "./library";
+import { ownLists, readLibrary, toListsAndItems, type Reader } from "./library";
 import { DEFAULT_LIST_ID, summarizeLists, toWatchlistItem, type Watchlist, type WatchlistItem } from "./lists";
 import { episodeKey, titleKey } from "./progress/keys";
 
@@ -13,6 +13,26 @@ export type Transaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
 /** Runs `work` in one Jazz transaction. Resolves once it is stored on this phone. */
 export async function write<T>({ db }: LibraryDb, work: (tx: Transaction) => Promise<T>): Promise<T> {
   return (await db.transaction(work)).wait({ tier: "local" });
+}
+
+/** Jazz advises 10 to 50 rows: a transaction gets slower faster than it gets larger. */
+const ROWS_AT_ONCE = 50;
+
+/** For many rows. One large transaction would freeze the app on a phone until it is done. */
+export async function writeInParts(
+  db: LibraryDb,
+  changes: readonly ((tx: Transaction) => void)[],
+  onProgress?: (done: number) => void,
+) {
+  for (let start = 0; start < changes.length; start += ROWS_AT_ONCE) {
+    const part = changes.slice(start, start + ROWS_AT_ONCE);
+    await write(db, async (tx) => {
+      for (const change of part) change(tx);
+    });
+    onProgress?.(Math.min(1, (start + part.length) / changes.length));
+    // Taps and the screen get their turn.
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
 }
 
 /* ---------- Jazz rows ---------- */
@@ -100,57 +120,70 @@ export function deleteWatchlist({ db, id }: { db: LibraryDb; id: string }) {
   });
 }
 
-/** Adds what an export file has and this phone doesn't. Never changes or removes what is here. */
-export function mergeLibrary({ db, incoming }: { db: LibraryDb; incoming: LibraryData }) {
+/** Adds a list for every list of `incoming` that isn't here, and returns the Jazz id of each list it uses. */
+function mergeLists({ db, incoming }: { db: LibraryDb; incoming: LibraryData }) {
   return write(db, async (tx) => {
     const rows = await tx.all(ownLists(db.account));
-    const listIds = new Map(rows.map((row) => [row.key, row.id]));
-    const known = new Set(toListsAndItems(rows).items.map((item) => item.key));
-    const result = { lists: 0, added: 0, skipped: 0, watched: 0 };
-
+    const ids = new Map(rows.map((row) => [row.key, row.id]));
+    let added = 0;
     for (const { id, name, created_at } of incoming.lists) {
       // The default list can be here without a name.
       const unnamed = rows.filter((row) => row.key === id && row.name === null);
       for (const row of unnamed) tx.update(app.watchlists, row.id, { name });
-      const isNew = !listIds.has(id);
-      if (isNew) listIds.set(id, tx.insert(app.watchlists, { key: id, name, created_at: new Date(created_at) }).id);
-      if (isNew || unnamed.length > 0) result.lists += 1;
+      const isNew = !ids.has(id);
+      if (isNew) ids.set(id, tx.insert(app.watchlists, { key: id, name, created_at: new Date(created_at) }).id);
+      if (isNew || unnamed.length > 0) added += 1;
     }
-    for (const item of incoming.items) {
-      if (known.has(item.key)) {
-        result.skipped += 1;
-        continue;
-      }
-      known.add(item.key);
-      const listId = listIds.get(item.list_id) ?? (await findList(tx, db.account, item.list_id));
-      listIds.set(item.list_id, listId);
-      insertItem(tx, listId, item);
-      result.added += 1;
+    for (const { list_id } of incoming.items) {
+      if (!ids.has(list_id)) ids.set(list_id, await findList(tx, db.account, list_id));
     }
-
-    const shows = toWatchedEpisodes(await tx.all(app.watched_episodes));
-    const episodes = new Set([...shows.values()].flatMap((show) => [...show.keys()]));
-    for (const { show_id, season, episode, watched_at } of incoming.watched_episodes) {
-      const key = episodeKey(show_id, season, episode);
-      if (episodes.has(key)) continue;
-      episodes.add(key);
-      tx.insert(app.watched_episodes, { show_id, season, episode, watched_at: new Date(watched_at) });
-      result.watched += 1;
-    }
-    const movies = new Set(toWatchedMovies(await tx.all(app.watched_movies)).keys());
-    for (const { id: tmdb_id, watched_at } of incoming.watched_movies) {
-      if (movies.has(tmdb_id)) continue;
-      movies.add(tmdb_id);
-      tx.insert(app.watched_movies, { tmdb_id, watched_at: new Date(watched_at) });
-      result.watched += 1;
-    }
-    const muted = new Set(toMuted(await tx.all(app.muted_titles)).keys());
-    for (const { id: tmdb_id, media_type, muted_at } of incoming.muted_titles) {
-      const key = titleKey(media_type, tmdb_id);
-      if (muted.has(key)) continue;
-      muted.add(key);
-      tx.insert(app.muted_titles, { tmdb_id, media_type, muted_at: new Date(muted_at) });
-    }
-    return result;
+    return { ids, added };
   });
+}
+
+/**
+ * Adds what an export file has and this phone doesn't. Never changes or removes what is here. It
+ * writes in parts, so when it stops halfway, doing it again adds the rest.
+ */
+export async function mergeLibrary({
+  db,
+  incoming,
+  onProgress,
+}: {
+  db: LibraryDb;
+  incoming: LibraryData;
+  /** From 0 to 1. */
+  onProgress?: (done: number) => void;
+}) {
+  const here = await readLibrary(db);
+  const adds: ((tx: Transaction) => void)[] = [];
+  /** The rows that aren't here, each once. */
+  const isNew = (known: Set<string | number>, key: string | number) => !known.has(key) && Boolean(known.add(key));
+
+  const lists = await mergeLists({ db, incoming });
+  const itemKeys = new Set<string | number>(here.items.map((item) => item.key));
+  const items = incoming.items.filter((item) => isNew(itemKeys, item.key));
+  for (const item of items) adds.push((tx) => insertItem(tx, lists.ids.get(item.list_id)!, item));
+
+  const before = adds.length;
+  const episodes = new Set<string | number>([...here.watchedEpisodes.values()].flatMap((show) => [...show.keys()]));
+  for (const { show_id, season, episode, watched_at } of incoming.watched_episodes) {
+    if (!isNew(episodes, episodeKey(show_id, season, episode))) continue;
+    const row = { show_id, season, episode, watched_at: new Date(watched_at) };
+    adds.push((tx) => tx.insert(app.watched_episodes, row));
+  }
+  const movies = new Set<string | number>(here.watchedMovies.keys());
+  for (const { id: tmdb_id, watched_at } of incoming.watched_movies) {
+    if (!isNew(movies, tmdb_id)) continue;
+    adds.push((tx) => tx.insert(app.watched_movies, { tmdb_id, watched_at: new Date(watched_at) }));
+  }
+  const watched = adds.length - before;
+  const muted = new Set<string | number>(here.muted.keys());
+  for (const { id: tmdb_id, media_type, muted_at } of incoming.muted_titles) {
+    if (!isNew(muted, titleKey(media_type, tmdb_id))) continue;
+    adds.push((tx) => tx.insert(app.muted_titles, { tmdb_id, media_type, muted_at: new Date(muted_at) }));
+  }
+
+  await writeInParts(db, adds, onProgress);
+  return { lists: lists.added, added: items.length, skipped: incoming.items.length - items.length, watched };
 }

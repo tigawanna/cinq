@@ -6,7 +6,7 @@ import { readLibrary } from "@/data-access-layer/library/library";
 import { DEFAULT_LIST_ID } from "@/data-access-layer/library/lists";
 import { storeTitle } from "@/data-access-layer/library/progress/catalogue-rows";
 import { setEpisodeWatched } from "@/data-access-layer/library/progress/watched-rows";
-import { isEmptyPlan, planImport, runImport } from "@/data-access-layer/library/trakt/import";
+import { isEmptyPlan, planImport } from "@/data-access-layer/library/trakt/import";
 import { readTraktExport, WATCHING_LIST_ID } from "@/data-access-layer/library/trakt/read-export";
 import { mergeLibrary, toggleInList } from "@/data-access-layer/library/watchlist-rows";
 import { openPhone, type Phone } from "./fake-jazz";
@@ -163,14 +163,25 @@ describe("adding it to Cinq", () => {
     const history = Array.from({ length: 2300 }, (_, i) => watched(show(1 + Math.floor(i / 100), 200), 1 + (Math.floor(i / 10) % 10), 1 + (i % 10)));
     const all = { "watched-history.json": history, "lists-watchlist.json": [listed({ type: "movie", movie: movie(1) })] };
     const planned = async () => planImport(await readLibrary(phone.db), read(all));
-    const stopped = runImport(phone.db, await planned(), (done) => {
-      if (done > 0.4) throw new Error("stopped");
+    const stopped = mergeLibrary({
+      db: phone.db,
+      incoming: (await planned()).data,
+      onProgress: (done) => {
+        if (done > 0.4) throw new Error("stopped");
+      },
     });
     await expect(stopped).rejects.toThrow("stopped");
-    expect((await planned()).data.watched_episodes).toHaveLength(1300);
+    const left = (await planned()).data;
+    expect(left.items).toHaveLength(0);
+    expect(left.watched_episodes.length).toBeLessThan(1400);
+    expect(left.watched_episodes.length).toBeGreaterThan(1300);
 
     const progress: number[] = [];
-    await runImport(phone.db, await planned(), (done) => progress.push(done));
+    await mergeLibrary({
+      db: phone.db,
+      incoming: (await planned()).data,
+      onProgress: (done) => progress.push(done),
+    });
     expect(progress.at(-1)).toBe(1);
     expect(isEmptyPlan(await planned())).toBe(true);
     // Thousands of rows, next to the other tests.

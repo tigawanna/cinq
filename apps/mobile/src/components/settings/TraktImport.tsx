@@ -26,7 +26,7 @@ export function TraktImport() {
   });
   const adding = useMutation(importTraktMutation(db, setProgress));
 
-  let text = "On trakt.tv, export your data in Settings, under Data. Then choose the ZIP file here.";
+  let text = "Export your data on trakt.tv, in Settings under Data. Then choose the ZIP file here.";
   if (adding.isPending) text = `Adding… ${Math.floor(progress * 100)}%`;
   else if (picking.error instanceof BackupError) text = picking.error.message;
   else if (picking.error) text = "Couldn't read this file. Try again.";
@@ -43,7 +43,7 @@ export function TraktImport() {
         trailing={
           <MutationButton
             mutation={adding.isPending ? adding : picking}
-            label="Choose file"
+            label="Choose"
             pendingLabel={adding.isPending ? "Adding…" : "Reading…"}
             variant="tonal"
             onPress={() => {

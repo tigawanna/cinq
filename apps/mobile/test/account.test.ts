@@ -15,6 +15,9 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
   default: { getItem: async () => null, setItem: async () => undefined },
 }));
 
+// Several phones and a server, next to the other tests.
+vi.setConfig({ testTimeout: 30_000 });
+
 let server: TestJazz;
 const open: Phone[] = [];
 beforeAll(async () => {

@@ -44,6 +44,7 @@ await write(db, async (tx) => {
 ```
 
 - `write` is `db.transaction` and waits until it is stored. Use `tx` for everything inside it. Fetch first, then write.
+- More than about 50 rows: use `writeInParts`. One large transaction freezes the app on a phone, and Node doesn't show it.
 - Read before you add. Two phones can still add the same thing while they are apart, so read **all** rows for it, delete
   all of them when it goes, and let `library.ts` show them as one.
 - One row per fact. A row per watched episode survives changes from two phones; a list or a counter in one row doesn't.

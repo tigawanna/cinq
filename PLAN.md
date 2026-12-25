@@ -360,17 +360,19 @@ What we know:
   already or were dropped on Trakt. Finished ones only when they were watched in the last two years: the file doesn't say
   whether a show will come back.
 - It shows what will be added first, and never changes or removes anything. Importing twice adds nothing.
-- It writes 1,000 episodes at a time. On the laptop 20,000 episodes take 8 seconds.
+- It writes 50 rows at a time, as Jazz advises, and lets the screen update in between. With 1,000 at a time the app froze
+  on the phone. 3,000 episodes take about half a minute on the phone (dev build), and the app can be used meanwhile.
 - Trakt has no TMDB posters. They come with the dates, when Cinq asks TMDB for each saved title.
 
 **Steps**
 
 1. [x] Read the file, show what it would add, and add it. In Settings, under "Your lists"
-2. [ ] Try it on a phone, with a real export
-3. [ ] Ratings, from the same file: with phase 4
-4. [ ] Maybe later: sign in with the device code, and read page by page. Then Settings must say "Cinq uses Trakt but is not
+2. [x] Try it on the phone, with a made-up export of real titles (25 December)
+3. [ ] Try it with a real export
+4. [ ] Ratings, from the same file: with phase 4
+5. [ ] Maybe later: sign in with the device code, and read page by page. Then Settings must say "Cinq uses Trakt but is not
        endorsed or certified by Trakt"
-5. [ ] Two-way sync is a separate decision. Trakt does not remove duplicate plays, so we would have to
+6. [ ] Two-way sync is a separate decision. Trakt does not remove duplicate plays, so we would have to
 
 Sources: [authentication](https://developer.trakt.tv/docs/authentication-oauth),
 [PKCE](https://developer.trakt.tv/docs/pkce), [use policy](https://developer.trakt.tv/docs/api-use-policy),

@@ -1,7 +1,7 @@
 import { app } from "@cinq/db/jazz";
 import type { LibraryDb } from "../jazz";
 import { readLibrary, toLibraryData } from "../library";
-import { mergeLibrary, write } from "../watchlist-rows";
+import { mergeLibrary, write, writeInParts } from "../watchlist-rows";
 
 /** Every table with rows that belong to one person. Titles of a list go before the list. */
 const OWN_TABLES = [
@@ -39,10 +39,9 @@ export async function moveIntoAccount(phone: LibraryDb, account: LibraryDb) {
 }
 
 /** Empties the phone's own store, once everything is in an account. */
-export function clearPhone(phone: LibraryDb) {
-  return write(phone, async (tx) => {
-    for (const table of OWN_TABLES) {
-      for (const row of await tx.all(anyTable(table))) tx.delete(anyTable(table), row.id);
-    }
-  });
+export async function clearPhone(phone: LibraryDb) {
+  for (const table of OWN_TABLES) {
+    const rows = await phone.db.all(anyTable(table));
+    await writeInParts(phone, rows.map((row) => (tx) => tx.delete(anyTable(table), row.id)));
+  }
 }
