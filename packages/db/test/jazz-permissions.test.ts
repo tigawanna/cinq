@@ -54,15 +54,18 @@ it("keeps private lists and what was watched to their owner", async () => {
     .insert(app.muted_titles, { tmdb_id: 1, media_type: "tv", muted_at: now })
     .wait(saved);
 
+  const settings = await ann.db.insert(app.settings, { region: "KE", changed_at: now }).wait(saved);
+
   expect(await visible(ann, list)).toEqual([1, 1]);
   expect(await visible(bob, list)).toEqual([0, 0]);
-  for (const table of [app.watched_episodes, app.watched_movies, app.muted_titles]) {
+  for (const table of [app.watched_episodes, app.watched_movies, app.muted_titles, app.settings]) {
     expect(await bob.db.all(table as typeof app.watched_movies)).toEqual([]);
   }
   await bob.db.expectDenied((db) => db.update(app.watchlists, list, { name: "Mine now" }));
   await bob.db.expectDenied((db) => db.insert(app.watchlist_items, itemIn(list, 2)));
   await bob.db.expectDenied((db) => db.delete(app.watched_episodes, watched.id));
   await bob.db.expectDenied((db) => db.delete(app.watched_movies, movie.id));
+  await bob.db.expectDenied((db) => db.update(app.settings, settings.id, { region: "GB" }));
   await bob.db.expectDenied((db) => db.update(app.muted_titles, muted.id, { media_type: "movie" }));
 });
 

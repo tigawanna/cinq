@@ -5,9 +5,11 @@ import { Button, Dialog, Portal } from "react-native-paper";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { useAlertsSwitch } from "@/data-access-layer/library/alerts/queries";
+import { useSettings } from "@/data-access-layer/library/provider";
+import { useChangeSettings, useRegion } from "@/data-access-layer/library/settings/queries";
+import { phoneRegion } from "@/data-access-layer/library/settings/settings-rows";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { COUNTRIES, countryName } from "@/lib/countries";
-import { phoneRegion, useDataSource, useRegion } from "@/store/data-source-store";
 import { Divider, Row, Section } from "./settings-ui";
 
 /** Alerts for saved titles, and whose release dates to use. */
@@ -66,7 +68,8 @@ export function ReleasesSection() {
 
 function CountryDialog({ onDismiss }: { onDismiss: () => void }) {
   const { colors } = useAppTheme();
-  const { region, setRegion } = useDataSource();
+  const { region } = useSettings();
+  const change = useChangeSettings();
   const options = [{ code: null, name: `Same as this phone (${countryName(phoneRegion())})` }, ...COUNTRIES];
   return (
     <Portal>
@@ -81,7 +84,7 @@ function CountryDialog({ onDismiss }: { onDismiss: () => void }) {
               return (
                 <Pressable
                   onPress={() => {
-                    setRegion(item.code);
+                    change({ region: item.code });
                     onDismiss();
                   }}
                   accessibilityRole="radio"

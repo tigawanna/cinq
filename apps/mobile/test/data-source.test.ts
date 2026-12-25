@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 
-const saved = JSON.stringify({ state: { source: "server", region: "KE" }, version: 0 });
+const saved = JSON.stringify({ state: { source: "server" }, version: 0 });
 vi.mock("@react-native-async-storage/async-storage", () => ({
   default: { getItem: async () => saved, setItem: async () => undefined },
 }));
@@ -18,11 +18,11 @@ async function start(apiUrl: string | undefined) {
 }
 
 it("keeps the server you chose while the build knows one", async () => {
-  expect(await start("https://api.example.com")).toMatchObject({ source: "server", region: "KE" });
+  expect(await start("https://api.example.com")).toMatchObject({ source: "server" });
 });
 
-it("goes back to TMDB in a build without a server, and keeps the rest", async () => {
-  expect(await start(undefined)).toMatchObject({ source: "device", region: "KE" });
+it("goes back to TMDB in a build without a server", async () => {
+  expect(await start(undefined)).toMatchObject({ source: "device" });
   expect(await start("")).toMatchObject({ source: "device" });
 });
 

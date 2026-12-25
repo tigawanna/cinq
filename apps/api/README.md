@@ -1,16 +1,20 @@
 # @cinq/api
 
-Hono API on Cloudflare Workers that proxies TMDB for the cinq mobile app (and,
-later, the web app). The TMDB key lives only in the Worker; clients never see it.
+Cloudflare Worker with two jobs:
+
+- **TMDB proxy** for the mobile app and, later, the web app (Hono). The TMDB key lives only in the Worker.
+- **Jazz server** for people with an account: it keeps their lists and syncs them between their phones.
 
 ```
 src/
-  index.ts                  app: CORS, /v1 mount, error handlers; exports default + AppType
+  worker.ts                 what is deployed: Jazz on /jazz and /v1/account, the Hono app for the rest
+  jazz.ts                   Jazz with Firebase as the sign-in
+  index.ts                  the Hono app: CORS, /v1 mount, error handlers; exports default + AppType
   contract.ts               API-only types and paths; re-exports the @cinq/tmdb types, for clients
   app-type.ts               re-exports AppType (for hono/client)
-  routes/                   health.ts, tmdb.ts
+  routes/                   health.ts, tmdb.ts, account.ts (delete an account)
   middleware/               auth.ts (Firebase JWT), rate-limit.ts, cache.ts, errors.ts
-  lib/                      env.ts (bindings), errors.ts (ApiError)
+  lib/                      env.ts (bindings), errors.ts (ApiError), json-columns.ts and no-inspector-ui.ts (Jazz on Workers)
 test/                       vitest (node) tests + optional live smoke test
 ```
 
@@ -58,7 +62,18 @@ Optional. Send `Authorization: Bearer <Firebase ID token>`.
 - Verified with `jose` against Google's securetoken JWKS (cached per isolate), RS256 only,
   `iss = https://securetoken.google.com/<FIREBASE_PROJECT_ID>`, `aud = FIREBASE_PROJECT_ID`.
 
-Signing in only buys a higher rate limit right now.
+For the TMDB routes signing in only buys a higher rate limit. Jazz needs it.
+
+## Jazz
+
+- `/jazz*` is Jazz's own API, with its WebSocket. The data is in one Durable Object, `JazzCore`, which sleeps while
+  nothing happens. **Never rename the classes or bindings in `wrangler.jsonc`**: the data would be gone.
+- An invalid or expired token means nobody is signed in. When Google can't be reached it is an error, so that phones
+  try again instead of signing out.
+- `DELETE /v1/account` deletes every row of the account with its history. The app then deletes the Firebase user.
+  Other phones of that person are signed out when their token expires, within an hour.
+- `lib/json-columns.ts` checks JSON columns, which Jazz on Workers can't do by itself. `lib/no-inspector-ui.ts` leaves out
+  Jazz's inspector page (43 MB), or the Worker is close to Cloudflare's limit of 64 MB.
 
 ## Rate limiting
 

@@ -2,8 +2,8 @@
 
 Status: `now` = being built, `next` = up after current work, `future` = agreed direction, not scheduled.
 
-The order of the work is in [PLAN.md](PLAN.md): the basics, then import from Trakt, then ratings, then sharing.
-This file keeps the details of the lists themselves. Everything about sharing below is phase 4 of the plan.
+The order of the work is in [PLAN.md](PLAN.md): the basics, your account, import from Trakt, ratings, then sharing.
+This file keeps the details of the lists themselves. Everything about sharing below is phase 5 of the plan.
 
 ## Hardening · `future`
 
@@ -18,15 +18,15 @@ sturdier. None of this blocks the beta.
 
 ## Watchlists (replaces the single Collection)
 
-Watchlists are stored only on the device (in Jazz; see
-`apps/mobile/src/data-access-layer/library`). No account, no Firestore. Moving to another
-phone is export/import of a file in Settings.
+Watchlists are stored on the device (in Jazz; see `apps/mobile/src/data-access-layer/library`), and in
+your account if you sign in. No Firestore. Without an account, moving to another phone is export/import of a file
+in Settings.
 The direction is many named watchlists that can be shared. We start small and grow in phases;
 each phase should ship on its own and not need the next one.
 
 ### Private lists · `now`
 
-- [x] A user can create, rename and delete watchlists. The default one can only be renamed.
+- [x] A user can create, rename and delete watchlists, the default one too.
 - [ ] Optional emoji/cover per list.
 - [x] Saved titles live in a default list (`list_id: "watchlist"`), so named lists need no migration.
 - [x] Poster bookmark button on Discover / search / detail:
@@ -41,12 +41,12 @@ each phase should ship on its own and not need the next one.
 ### Public / private · `future`
 
 - [x] `visibility: "private" | "public"` per list in the Jazz schema; private by default. No screen uses it yet.
-- [ ] Public lists are readable by anyone with the link (needs the Jazz server, phase 4 in PLAN.md).
+- [ ] Public lists are readable by anyone with the link (needs the Jazz server of phase 2; planned in phase 5 of PLAN.md).
 - [ ] Visibility toggle and share action on the list detail screen.
 
 ### Shared lists with friends · `future`
 
-The permissions are built; the server and screens wait until after the first beta. Steps: phase 4 in [PLAN.md](PLAN.md).
+The permissions are built, and phase 2 brings the server; invites and screens wait until after the first beta. Steps: phase 5 in [PLAN.md](PLAN.md).
 
 - [ ] Invite a friend as a collaborator (`editor`) or `viewer`.
 - [ ] Show who added what. Jazz records it (`$createdBy`).

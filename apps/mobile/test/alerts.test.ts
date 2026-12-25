@@ -15,6 +15,7 @@ import {
   setTitleMuted,
 } from "@/data-access-layer/library/progress/watched-rows";
 import { toggleInList } from "@/data-access-layer/library/watchlist-rows";
+import { changeSettings } from "@/data-access-layer/library/settings/settings-rows";
 import { useDataSource } from "@/store/data-source-store";
 import { openPhone, type Phone } from "./fake-jazz";
 import { addMovie, addShow, sameDay, weekly } from "./progress-world";
@@ -56,9 +57,10 @@ beforeEach(async () => {
   scheduled = new Map();
   calls = [];
   waiting = [];
-  useDataSource.setState({ source: "device", tmdbKey: "test", region: "KE" });
+  useDataSource.setState({ source: "device", tmdbKey: "test" });
   phone = await openPhone();
   db = phone.db;
+  await changeSettings({ db, change: { region: "KE" } });
 });
 afterEach(async () => {
   vi.useRealTimers();

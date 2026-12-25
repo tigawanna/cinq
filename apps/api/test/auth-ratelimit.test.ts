@@ -106,7 +106,7 @@ describe("rate limiting", () => {
       key: "ip:9.9.9.9",
     });
     expect(chooseLimiter(env, null, undefined)).toMatchObject({ key: "ip:unknown" });
-    expect(chooseLimiter(env, { uid: "u1" }, "9.9.9.9")).toMatchObject({
+    expect(chooseLimiter(env, { expiresAt: 0, uid: "u1" }, "9.9.9.9")).toMatchObject({
       binding: "USER_RATE_LIMITER",
       key: "uid:u1",
     });

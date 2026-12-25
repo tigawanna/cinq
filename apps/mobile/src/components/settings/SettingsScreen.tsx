@@ -1,5 +1,4 @@
 import Constants from "expo-constants";
-import { useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
@@ -7,12 +6,13 @@ import type { AppIconName } from "@/components/shared/icons/app-icons";
 import { BouncyRow } from "@/components/shared/ui/BouncyRow";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
 import { SegmentedSwitch } from "@/components/shared/ui/SegmentedSwitch";
-import { signOutUser } from "@/data-access-layer/auth/auth-api";
-import { useAuthUser } from "@/data-access-layer/auth/use-auth-user";
+import { useSettings } from "@/data-access-layer/library/provider";
+import { useChangeSettings } from "@/data-access-layer/library/settings/queries";
+import type { AppearanceMode } from "@/data-access-layer/library/settings/settings-rows";
 import { ACCENTS, type AccentId } from "@/hooks/theme/brand";
 import { isDynamicPalette, supportsSeedPalettes } from "@/hooks/theme/material-palette";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
-import { useThemeSettings, type AppearanceMode } from "@/store/theme-settings-store";
+import { AccountSection } from "./AccountSection";
 import { BackupSection } from "./BackupSection";
 import { DataSourceSection } from "./DataSourceSection";
 import { ReleasesSection } from "./ReleasesSection";
@@ -24,58 +24,10 @@ const APPEARANCE_OPTIONS = [
   { value: "dark", label: "Dark", icon: "dark_mode" },
 ] as const satisfies readonly { value: AppearanceMode; label: string; icon: AppIconName }[];
 
-function AccountCard() {
-  const { colors } = useAppTheme();
-  const router = useRouter();
-  const { user, available } = useAuthUser();
-  const name = user?.displayName || user?.email || null;
-  const initial = (name ?? "?").trim().charAt(0).toUpperCase();
-  if (!user && !available) return null;
-
-  return (
-    <View style={[settingsStyles.card, styles.account, { backgroundColor: colors.surfaceContainerLow }]}>
-      <View style={[styles.avatar, { backgroundColor: user ? colors.primary : colors.surfaceContainerHighest }]}>
-        {user ? (
-          <Text style={[styles.avatarText, { color: colors.onPrimary }]}>{initial}</Text>
-        ) : (
-          <AppIcon name="person" size={26} color={colors.onSurfaceVariant} />
-        )}
-      </View>
-      <View style={settingsStyles.rowText}>
-        <Text numberOfLines={1} style={[styles.accountName, { color: colors.onSurface }]}>
-          {user ? (user.displayName ?? "Signed in") : "Not signed in"}
-        </Text>
-        <Text numberOfLines={1} style={[settingsStyles.rowSubtitle, { color: colors.onSurfaceVariant }]}>
-          {user
-            ? (user.email ?? "")
-            : "Raises your Cinq server limit"}
-        </Text>
-      </View>
-      {user ? (
-        <Pressable
-          onPress={() => void signOutUser()}
-          style={[styles.textButton, { borderColor: colors.outline }]}
-          accessibilityRole="button"
-        >
-          <Text style={[styles.textButtonLabel, { color: colors.onSurface }]}>Sign out</Text>
-        </Pressable>
-      ) : (
-        <Pressable
-          onPress={() => router.push("/signin")}
-          style={[styles.textButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
-          accessibilityRole="button"
-        >
-          <Text style={[styles.textButtonLabel, { color: colors.onPrimary }]}>Sign in</Text>
-        </Pressable>
-      )}
-    </View>
-  );
-}
-
 function AccentSwatches() {
   const { colors, isDynamic } = useAppTheme();
-  const accent = useThemeSettings((s) => s.accent);
-  const pickAccent = useThemeSettings((s) => s.pickAccent);
+  const { accent } = useSettings();
+  const change = useChangeSettings();
 
   return (
     <BouncyRow style={styles.swatchRow} contentContainerStyle={styles.swatches}>
@@ -85,7 +37,8 @@ function AccentSwatches() {
         return (
           <Pressable
             key={option.id}
-            onPress={() => pickAccent(option.id as AccentId)}
+            // Also turns wallpaper colours off, so that the choice is visible straight away.
+            onPress={() => change({ accent: option.id as AccentId, dynamicColor: false })}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             accessibilityLabel={`${option.label} colour`}
@@ -121,7 +74,8 @@ export function SettingsScreen() {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
   const bottomInset = useFloatingTabBarInset();
-  const { appearance, setAppearance, dynamicColor, setDynamicColor } = useThemeSettings();
+  const { appearance, dynamicColor } = useSettings();
+  const change = useChangeSettings();
   const version = Constants.expoConfig?.version ?? "dev";
 
   return (
@@ -133,7 +87,7 @@ export function SettingsScreen() {
     >
       <Text style={[styles.title, { color: colors.onSurface }]}>Settings</Text>
 
-      <AccountCard />
+      <AccountSection />
 
       <DataSourceSection />
 
@@ -144,7 +98,7 @@ export function SettingsScreen() {
       <Section title="Appearance">
         <View style={settingsStyles.block}>
           <Text style={[settingsStyles.rowTitle, { color: colors.onSurface }]}>Theme</Text>
-          <SegmentedSwitch size="medium" options={APPEARANCE_OPTIONS} value={appearance} onChange={setAppearance} />
+          <SegmentedSwitch size="medium" options={APPEARANCE_OPTIONS} value={appearance} onChange={(next) => change({ appearance: next })} />
         </View>
       </Section>
 
@@ -161,7 +115,7 @@ export function SettingsScreen() {
           trailing={
             <Switch
               value={isDynamicPalette && dynamicColor}
-              onValueChange={setDynamicColor}
+              onValueChange={(next) => change({ dynamicColor: next })}
               disabled={!isDynamicPalette}
               trackColor={{ false: colors.surfaceContainerHighest, true: colors.primary }}
               thumbColor={isDynamicPalette && dynamicColor ? colors.onPrimary : colors.outline}
@@ -202,12 +156,6 @@ export function SettingsScreen() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, gap: 20 },
   title: { fontSize: 32, fontWeight: "800", letterSpacing: -0.4, paddingHorizontal: 4 },
-  account: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16 },
-  avatar: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
-  avatarText: { fontSize: 22, fontWeight: "800" },
-  accountName: { fontSize: 17, fontWeight: "700" },
-  textButton: { height: 40, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1, justifyContent: "center" },
-  textButtonLabel: { fontSize: 14, fontWeight: "700" },
   // Over the padding of the card, so that the colours scroll to its edge.
   swatchRow: { marginHorizontal: -16 },
   swatches: { flexDirection: "row", gap: 16, paddingHorizontal: 16 },

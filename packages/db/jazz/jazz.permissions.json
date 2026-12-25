@@ -2,7 +2,7 @@
   "$schema": "https://jazz.tools/schemas/jazz.permissions.v1.json",
   "$generated": {
     "by": "jazz-tools generate from schema.ts — edit the TypeScript, not this file",
-    "sha256": "c0a796ccd2f631a84482be1f099a6eae21991945cccf06c4ab03d1c9f2f5ec01"
+    "sha256": "b9d03745c1bf26c7d5d91a3a36f541691ed72d5c1fe4aac892605bdd8520e985"
   },
   "tables": {
     "catalogue_seasons": {
@@ -34,6 +34,12 @@
       }
     },
     "muted_titles": {
+      "read": "$createdBy = session.user",
+      "insert": "true",
+      "update": "$createdBy = session.user",
+      "delete": "$createdBy = session.user"
+    },
+    "settings": {
       "read": "$createdBy = session.user",
       "insert": "true",
       "update": "$createdBy = session.user",

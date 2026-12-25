@@ -1,8 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { alertsReady, useAlerts } from "@/store/alerts-store";
-import { currentRegion, dataSourceReady } from "@/store/data-source-store";
 import type { LibraryDb } from "../jazz";
 import { readLibrary } from "../library";
+import { readRegion } from "../settings/settings-rows";
 import { areNotificationsAllowed, askForNotifications, phoneNotifier } from "./notifications";
 import { cancelPlanned, planAlerts, type PlannedAlerts } from "./plan-alerts";
 
@@ -13,7 +13,7 @@ let isFirstTime = true;
 const STORAGE_KEY = "cinq-planned-alerts";
 
 async function update(db: LibraryDb) {
-  await Promise.all([alertsReady, dataSourceReady]);
+  await alertsReady;
   const planned = JSON.parse((await AsyncStorage.getItem(STORAGE_KEY)) ?? "{}") as PlannedAlerts;
   try {
     // Without permission nothing is planned, or it would count as shown.
@@ -23,7 +23,7 @@ async function update(db: LibraryDb) {
       return;
     }
     const library = await readLibrary(db);
-    await planAlerts(planned, { library, notifier: phoneNotifier, region: currentRegion(), isFirstTime });
+    await planAlerts(planned, { library, notifier: phoneNotifier, region: await readRegion(db), isFirstTime });
     isFirstTime = false;
   } finally {
     // Also what was done before something failed.

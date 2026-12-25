@@ -4,8 +4,12 @@ Everything Cinq keeps on the phone is in **Jazz**: what the user did (lists, tit
 about those titles. There is no other store and no copy. The tables and the rules about who may do what are in
 `packages/db/jazz/schema.ts`. Why Jazz: "Move to Jazz" in `PLAN.md`.
 
+Without an account nothing leaves the phone. Signed in, the same tables sync with the server in `apps/api`.
+
 ```
-jazz.ts               the one Jazz session. On this phone only, for now
+jazz.ts               which Jazz session is open: the one of this phone, or the one of an account
+account/              signing in, signing out and deleting an account, as far as the data goes
+settings/             theme, accent and country, shared by your phones or for this phone alone
 provider.tsx          reads everything with `useAll`: `useLibrary` to read, `useLibraryDb` to write
 library.ts            Jazz rows to the shape the app reads (`Library`), and `readLibrary` for outside React
 lists.ts              what a list and a title in it are. No Jazz, no React
@@ -51,9 +55,11 @@ await write(db, async (tx) => {
 ## Add or change a table
 
 1. Edit `packages/db/jazz/schema.ts`, **with permissions**, and test those in `jazz-permissions.test.ts`.
-2. Run `pnpm --filter @cinq/db jazz:generate`, and commit what it writes.
+2. Run `pnpm --filter @cinq/db jazz:migrate <name>` and then `pnpm --filter @cinq/db jazz:generate`, and commit what they
+   write. Phones have data in the old shape, so never skip the migration.
 3. Add it to `Library`, in `library.ts` and `provider.tsx`.
 4. If it holds something the user did, add it to `backup/format.ts` and `mergeLibrary`.
+5. Add it to `OWN_TABLES` in `account/move.ts`, and to `apps/api/src/routes/account.ts`, which deletes accounts.
 
 ## Shows, movies and their dates
 

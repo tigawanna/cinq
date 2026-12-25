@@ -1,0 +1,484 @@
+{
+  "catalogue_seasons": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Integer"
+        },
+        "name": "show_id",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Integer"
+        },
+        "name": "season",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "name",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Integer"
+        },
+        "name": "episode_count",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "air_date",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Boolean"
+        },
+        "name": "is_loaded",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "schema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "air_date": {
+                  "type": ["string", "null"]
+                },
+                "episode": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "runtime": {
+                  "type": ["number", "null"]
+                }
+              },
+              "required": ["episode", "name", "air_date", "runtime"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "type": "Json"
+        },
+        "name": "episodes",
+        "nullable": false
+      }
+    ]
+  },
+  "catalogue_titles": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Integer"
+        },
+        "name": "tmdb_id",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Enum",
+          "variants": ["movie", "tv"]
+        },
+        "name": "media_type",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "title",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "poster_path",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "backdrop_path",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Double"
+        },
+        "name": "vote_average",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "status",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "first_date",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "theatrical_date",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "theatrical_country",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "digital_date",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "digital_country",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "region",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Timestamp"
+        },
+        "name": "refreshed_at",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Timestamp"
+        },
+        "name": "refresh_after",
+        "nullable": false
+      }
+    ],
+    "history": "latest"
+  },
+  "list_members": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Uuid"
+        },
+        "name": "list_id",
+        "nullable": false,
+        "references": "watchlists"
+      },
+      {
+        "column_type": {
+          "type": "Uuid"
+        },
+        "name": "account",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Enum",
+          "variants": ["editor", "viewer"]
+        },
+        "name": "role",
+        "nullable": false
+      }
+    ],
+    "relations": {
+      "list": {
+        "kind": "forward",
+        "table": "watchlists",
+        "column": "list_id"
+      }
+    }
+  },
+  "muted_titles": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Integer"
+        },
+        "name": "tmdb_id",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Enum",
+          "variants": ["movie", "tv"]
+        },
+        "name": "media_type",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Timestamp"
+        },
+        "name": "muted_at",
+        "nullable": false
+      }
+    ]
+  },
+  "settings": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "phone",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Enum",
+          "variants": ["system", "light", "dark"]
+        },
+        "default": {
+          "type": "Text",
+          "value": "system"
+        },
+        "name": "appearance",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Boolean"
+        },
+        "default": {
+          "type": "Boolean",
+          "value": true
+        },
+        "name": "dynamic_color",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "default": {
+          "type": "Text",
+          "value": "cinq"
+        },
+        "name": "accent",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "region",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Timestamp"
+        },
+        "name": "changed_at",
+        "nullable": false
+      }
+    ],
+    "history": "latest"
+  },
+  "watched_episodes": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Integer"
+        },
+        "name": "show_id",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Integer"
+        },
+        "name": "season",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Integer"
+        },
+        "name": "episode",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Timestamp"
+        },
+        "name": "watched_at",
+        "nullable": false
+      }
+    ]
+  },
+  "watched_movies": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Integer"
+        },
+        "name": "tmdb_id",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Timestamp"
+        },
+        "name": "watched_at",
+        "nullable": false
+      }
+    ]
+  },
+  "watchlist_items": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Uuid"
+        },
+        "name": "list_id",
+        "nullable": false,
+        "references": "watchlists"
+      },
+      {
+        "column_type": {
+          "type": "Integer"
+        },
+        "name": "tmdb_id",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Enum",
+          "variants": ["movie", "tv"]
+        },
+        "name": "media_type",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "title",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "poster_path",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "backdrop_path",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "release_date",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Double"
+        },
+        "name": "vote_average",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Timestamp"
+        },
+        "name": "added_at",
+        "nullable": false
+      }
+    ],
+    "relations": {
+      "list": {
+        "kind": "forward",
+        "table": "watchlists",
+        "column": "list_id"
+      }
+    }
+  },
+  "watchlists": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "key",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "name",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Enum",
+          "variants": ["private", "public"]
+        },
+        "default": {
+          "type": "Text",
+          "value": "private"
+        },
+        "name": "visibility",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Timestamp"
+        },
+        "name": "created_at",
+        "nullable": false
+      }
+    ],
+    "relations": {
+      "items": {
+        "kind": "reverse",
+        "table": "watchlist_items",
+        "relation": "list"
+      },
+      "members": {
+        "kind": "reverse",
+        "table": "list_members",
+        "relation": "list"
+      }
+    }
+  }
+}

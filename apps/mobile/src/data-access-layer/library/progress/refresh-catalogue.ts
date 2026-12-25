@@ -2,8 +2,9 @@ import { MAX_SEASONS_PER_REQUEST, type MediaDetails, type ShowEpisodes, type TvD
 import { ApiError } from "@/data-access-layer/api/errors";
 import { fetchDetails, fetchEpisodes } from "@/data-access-layer/tmdb/api";
 import { localToday } from "@/lib/calendar-date";
-import { currentRegion, dataSourceReady, useDataSource } from "@/store/data-source-store";
+import { dataSourceReady, useDataSource } from "@/store/data-source-store";
 import type { LibraryDb } from "../jazz";
+import { readRegion } from "../settings/settings-rows";
 import {
   expireTitles,
   isSaved,
@@ -51,7 +52,7 @@ async function loadChangedSeasons(db: LibraryDb, details: TvDetails) {
 /** Saves the details of a title and, for a show, fetches the episodes that are missing or can change. */
 export async function saveToCatalogue(db: LibraryDb, details: MediaDetails) {
   const episodes = details.media_type === "tv" ? await loadChangedSeasons(db, details) : undefined;
-  await storeTitle({ db, details, episodes, region: currentRegion() });
+  await storeTitle({ db, details, episodes, region: await readRegion(db) });
 }
 
 /**
@@ -60,7 +61,7 @@ export async function saveToCatalogue(db: LibraryDb, details: MediaDetails) {
  */
 export async function saveOpenedTitle(db: LibraryDb, details: MediaDetails) {
   if (await isSaved(db, details)) await saveToCatalogue(db, details);
-  else await storeTitle({ db, details, region: currentRegion() });
+  else await storeTitle({ db, details, region: await readRegion(db) });
 }
 
 /** Loads what is not here yet, before marking everything up to an episode. */
@@ -93,7 +94,7 @@ async function run(db: LibraryDb) {
   const tried = new Set<string>();
   // Asked again after each round, because titles can be saved in the meantime.
   for (;;) {
-    const due = (await readTitlesToRefresh(db, { region: currentRegion() }))
+    const due = (await readTitlesToRefresh(db, { region: await readRegion(db) }))
       .filter((title) => !tried.has(`${title.media_type}:${title.id}`))
       .slice(0, atOnce);
     if (due.length === 0) break;

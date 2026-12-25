@@ -31,7 +31,8 @@ import {
   setWatchedUpTo,
 } from "@/data-access-layer/library/progress/watched-rows";
 import { createWatchlist, deleteWatchlist, restoreToList, toggleInList } from "@/data-access-layer/library/watchlist-rows";
-import { phoneRegion, useDataSource } from "@/store/data-source-store";
+import { changeSettings, phoneRegion } from "@/data-access-layer/library/settings/settings-rows";
+import { useDataSource } from "@/store/data-source-store";
 import { openPhone, type Phone } from "./fake-jazz";
 import { addMovie, addShow, sameDay, weekly } from "./progress-world";
 
@@ -51,9 +52,10 @@ beforeEach(async () => {
   // Only the clock, so that Jazz and promises still work.
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(2027, 0, 15, 12) });
   tmdb.reset();
-  useDataSource.setState({ source: "device", tmdbKey: "test", region: "KE" });
+  useDataSource.setState({ source: "device", tmdbKey: "test" });
   phone = await openPhone();
   db = phone.db;
+  await changeSettings({ db, change: { region: "KE" } });
 });
 afterEach(async () => {
   vi.useRealTimers();
@@ -364,7 +366,7 @@ describe("movies", () => {
       GB: { theatrical: "2027-01-01" },
     };
     expect(await addAndRead(1, dates)).toMatchObject({ theatrical_date: "2027-02-05", theatrical_country: "US" });
-    useDataSource.setState({ region: "GB" });
+    await changeSettings({ db, change: { region: "GB" } });
     expect(await addAndRead(1, dates)).toMatchObject({
       state: "in_theatres",
       theatrical_country: "GB",
@@ -385,7 +387,7 @@ describe("movies", () => {
     addMovie(tmdb, 1, { KE: { theatrical: "2027-02-01" }, GB: { theatrical: "2027-03-01" } });
     await save("movie", 1);
     await refreshCatalogue(db);
-    useDataSource.setState({ region: "GB" });
+    await changeSettings({ db, change: { region: "GB" } });
     await refreshCatalogue(db);
     expect(readMovies(await read(), TODAY)).toMatchObject([{ theatrical_date: "2027-03-01" }]);
   });

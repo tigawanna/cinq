@@ -4,9 +4,8 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { AppState, Linking } from "react-native";
 import { useAlerts } from "@/store/alerts-store";
-import { useDataSource } from "@/store/data-source-store";
 import { setTitleMutedMutation, useIsMuted } from "../progress/queries";
-import { useLibrary, useLibraryDb } from "../provider";
+import { useLibrary, useLibraryDb, useSettings } from "../provider";
 import { setBackgroundRefresh } from "./background-refresh";
 import { areNotificationsAllowed } from "./notifications";
 import { turnOffAlerts, turnOnAlerts, updateAlerts } from "./release-alerts";
@@ -19,7 +18,7 @@ export function useReleaseAlerts() {
   const db = useLibraryDb();
   const library = useLibrary();
   const isOn = useAlerts((s) => s.isOn) === true;
-  const region = useDataSource((s) => s.region);
+  const region = useSettings().region;
   const update = useDebouncedCallback(
     () => void updateAlerts(db).catch((error: unknown) => console.warn("[alerts] couldn't plan alerts", error)),
     { wait: SETTLE_MS },

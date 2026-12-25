@@ -36,7 +36,7 @@ import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { useResponsiveListView } from "@/hooks/use-responsive-list-view";
 import { useToday } from "@/hooks/use-today";
 import { formatAgo } from "@/lib/format-ago";
-import { useRegion } from "@/store/data-source-store";
+import { useRegion } from "@/data-access-layer/library/settings/queries";
 import type { MediaLike } from "@/types/unified-media";
 import { listSections, type ListRow, type ListSection } from "./list-sections";
 import { changedCount, countTitles, DEFAULT_LIST_VIEW, LIST_SORTS, viewList } from "./list-view-options";

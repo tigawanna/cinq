@@ -24,6 +24,8 @@ export interface Bindings {
 export interface AuthUser {
   uid: string;
   email?: string;
+  /** When the token expires, in Unix seconds. */
+  expiresAt: number;
 }
 
 export interface Variables {

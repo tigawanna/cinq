@@ -57,9 +57,24 @@ export async function verifyFirebaseIdToken(token: string, projectId: string): P
   const now = Math.floor(Date.now() / 1000);
   if (typeof authTime !== "number" || authTime > now + 5) throw unauthorized("Invalid auth_time");
 
-  const user: AuthUser = { uid: sub };
+  const user: AuthUser = { uid: sub, expiresAt: payload.exp ?? now };
   if (typeof payload.email === "string" && payload.email) user.email = payload.email;
   return user;
+}
+
+/** The person a request says it is from. Null: it has no token. A bad token throws. */
+export async function readUser(
+  request: Request,
+  projectId: string | undefined,
+): Promise<AuthUser | null> {
+  const header = request.headers.get("authorization");
+  if (!header) return null;
+  const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
+  if (!match?.[1]) throw unauthorized("Authorization header must be: Bearer <token>");
+  if (!projectId?.trim()) {
+    throw new ApiError(503, "auth_unavailable", "Auth is not configured on the server");
+  }
+  return verifyFirebaseIdToken(match[1], projectId.trim());
 }
 
 /**
@@ -67,18 +82,6 @@ export async function verifyFirebaseIdToken(token: string, projectId: string): P
  * Header present but bad: 401, so the client knows to refresh its token.
  */
 export const firebaseAuth = createMiddleware<AppEnv>(async (c, next) => {
-  const header = c.req.header("authorization");
-  if (!header) {
-    c.set("user", null);
-    return next();
-  }
-  const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
-  if (!match?.[1]) throw unauthorized("Authorization header must be: Bearer <token>");
-
-  const projectId = c.env.FIREBASE_PROJECT_ID?.trim();
-  if (!projectId) {
-    throw new ApiError(503, "auth_unavailable", "Auth is not configured on the server");
-  }
-  c.set("user", await verifyFirebaseIdToken(match[1], projectId));
+  c.set("user", await readUser(c.req.raw, c.env.FIREBASE_PROJECT_ID));
   return next();
 });

@@ -15,10 +15,13 @@
     "cf:typegen": "wrangler types --env-interface CloudflareBindings"
   },
   "dependencies": {
+    "@cinq/db": "workspace:*",
     "@cinq/tmdb": "workspace:*",
     "@scalar/hono-api-reference": "^0.12.34",
     "hono": "^4.13.27",
     "hono-openapi": "^1.7.0",
+    "jazz-tools": "2.0.0-beta.11",
+    "jazz-wasm": "2.0.0-beta.11",
     "jose": "^6.2.3",
     "zod": "^4.6.7"
   },

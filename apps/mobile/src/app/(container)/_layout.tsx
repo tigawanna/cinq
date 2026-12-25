@@ -7,9 +7,13 @@ import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { StartupScreen } from "@/components/state-screens/StartupScreen";
 import { QuickAdd } from "@/components/watchlist/quick-add/QuickAdd";
+import { forgetAccount } from "@/data-access-layer/library/account/account-session";
 import { CatalogueRefresher } from "@/data-access-layer/library/progress/queries";
-import { LibraryProvider } from "@/data-access-layer/library/provider";
-import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import { LibraryProvider, useSettings } from "@/data-access-layer/library/provider";
+import { useAppTheme, useApplyLook } from "@/hooks/theme/use-app-theme";
+
+/** Where the app starts, also after signing in or out. Without it that is the sign-in form. */
+export const unstable_settings = { anchor: "(tabs)" };
 
 /**
  * On Android the detail screen is a layer that fades itself, because a normal
@@ -30,6 +34,12 @@ const SEASON_OPTIONS = Platform.OS === "android" ? ({ presentation: "modal", ani
 
 function OnMount({ run }: { run: () => void }) {
   useEffect(run, [run]);
+  return null;
+}
+
+/** Below the library, where the settings are. */
+function ApplyLook() {
+  useApplyLook(useSettings());
   return null;
 }
 
@@ -56,6 +66,19 @@ export default function ContainerLayout() {
       <LibraryProvider
         // The startup screen covers the first open; this is for a retry after an error.
         fallback={mounted ? <LoadingScreen /> : null}
+        signedOut={
+          <>
+            <EmptyScreen
+              icon="person"
+              title="You were signed out"
+              message="Your lists are still in your account. Sign in again in Settings to see them."
+              actionLabel="Continue"
+              onAction={() => void forgetAccount()}
+            />
+            <OnMount run={onOpened} />
+            {atRest ? <OnMount run={onMounted} /> : null}
+          </>
+        }
         errorFallback={({ error, retry }) => (
           <>
             <EmptyScreen
@@ -71,6 +94,7 @@ export default function ContainerLayout() {
           </>
         )}
       >
+        <ApplyLook />
         <OnMount run={onOpened} />
         {atRest ? (
           <>

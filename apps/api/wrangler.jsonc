@@ -1,19 +1,31 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "cinq-api",
-  "main": "src/index.ts",
-  "compatibility_date": "2025-09-02",
+  "main": "src/worker.ts",
+  // Jazz needs 2025-09-15 or later.
+  "compatibility_date": "2026-04-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   // hono-openapi -> standard-json lazily imports this zod v3-only optional peer.
   "alias": {
     "zod-to-json-schema": "./src/lib/zod-to-json-schema-stub.ts",
+    // Jazz's inspector, which is off: 43 MB, and a Worker can be 64.
+    "./inspector-ui-files.js": "./src/lib/no-inspector-ui.ts",
   },
   // Not secrets. TMDB_API_KEY is a secret: `wrangler secret put TMDB_API_KEY`.
   "vars": {
     "FIREBASE_PROJECT_ID": "cinq-8ecc6",
     "CORS_ORIGINS": "http://localhost:3074,http://localhost:3072",
   },
+  // Jazz: everyone's lists live in the JazzCore object. **Never rename** the worker, these
+  // bindings or these classes: a new name is a new, empty database.
+  "durable_objects": {
+    "bindings": [
+      { "name": "JAZZ", "class_name": "JazzCore" },
+      { "name": "JAZZ_BACKEND", "class_name": "JazzBackend" },
+    ],
+  },
+  "migrations": [{ "tag": "jazz-v1", "new_sqlite_classes": ["JazzCore", "JazzBackend"] }],
   // Workers Rate Limiting binding. `namespace_id` is any positive integer string
   // that is unique per limiter in your account. `period` must be 10 or 60.
   "ratelimits": [

@@ -25,6 +25,10 @@ import type { MediaLike } from "@/types/unified-media";
 import { openPhone, type Phone } from "./fake-jazz";
 
 vi.mock("jazz-tools/expo", () => ({}));
+vi.mock("@/data-access-layer/auth/auth-api", () => ({}));
+vi.mock("@react-native-async-storage/async-storage", () => ({
+  default: { getItem: async () => null, setItem: async () => undefined },
+}));
 vi.mock("@/data-access-layer/library/backup/file", () => ({}));
 
 const dune: MediaLike = {

@@ -39,7 +39,7 @@ export type Reader = Pick<Db, "all">;
 export const ownLists = (account: string) =>
   app.watchlists.where({ "$createdBy.account": account }).include({ items: app.watchlist_items });
 
-type RowsOf<Query> = Query extends { _rowType: infer Row } ? readonly Row[] : never;
+export type RowsOf<Query> = Query extends { _rowType: infer Row } ? readonly Row[] : never;
 
 export function toListsAndItems(rows: RowsOf<ReturnType<typeof ownLists>>): Pick<Library, "lists" | "items"> {
   const lists = new Map<string, Watchlist>();

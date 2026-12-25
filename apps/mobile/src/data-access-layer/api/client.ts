@@ -101,5 +101,8 @@ async function request<T>(
 export const apiGet = <T>(path: string, options: ApiRequestOptions = {}) =>
   request<T>("GET", path, options);
 
+export const apiDelete = <T>(path: string, options: ApiRequestOptions = {}) =>
+  request<T>("DELETE", path, options);
+
 export const apiPost = <T>(path: string, body?: unknown, options: ApiRequestOptions = {}) =>
   request<T>("POST", path, { ...options, body });

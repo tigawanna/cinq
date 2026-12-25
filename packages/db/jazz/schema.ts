@@ -15,7 +15,8 @@ const episodes = z.array(
  * Everything Cinq keeps: what the user did, and what TMDB said about it so that progress and the
  * calendar work offline. Jazz stores it, syncs it and checks who may read and write it.
  *
- * After a change: `pnpm --filter @cinq/db jazz:generate`, and commit what it writes.
+ * After a change to the tables: `pnpm --filter @cinq/db jazz:migrate <name>`, and check the migration
+ * it writes. Then `pnpm --filter @cinq/db jazz:generate`, and commit everything both wrote.
  */
 export const schema = s.defineSchema({
   watchlists: s.table(
@@ -72,6 +73,25 @@ export const schema = s.defineSchema({
     media_type: s.enum("movie", "tv"),
     muted_at: s.timestamp(),
   }),
+
+  /**
+   * What someone chose in Settings. One row for all their phones, unless a phone has its own.
+   * Without history, because `eraseRows` only knows tables of the first schema version.
+   */
+  settings: s
+    .table({
+      /** The id a phone gave itself when it stopped sharing its settings. Null: for all phones. */
+      phone: s.string().optional(),
+      appearance: s.enum("system", "light", "dark").default("system"),
+      /** The colours of the wallpaper, on phones that have them. Wins over the accent. */
+      dynamic_color: s.boolean().default(true),
+      /** Not an enum, so that an older app can meet an accent it doesn't know. */
+      accent: s.string().default("cinq"),
+      /** Whose release dates to show, such as KE. Null: the country the phone is set to. */
+      region: s.string().optional(),
+      changed_at: s.timestamp(),
+    })
+    .history("latest"),
 
   /** What TMDB says about a title. Written at every refresh, so only the newest version is kept. */
   catalogue_titles: s
@@ -146,6 +166,7 @@ export const permissions = definePermissions({
   watched_episodes: onlyMine,
   watched_movies: onlyMine,
   muted_titles: onlyMine,
+  settings: onlyMine,
   catalogue_titles: onlyMine,
   catalogue_seasons: onlyMine,
 });

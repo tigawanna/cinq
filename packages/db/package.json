@@ -13,6 +13,7 @@
   "scripts": {
     "check-types": "tsc --noEmit",
     "jazz:generate": "jazz-tools generate --schema-dir jazz",
+    "jazz:migrate": "jazz-tools migrations create --schema-dir jazz --name",
     "jazz:check": "jazz-tools generate --schema-dir jazz --check",
     "test": "vp test run"
   },

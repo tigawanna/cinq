@@ -1,6 +1,9 @@
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
+  EmailAuthProvider,
   getIdToken,
+  reauthenticateWithCredential,
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
@@ -59,6 +62,27 @@ export async function getAuthToken(forceRefresh = false): Promise<string | null>
   } catch {
     return null;
   }
+}
+
+/**
+ * The token for Jazz. Unlike `getAuthToken` it throws when there is a user but no token, for
+ * example offline: "nobody" would make Jazz sign them out.
+ */
+export async function getAccountToken(): Promise<string | null> {
+  const user = getCurrentUser();
+  return user ? getIdToken(user) : null;
+}
+
+/** Firebase only deletes a user who signed in moments ago. */
+export async function confirmPassword(password: string) {
+  const user = getCurrentUser();
+  if (!user?.email) throw new AuthUnavailableError();
+  await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+}
+
+export async function deleteCurrentUser() {
+  const user = getCurrentUser();
+  if (user) await deleteUser(user);
 }
 
 /** Turns Firebase auth error codes into short, user-facing messages. */

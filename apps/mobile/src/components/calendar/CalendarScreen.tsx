@@ -14,7 +14,7 @@ import { useAnnouncedSeasons, useMovies, useSeasonRuns } from "@/data-access-lay
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useToday } from "@/hooks/use-today";
 import { useCalendarView } from "@/store/calendar-view-store";
-import { useRegion } from "@/store/data-source-store";
+import { useRegion } from "@/data-access-layer/library/settings/queries";
 import { announcedRow, calendarSections, movieRow, seasonRow, type CalendarRow } from "./calendar-rows";
 
 const TYPES = [

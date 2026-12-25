@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { Appearance, AppState, useColorScheme } from "react-native";
-import { useThemeSettings } from "@/store/theme-settings-store";
+import { DEFAULT_SETTINGS, type Settings } from "@/data-access-layer/library/settings/settings-rows";
 import { accentById, BRAND_OVERRIDES, BRAND_SEED } from "./brand";
 import { isDynamicPalette, readMaterialPalette, supportsSeedPalettes } from "./material-palette";
 import type { AppPalette, ColorSchemeName, HostThemeProps, PaletteSource } from "./palette-types";
@@ -24,8 +24,10 @@ function paletteSource(scheme: ColorSchemeName, dynamicColor: boolean, accentId:
   return { kind: "seed", seed: accent.seed };
 }
 
-function useResolvedTheme(): AppTheme {
-  const { appearance, dynamicColor, accent } = useThemeSettings();
+/** The part of the settings that decides how the app looks. */
+export type Look = Pick<Settings, "appearance" | "dynamicColor" | "accent">;
+
+function useResolvedTheme({ appearance, dynamicColor, accent }: Look): AppTheme {
   const [foregroundCount, setForegroundCount] = useState(0);
 
   // Forcing light/dark at the native level keeps system UI (keyboard, dialogs)
@@ -65,6 +67,7 @@ function useResolvedTheme(): AppTheme {
 }
 
 const AppThemeContext = createContext<AppTheme | null>(null);
+const SetLookContext = createContext<((look: Look) => void) | null>(null);
 
 /**
  * Resolves the Material 3 palette once for the whole tree, from the theme
@@ -73,10 +76,24 @@ const AppThemeContext = createContext<AppTheme | null>(null);
  * source is handed to every Compose `<Host>` (see `host`), so RN views and
  * Compose chrome always match. The wallpaper palette is re-read when the app
  * returns to the foreground.
+ *
+ * The settings are in Jazz, which opens below this. Until `useApplyLook` hands them over, the
+ * startup screen covers everything.
  */
 export function AppThemeProvider({ children }: { children: ReactNode }) {
-  const theme = useResolvedTheme();
-  return <AppThemeContext.Provider value={theme}>{children}</AppThemeContext.Provider>;
+  const [look, setLook] = useState<Look>(DEFAULT_SETTINGS);
+  const theme = useResolvedTheme(look);
+  return (
+    <SetLookContext value={setLook}>
+      <AppThemeContext value={theme}>{children}</AppThemeContext>
+    </SetLookContext>
+  );
+}
+
+/** Makes the whole app look like this, before anything is drawn. */
+export function useApplyLook(look: Look) {
+  const setLook = useContext(SetLookContext);
+  useLayoutEffect(() => setLook?.(look), [setLook, look]);
 }
 
 /** The one theme hook for RN code (and for colours passed into Compose). */

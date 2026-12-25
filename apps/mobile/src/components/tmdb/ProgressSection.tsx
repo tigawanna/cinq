@@ -18,7 +18,7 @@ import { useLibraryDb } from "@/data-access-layer/library/provider";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { useToday } from "@/hooks/use-today";
 import { formatDate, formatDay } from "@/lib/calendar-date";
-import { useRegion } from "@/store/data-source-store";
+import { useRegion } from "@/data-access-layer/library/settings/queries";
 
 /**
  * Where you are in this title and what is coming. Reads what is on this phone, so for

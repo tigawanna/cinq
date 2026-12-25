@@ -7,6 +7,7 @@ import { useToday } from "@/hooks/use-today";
 import { useDataSource } from "@/store/data-source-store";
 import type { LibraryDb } from "../jazz";
 import { useLibrary, useLibraryDb } from "../provider";
+import { useRegion } from "../settings/queries";
 import { onDevice } from "../watchlist-queries";
 import { readKnownSeasons } from "./catalogue-rows";
 import { titleKey } from "./keys";
@@ -96,6 +97,7 @@ export const useIsMuted = (type: MediaType, id: number) => useLibrary().muted.ha
 export function CatalogueRefresher() {
   const db = useLibraryDb();
   const { items } = useLibrary();
+  const region = useRegion();
   const refreshRef = useRef<() => void>(undefined);
 
   useEffect(() => {
@@ -112,7 +114,7 @@ export function CatalogueRefresher() {
     };
     refreshRef.current = refresh;
     const stop = useDataSource.subscribe((now, before) => {
-      if (now.region !== before.region || now.revision !== before.revision) refresh();
+      if (now.revision !== before.revision) refresh();
     });
     const appState = AppState.addEventListener("change", (state) => {
       if (state === "active") refresh();
@@ -124,8 +126,8 @@ export function CatalogueRefresher() {
     };
   }, [db]);
 
-  // At the start, and when a title was saved. Below the effect above, which sets the ref.
-  useEffect(() => refreshRef.current?.(), [db, items]);
+  // At the start, when a title was saved, and when another country was chosen. Below the effect above, which sets the ref.
+  useEffect(() => refreshRef.current?.(), [db, items, region]);
   return null;
 }
 
