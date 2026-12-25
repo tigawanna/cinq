@@ -132,6 +132,13 @@ export function storeTitle({
     if (row) tx.update(app.catalogue_titles, row.id, facts);
     else tx.insert(app.catalogue_titles, facts);
     for (const other of others) tx.delete(app.catalogue_titles, other.id);
+    // Titles from Trakt come without these.
+    const { poster_path, backdrop_path, vote_average } = facts;
+    for (const item of poster_path ? await readItemRows(tx, db.account, media_type, tmdb_id) : []) {
+      if (item.poster_path) continue;
+      const release_date = facts.first_date;
+      tx.update(app.watchlist_items, item.id, { poster_path, backdrop_path, vote_average, release_date });
+    }
     if (details.media_type === "tv") await storeSeasons(tx, details.id, { listed: details.seasons ?? [], episodes });
   });
 }

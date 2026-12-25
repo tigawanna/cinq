@@ -10,7 +10,7 @@ doesn't have. The phases were put in a new order for that on the same day: accou
 | ----- | ---- | ----- |
 | 1 | The basics: lists, show progress, calendar, release dates, alerts | built, and tried on the phone with Jazz |
 | 2 | Your account: the same Cinq on all your phones | being built |
-| 3 | Import from Trakt | researched |
+| 3 | Import from Trakt | the file import is built |
 | 4 | Rating, and passing it on | researched |
 | 5 | Sharing and community | permissions built and tested |
 
@@ -24,7 +24,7 @@ Where we stopped on 25 December 2026: phases 1 and 2 are on the branch `phase-1-
 2. **Finish phase 2**: what is left are the steps marked "Dennis" there. Nothing else can be tried on a real phone
    before those.
 3. **Merge the branch into `main`.**
-4. **Phase 3: import from Trakt**, starting with the downloaded file. First answer: a one-time import, or stay connected?
+4. **Phase 3: import from Trakt.** The file import is built. Try it with a real export.
 
 The hardening round in [TODO.md](TODO.md) comes after the first beta.
 
@@ -345,16 +345,32 @@ What we know:
   Being exempt costs $149 a month.
 - Trakt also lets people download their data. Importing that file needs no sign-in and no app slot.
 
-Plan:
+**Decided on 25 December 2026:** a one-time import from the downloaded file first.
 
-1. Import the **downloaded file** first, as a new choice next to the existing import in Settings.
-2. Then sign-in with the device code, and read watched, watchlist, lists and ratings, page by page.
-3. Write through `mergeLibrary`, like the export file, so running it twice adds nothing. Keep Trakt's own watch dates.
-   Jazz brings the result to your other phones, so import on one phone only.
-4. Show what will be added before adding it.
-5. Two-way sync is a separate decision. Trakt does not remove duplicate plays, so we would have to.
+**How the file import works** (`library/trakt`)
 
-Open: does Dennis want a one-time import, or to stay connected?
+- The file is a ZIP of JSON files in the shape of Trakt's API. Trakt doesn't document it, and we have **not tried a real one
+  yet**. The names and fields come from importers of other open source apps, one of them written from a real export:
+  [Loomkeep](https://github.com/Logan2234/loomkeep), [Watcharr](https://github.com/sbondCo/Watcharr),
+  [Argus](https://github.com/eitchtee/Argus), [TrackGeek](https://github.com/TrackGeek/web).
+  Rows that look different are counted and left out.
+- Trakt's watchlist goes into the list Watchlist, favorites into Favorites, and each list becomes a list. Seasons and episodes
+  in a list become their show.
+- Cinq only follows shows that are in a list. So shows you started go into a list "Watching", unless they are in a list
+  already or were dropped on Trakt. Finished ones only when they were watched in the last two years: the file doesn't say
+  whether a show will come back.
+- It shows what will be added first, and never changes or removes anything. Importing twice adds nothing.
+- It writes 1,000 episodes at a time. On the laptop 20,000 episodes take 8 seconds.
+- Trakt has no TMDB posters. They come with the dates, when Cinq asks TMDB for each saved title.
+
+**Steps**
+
+1. [x] Read the file, show what it would add, and add it. In Settings, under "Your lists"
+2. [ ] Try it on a phone, with a real export
+3. [ ] Ratings, from the same file: with phase 4
+4. [ ] Maybe later: sign in with the device code, and read page by page. Then Settings must say "Cinq uses Trakt but is not
+       endorsed or certified by Trakt"
+5. [ ] Two-way sync is a separate decision. Trakt does not remove duplicate plays, so we would have to
 
 Sources: [authentication](https://developer.trakt.tv/docs/authentication-oauth),
 [PKCE](https://developer.trakt.tv/docs/pkce), [use policy](https://developer.trakt.tv/docs/api-use-policy),

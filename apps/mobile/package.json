@@ -74,6 +74,7 @@
     "expo-task-manager": "~58.0.17",
     "expo-updates": "~58.0.24",
     "expo-web-browser": "~58.1.0",
+    "fflate": "0.8.4",
     "jazz-rn": "2.0.0-beta.11",
     "jazz-tools": "2.0.0-beta.11",
     "react": "19.3.0",

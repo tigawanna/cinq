@@ -7,6 +7,7 @@ import {
 } from "@/data-access-layer/library/watchlist-queries";
 import { MutationButton } from "@/lib/tanstack/query/MutationButton";
 import { Divider, Row, Section } from "./settings-ui";
+import { TraktImport } from "./TraktImport";
 
 const plural = (count: number) => `${count} title${count === 1 ? "" : "s"}`;
 
@@ -71,6 +72,8 @@ export function BackupSection() {
           />
         }
       />
+      <Divider />
+      <TraktImport />
     </Section>
   );
 }

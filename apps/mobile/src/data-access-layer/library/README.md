@@ -17,6 +17,7 @@ watchlist-rows.ts     every write to the lists
 watchlist-queries.ts  what screens import: hooks and mutations
 saved-titles.ts       which lists hold a title, for the bookmark on every poster
 backup/               the export file
+trakt/                reads the ZIP people download from Trakt, and adds what is new
 progress/             what was watched, TMDB's episodes and dates, and what comes next
 alerts/               plans the notifications, and checks for new dates in the background
 ```
