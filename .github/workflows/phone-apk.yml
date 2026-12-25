@@ -1,21 +1,22 @@
-# Builds "Cinq (Preview)" as an APK to install on a phone. How to use it: "Releases" in PLAN.md.
+# Builds an APK to install on a phone: "Cinq (Preview)" from the branch `preview`, and "Cinq (Dev)", which
+# loads its code from `pnpm dev` on the laptop, from `development`. How to use it: "Releases" in PLAN.md.
 #
 # This repository is public, so:
-# - it runs only for a push to `preview`. Never add `pull_request`: strangers can open those.
+# - it runs only for a push to those two branches. Never add `pull_request`: strangers can open those.
 # - it runs only when the owner is the one who pushed.
 # - it uses no secrets. The APK is signed with Android's public debug key, which is fine for
 #   trying it out and can't be used for the Play Store. Store builds are made by EAS.
-name: Preview APK
+name: Phone APK
 
 on:
   push:
-    branches: [preview]
+    branches: [development, preview]
 
 permissions:
   contents: read
 
 concurrency:
-  group: preview-apk
+  group: phone-apk-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -27,7 +28,9 @@ jobs:
       run:
         working-directory: apps/mobile
     env:
-      APP_VARIANT: preview
+      # The branch has the name of the variant.
+      APP_VARIANT: ${{ github.ref_name }}
+      BUILD_TYPE: ${{ github.ref_name == 'development' && 'debug' || 'release' }}
       EXPO_NO_GIT_STATUS: "true"
       # Nearly every phone since 2017. All four types take about four times as long to compile.
       ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a
@@ -55,13 +58,13 @@ jobs:
       - run: pnpm test
       - run: pnpm run eas-build-pre-install
       - run: pnpm exec expo prebuild --platform android --no-install
-      - run: ./gradlew :app:assembleRelease --no-daemon
+      - run: ./gradlew ":app:assemble${BUILD_TYPE^}" --no-daemon
         working-directory: apps/mobile/android
 
-      - run: mv android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/cinq-preview-${GITHUB_SHA::7}.apk"
+      - run: mv "android/app/build/outputs/apk/$BUILD_TYPE/app-$BUILD_TYPE.apk" "$RUNNER_TEMP/cinq-$APP_VARIANT-${GITHUB_SHA::7}.apk"
       - uses: actions/upload-artifact@v7
         with:
-          name: cinq-preview
-          path: ${{ runner.temp }}/cinq-preview-*.apk
+          name: cinq-${{ github.ref_name }}
+          path: ${{ runner.temp }}/cinq-*.apk
           if-no-files-found: error
           retention-days: 7

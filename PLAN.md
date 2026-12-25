@@ -137,9 +137,10 @@ Store sends each phone only its own part.
 
 Decided on 24 December 2026. EAS builds are few and have to wait their turn, so they are for the end only.
 
-1. **Try things out: GitHub Actions.** Push to the `preview` branch. `.github/workflows/preview-apk.yml` checks the types
+1. **Try things out: GitHub Actions.** Push to the `preview` branch. `.github/workflows/phone-apk.yml` checks the types
    and tests, then builds "Cinq (Preview)" for arm64 phones. We expect 20 to 30 minutes.
-   - It runs only for that branch and only when the owner pushes. Pull requests never start it.
+   - The branch `development` builds "Cinq (Dev)" the same way. That one needs `pnpm dev` running on the laptop.
+   - It runs only for those two branches and only when the owner pushes. Pull requests never start it.
    - The repository is public, so anyone signed in to GitHub can download the APK for the 7 days it is kept.
    - Get it with `gh run download --name cinq-preview`, then `adb install -r cinq-preview-*.apk`. Every build has the
      same signature, so it updates the app and keeps your lists.
