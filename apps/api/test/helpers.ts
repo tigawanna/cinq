@@ -92,7 +92,6 @@ export async function signToken(
   {
     sub = "user-123",
     email = "a@example.com",
-    name = undefined as string | undefined,
     aud = PROJECT_ID,
     iss = `https://securetoken.google.com/${PROJECT_ID}`,
     expSecondsFromNow = 3600,
@@ -100,7 +99,6 @@ export async function signToken(
   }: Partial<{
     sub: string;
     email: string;
-    name: string;
     aud: string;
     iss: string;
     expSecondsFromNow: number;
@@ -108,7 +106,7 @@ export async function signToken(
   }> = {},
 ) {
   const now = Math.floor(Date.now() / 1000);
-  return new SignJWT({ email, name, auth_time: now + authTimeOffset })
+  return new SignJWT({ email, auth_time: now + authTimeOffset })
     .setProtectedHeader({ alg: "RS256", kid: "test" })
     .setSubject(sub)
     .setAudience(aud)

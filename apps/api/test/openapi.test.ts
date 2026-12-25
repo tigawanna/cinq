@@ -20,12 +20,6 @@ describe("OpenAPI", () => {
         "/v1/tmdb/{type}/{id}",
         "/v1/tmdb/{type}/{id}/recommendations",
         "/v1/tmdb/{type}/{id}/episodes",
-        "/v1/sync",
-        "/v1/lists/{listId}",
-        "/v1/lists/{listId}/invites",
-        "/v1/lists/{listId}/members/{uid}",
-        "/v1/invites/{code}",
-        "/v1/invites/{code}/join",
       ]),
     );
     expect(spec.paths).not.toHaveProperty("/openapi.json");

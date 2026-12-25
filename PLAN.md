@@ -80,7 +80,7 @@ don't build one: once there is a server, it syncs the way Jazz does by default.
    - [ ] The background check still finds new dates while the app is closed
    - [ ] Note the size of the APK. It was 47.7 MB, with SQLite and without Jazz
 3. [x] Remove SQLite, `event-sourced-sqlite`, `event-sourced-collection` and the benchmark screens from the app
-4. [ ] Remove the D1 routes, tables and tests for shared lists from `apps/api` and `packages/db`, with `vendor/`
+4. [x] Remove the D1 routes, tables and tests for shared lists from `apps/api` and `packages/db`, with `vendor/`
 5. [ ] Server and Firebase sign-in: "Steps" in phase 4
 6. [ ] iOS. `jazz-rn` has it, but we have not built Cinq for iOS
 

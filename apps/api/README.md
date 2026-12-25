@@ -1,14 +1,14 @@
 # @cinq/api
 
 Hono API on Cloudflare Workers that proxies TMDB for the cinq mobile app (and,
-later, the web app), and keeps shared lists in sync. The TMDB key lives only in the Worker; clients never see it.
+later, the web app). The TMDB key lives only in the Worker; clients never see it.
 
 ```
 src/
   index.ts                  app: CORS, /v1 mount, error handlers; exports default + AppType
   contract.ts               API-only types and paths; re-exports the @cinq/tmdb types, for clients
   app-type.ts               re-exports AppType (for hono/client)
-  routes/                   health.ts, tmdb.ts, shared-lists.ts
+  routes/                   health.ts, tmdb.ts
   middleware/               auth.ts (Firebase JWT), rate-limit.ts, cache.ts, errors.ts
   lib/                      env.ts (bindings), errors.ts (ApiError)
 test/                       vitest (node) tests + optional live smoke test
@@ -85,24 +85,6 @@ params (no auth, no key). `Cache-Control: public, s-maxage=300` for lists, `3600
 details and genres. Responses carry `X-Cache: HIT|MISS`. Note: `caches.default` does
 nothing on `*.workers.dev` hosts; it works on a custom domain/route.
 
-## Shared lists
-
-> Replaced by Jazz and used by nothing in the app, so this can go: see "Move to Jazz" in [PLAN.md](../../PLAN.md).
-
-Lists that several people edit, copied to each member's phone. The plan and the reasons are in
-[PLAN.md](../../PLAN.md) and [prototypes/shared-lists](../../prototypes/shared-lists/README.md).
-
-| File                             | Does                                                   |
-| -------------------------------- | ------------------------------------------------------ |
-| `migrations/`                    | D1 tables                                              |
-| `src/shared-lists/push.ts`       | Checks and stores edits; the token decides who made it |
-| `src/shared-lists/pull.ts`       | Sends one person what changed                          |
-| `src/shared-lists/membership.ts` | Invite, join, leave, remove, delete (online only)      |
-| `src/shared-lists/statements.ts` | The SQL they share                                     |
-
-All of it needs a signed-in user. Without the `DB` binding these routes answer 503 and the rest
-of the API still works. A list has at most 20 people, because each edit is written once per member.
-
 ## TMDB key
 
 `TMDB_API_KEY` is a Worker **secret**, read from `env` on every request, so rotating it is:
@@ -126,7 +108,6 @@ response or error message, and upstream error bodies are not forwarded.
 ```sh
 pnpm install                       # from the repo root
 cp apps/api/.dev.vars.example apps/api/.dev.vars   # then add TMDB_API_KEY
-pnpm --filter @cinq/api db:migrate:local           # shared lists tables
 pnpm --filter @cinq/api dev        # http://localhost:8787/v1/health
 ```
 
@@ -148,8 +129,7 @@ stubbed `caches.default` and stub rate limiters. We chose this over
 `@cloudflare/vitest-pool-workers` because the pool is tied to specific upstream vitest
 versions and does not fit the vite-plus override; the app only uses web-standard APIs, so
 Node exercises the same code. Firebase tokens are signed in-test with a generated RS256 key
-pair, injected via `setFirebaseKeySource()`. The shared list tests are the exception: they use a
-real local D1 and real `event-sourced-sqlite` phones.
+pair, injected via `setFirebaseKeySource()`.
 
 ## Deploy
 
@@ -157,7 +137,5 @@ real local D1 and real `event-sourced-sqlite` phones.
 cd apps/api
 pnpm exec wrangler login                    # once
 pnpm exec wrangler secret put TMDB_API_KEY  # paste the key
-pnpm exec wrangler d1 create cinq           # once; add the database_id to wrangler.jsonc
-pnpm run db:migrate:remote                  # after every new migration
 pnpm run deploy
 ```
