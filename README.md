@@ -6,8 +6,9 @@ Cinema companion monorepo — track movies and shows, build watchlists, and shar
 
 - **Monorepo**: pnpm workspaces + Turborepo + vite-plus (oxlint/oxfmt)
 - **Web** (`apps/web`): TanStack Start on Cloudflare Workers, TMDB proxy, favorites/watchlist stored locally in the browser (no auth yet)
-- **Mobile** (`apps/mobile`): Expo SDK 56, TanStack DB + expo-sqlite persistence, manual sync glue
-- **DB** (`packages/db`): Shared Drizzle Postgres schema and types
+- **Mobile** (`apps/mobile`): Expo, local first: everything you save is in Jazz on the phone. See its
+  [library](apps/mobile/src/data-access-layer/library/README.md)
+- **DB** (`packages/db`): the Jazz schema and permissions, and Drizzle schemas for the servers
 
 ## Data architecture
 
@@ -15,7 +16,7 @@ Cinema companion monorepo — track movies and shows, build watchlists, and shar
 | -------------- | ------------------------------ | ----------------------------------------------- |
 | Live metadata  | TMDB via `/api/tmdb/*`         | Posters, ratings, discover, search              |
 | Server library | Postgres + Drizzle             | Source of truth for watchlists, watched, social |
-| Client library | TanStack DB + SQLite           | Offline-first local replica on device           |
+| Mobile library | Jazz                           | Lists, watched and TMDB's dates, on the phone   |
 | Glue           | Manual REST (`/api/library/*`) | Pull snapshot, push rows — you extend as needed |
 | Auth           | Better Auth + Postgres         | Email/password and Google OAuth                 |
 

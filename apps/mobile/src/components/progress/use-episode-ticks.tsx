@@ -2,12 +2,12 @@ import { useMutation } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { Button, Dialog, Portal } from "react-native-paper";
-import { hasUnwatchedBefore, type EpisodeRow } from "@/data-access-layer/event-sourced-sqlite/progress/progress-rows";
+import { hasUnwatchedBefore, type EpisodeRow } from "@/data-access-layer/library/progress/progress-rows";
 import {
   setEpisodeWatchedMutation,
   setWatchedUpToMutation,
-} from "@/data-access-layer/event-sourced-sqlite/progress/queries";
-import { useListsDb } from "@/data-access-layer/event-sourced-sqlite/provider";
+} from "@/data-access-layer/library/progress/queries";
+import { useLibrary, useLibraryDb } from "@/data-access-layer/library/provider";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useToday } from "@/hooks/use-today";
 import { episodeRange } from "./release-text";
@@ -16,7 +16,8 @@ import { episodeRange } from "./release-text";
 export function useEpisodeTicks(showId: number) {
   const { colors } = useAppTheme();
   const today = useToday();
-  const db = useListsDb();
+  const db = useLibraryDb();
+  const library = useLibrary();
   const { mutate: setWatched } = useMutation(setEpisodeWatchedMutation(db));
   const { mutate: watchUpTo, isError } = useMutation(setWatchedUpToMutation(db));
   const [asking, setAsking] = useState<EpisodeRow | null>(null);
@@ -25,10 +26,10 @@ export function useEpisodeTicks(showId: number) {
     (row: EpisodeRow) => {
       const input = { showId, season: row.season, episode: row.episode };
       if (row.is_watched) setWatched({ ...input, watched: false });
-      else if (hasUnwatchedBefore(db, showId, row.season, row.episode, today)) setAsking(row);
+      else if (hasUnwatchedBefore(library, showId, row.season, row.episode, today)) setAsking(row);
       else setWatched({ ...input, watched: true });
     },
-    [db, setWatched, showId, today],
+    [library, setWatched, showId, today],
   );
   const answer = (withEarlier: boolean) => {
     if (!asking) return;

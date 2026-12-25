@@ -1,5 +1,5 @@
 import { FilterSheet } from "@/components/shared/ui/FilterSheet";
-import type { WatchlistItem } from "@/data-access-layer/event-sourced/rows/watchlist-rows";
+import type { WatchlistItem } from "@/data-access-layer/library/lists";
 import type { ListOrientation } from "@/hooks/use-responsive-list-view";
 import { changedCount, DEFAULT_LIST_VIEW, LIST_SORTS, type ListView } from "./list-view-options";
 

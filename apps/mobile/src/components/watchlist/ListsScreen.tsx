@@ -6,12 +6,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
-import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
-import { useListsDb } from "@/data-access-layer/event-sourced-sqlite/provider";
-import type { ReadyCount } from "@/data-access-layer/event-sourced-sqlite/progress/progress-rows";
-import { useReadyCounts } from "@/data-access-layer/event-sourced-sqlite/progress/queries";
-import type { WatchlistSummary } from "@/data-access-layer/event-sourced/rows/watchlist-rows";
-import { createWatchlistMutation, useWatchlists } from "@/data-access-layer/event-sourced-sqlite/watchlist-queries";
+import { useLibraryDb } from "@/data-access-layer/library/provider";
+import type { ReadyCount } from "@/data-access-layer/library/progress/progress-rows";
+import { useReadyCounts } from "@/data-access-layer/library/progress/queries";
+import type { WatchlistSummary } from "@/data-access-layer/library/lists";
+import { createWatchlistMutation, useWatchlists } from "@/data-access-layer/library/watchlist-queries";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { formatAgo } from "@/lib/format-ago";
 import { countTitles } from "./list-view-options";
@@ -27,8 +26,8 @@ export function ListsScreen() {
   const { top } = useSafeAreaInsets();
   const router = useRouter();
   const bottomInset = useFloatingTabBarInset();
-  const db = useListsDb();
-  const { lists, isLoading } = useWatchlists();
+  const db = useLibraryDb();
+  const lists = useWatchlists();
   const readyCounts = useReadyCounts();
   const { mutateAsync: create } = useMutation(createWatchlistMutation(db));
   const [naming, setNaming] = useState(false);
@@ -38,10 +37,10 @@ export function ListsScreen() {
   // Nothing to see here yet, so start where you can find something.
   useFocusEffect(
     useCallback(() => {
-      if (isLoading || hasOpened) return;
+      if (hasOpened) return;
       hasOpened = true;
       if (untouched) router.navigate("/discover");
-    }, [isLoading, untouched, router]),
+    }, [untouched, router]),
   );
 
   return (
@@ -61,9 +60,7 @@ export function ListsScreen() {
         </Pressable>
       </View>
 
-      {isLoading ? (
-        <LoadingScreen label="Loading your lists…" />
-      ) : untouched ? (
+      {untouched ? (
         <EmptyScreen
           icon="bookmark"
           tone="primary"

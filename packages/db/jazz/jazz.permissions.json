@@ -1,0 +1,88 @@
+{
+  "$schema": "https://jazz.tools/schemas/jazz.permissions.v1.json",
+  "$generated": {
+    "by": "jazz-tools generate from schema.ts — edit the TypeScript, not this file",
+    "sha256": "c0a796ccd2f631a84482be1f099a6eae21991945cccf06c4ab03d1c9f2f5ec01"
+  },
+  "tables": {
+    "catalogue_seasons": {
+      "read": "$createdBy = session.user",
+      "insert": "true",
+      "update": "$createdBy = session.user",
+      "delete": "$createdBy = session.user"
+    },
+    "catalogue_titles": {
+      "read": "$createdBy = session.user",
+      "insert": "true",
+      "update": "$createdBy = session.user",
+      "delete": "$createdBy = session.user"
+    },
+    "list_members": {
+      "read": {
+        "anyOf": [
+          "account = session.user",
+          "exists watchlists(id = this.list_id, $createdBy = session.user)"
+        ]
+      },
+      "insert": "exists watchlists(id = this.list_id, $createdBy = session.user)",
+      "update": "exists watchlists(id = this.list_id, $createdBy = session.user)",
+      "delete": {
+        "anyOf": [
+          "account = session.user",
+          "exists watchlists(id = this.list_id, $createdBy = session.user)"
+        ]
+      }
+    },
+    "muted_titles": {
+      "read": "$createdBy = session.user",
+      "insert": "true",
+      "update": "$createdBy = session.user",
+      "delete": "$createdBy = session.user"
+    },
+    "watched_episodes": {
+      "read": "$createdBy = session.user",
+      "insert": "true",
+      "update": "$createdBy = session.user",
+      "delete": "$createdBy = session.user"
+    },
+    "watched_movies": {
+      "read": "$createdBy = session.user",
+      "insert": "true",
+      "update": "$createdBy = session.user",
+      "delete": "$createdBy = session.user"
+    },
+    "watchlist_items": {
+      "read": "allowedTo.read(list)",
+      "insert": {
+        "anyOf": [
+          "exists watchlists(id = this.list_id, $createdBy = session.user)",
+          "exists list_members(list_id = this.list_id, account = session.user, role = 'editor')"
+        ]
+      },
+      "update": {
+        "anyOf": [
+          "exists watchlists(id = this.list_id, $createdBy = session.user)",
+          "exists list_members(list_id = this.list_id, account = session.user, role = 'editor')"
+        ]
+      },
+      "delete": {
+        "anyOf": [
+          "exists watchlists(id = this.list_id, $createdBy = session.user)",
+          "exists list_members(list_id = this.list_id, account = session.user, role = 'editor')"
+        ]
+      }
+    },
+    "watchlists": {
+      "read": {
+        "anyOf": [
+          "$createdBy = session.user",
+          "visibility = 'public'",
+          "exists list_members(list_id = this.id, account = session.user)"
+        ]
+      },
+      "insert": "true",
+      "update": "$createdBy = session.user",
+      "delete": "$createdBy = session.user"
+    }
+  }
+}

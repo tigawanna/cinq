@@ -11,8 +11,8 @@ import {
   loadSeasonMutation,
   setSeasonWatchedMutation,
   useSeason,
-} from "@/data-access-layer/event-sourced-sqlite/progress/queries";
-import { useListsDb } from "@/data-access-layer/event-sourced-sqlite/provider";
+} from "@/data-access-layer/library/progress/queries";
+import { useLibraryDb } from "@/data-access-layer/library/provider";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { useToday } from "@/hooks/use-today";
 import { EpisodeRow, isOut } from "./EpisodeRow";
@@ -24,13 +24,13 @@ export function SeasonScreen({ showId, season }: { showId: number; season: numbe
   const { top, bottom } = useSafeAreaInsets();
   const router = useRouter();
   const today = useToday();
-  const db = useListsDb();
+  const db = useLibraryDb();
   const { season: facts, episodes } = useSeason(showId, season);
   const { mutate: load, ...loading } = useMutation(loadSeasonMutation(db));
   const watchSeason = useMutation(setSeasonWatchedMutation(db));
   const { tick, question, couldNotLoadEarlier } = useEpisodeTicks(showId);
 
-  const mustLoad = facts?.is_loaded === 0;
+  const mustLoad = facts?.is_loaded === false;
   useEffect(() => {
     if (mustLoad) load({ showId, season });
   }, [mustLoad, load, showId, season]);

@@ -15,9 +15,9 @@ import {
   setSeasonWatchedMutation,
   useShow,
   useShowEpisodes,
-} from "@/data-access-layer/event-sourced-sqlite/progress/queries";
-import type { SeasonProgress } from "@/data-access-layer/event-sourced-sqlite/progress/progress-rows";
-import { useListsDb } from "@/data-access-layer/event-sourced-sqlite/provider";
+} from "@/data-access-layer/library/progress/queries";
+import type { SeasonProgress } from "@/data-access-layer/library/progress/progress-rows";
+import { useLibraryDb } from "@/data-access-layer/library/provider";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { useToday } from "@/hooks/use-today";
 import { formatDate } from "@/lib/calendar-date";
@@ -35,7 +35,7 @@ export function ShowScreen({ id, title }: { id: number; title: string }) {
   const router = useRouter();
   const openTitle = useOpenTitle();
   const today = useToday();
-  const db = useListsDb();
+  const db = useLibraryDb();
   const { progress, seasons } = useShow(id);
   const episodes = useShowEpisodes(id);
   const { mutate: setSeasonWatched } = useMutation(setSeasonWatchedMutation(db));
@@ -212,8 +212,8 @@ function SeasonHeader({
 /** An open season without episodes: specials are only fetched when someone opens them. */
 function NoEpisodes({ showId, season }: { showId: number; season: SeasonProgress }) {
   const { colors } = useAppTheme();
-  const { mutate: load, isError } = useMutation(loadSeasonMutation(useListsDb()));
-  const mustLoad = season.is_loaded === 0;
+  const { mutate: load, isError } = useMutation(loadSeasonMutation(useLibraryDb()));
+  const mustLoad = !season.is_loaded;
   useEffect(() => {
     if (mustLoad) load({ showId, season: season.season });
   }, [mustLoad, load, showId, season.season]);

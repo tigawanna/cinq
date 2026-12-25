@@ -1,10 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
-import { BackupError } from "@/data-access-layer/event-sourced/backup/format";
-import { useListsDb } from "@/data-access-layer/event-sourced-sqlite/provider";
+import { BackupError } from "@/data-access-layer/library/backup/format";
+import { useLibraryDb } from "@/data-access-layer/library/provider";
 import {
   exportWatchlistsMutation,
   importWatchlistsMutation,
-} from "@/data-access-layer/event-sourced-sqlite/watchlist-queries";
+} from "@/data-access-layer/library/watchlist-queries";
 import { MutationButton } from "@/lib/tanstack/query/MutationButton";
 import { Divider, Row, Section } from "./settings-ui";
 
@@ -27,7 +27,7 @@ function describeImport(result: { lists: number; added: number; skipped: number;
 
 /** Moves the lists between phones, or to Drive, as a file. No account needed. */
 export function BackupSection() {
-  const db = useListsDb();
+  const db = useLibraryDb();
   const exporting = useMutation(exportWatchlistsMutation(db));
   const importing = useMutation(importWatchlistsMutation(db));
 

@@ -1,9 +1,10 @@
-import { sql } from "drizzle-orm";
+import { app } from "@cinq/db/jazz";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { seasonSections } from "@/components/progress/season-sections";
-import { DEFAULT_LIST_ID, type WatchlistItem } from "@/data-access-layer/event-sourced/rows/watchlist-rows";
-import { createSqliteDbHandle, type SqliteDb } from "@/data-access-layer/event-sourced-sqlite/database";
-import { pruneCatalogue, storeTitle } from "@/data-access-layer/event-sourced-sqlite/progress/catalogue-rows";
+import { DEFAULT_LIST_ID } from "@/data-access-layer/library/lists";
+import type { LibraryDb } from "@/data-access-layer/library/jazz";
+import { readLibrary } from "@/data-access-layer/library/library";
+import { pruneCatalogue, storeTitle } from "@/data-access-layer/library/progress/catalogue-rows";
 import {
   hasUnwatchedBefore,
   readEpisodes,
@@ -14,28 +15,26 @@ import {
   readSeasons,
   readShow,
   readShowProgress,
-} from "@/data-access-layer/event-sourced-sqlite/progress/progress-rows";
+} from "@/data-access-layer/library/progress/progress-rows";
 import {
   loadMissingSeasons,
   loadSeason,
   saveOpenedTitle,
   refreshCatalogue,
   saveToCatalogue,
-} from "@/data-access-layer/event-sourced-sqlite/progress/refresh-catalogue";
+} from "@/data-access-layer/library/progress/refresh-catalogue";
 import {
   setEpisodeWatched,
   setMovieWatched,
   setSeasonWatched,
   setWatchedUpTo,
-} from "@/data-access-layer/event-sourced-sqlite/progress/watched-rows";
-import { createWatchlist, restoreToList, toggleInList } from "@/data-access-layer/event-sourced-sqlite/watchlist-rows";
+} from "@/data-access-layer/library/progress/watched-rows";
+import { createWatchlist, restoreToList, toggleInList } from "@/data-access-layer/library/watchlist-rows";
 import { phoneRegion, useDataSource } from "@/store/data-source-store";
-import { addMovie, addShow, createFolder, sameDay, weekly } from "./progress-world";
+import { openPhone, type Phone } from "./fake-jazz";
+import { addMovie, addShow, sameDay, weekly } from "./progress-world";
 
-const fake = await vi.hoisted(async () => (await import("./fake-expo-sqlite")).createFakeExpoSqlite());
 const tmdb = await vi.hoisted(async () => (await import("./progress-world")).createFakeTmdb());
-vi.mock("expo-sqlite", () => fake.sqlite);
-vi.mock("expo-file-system", () => fake.fileSystem);
 vi.mock("expo-secure-store", () => ({ getItemAsync: async () => null }));
 vi.mock("@react-native-async-storage/async-storage", () => ({
   default: { getItem: async () => null, setItem: async () => undefined },
@@ -44,23 +43,20 @@ vi.mock("@/data-access-layer/tmdb/api", () => ({ fetchDetails: tmdb.fetchDetails
 
 const TODAY = "2027-01-15";
 const DAY = 86_400_000;
-const handle = createSqliteDbHandle("progress.sqlite");
-let folder: ReturnType<typeof createFolder>;
-let db: SqliteDb;
+let phone: Phone;
+let db: LibraryDb;
 
 beforeEach(async () => {
-  // Only the clock, so that promises still work.
+  // Only the clock, so that Jazz and promises still work.
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(2027, 0, 15, 12) });
-  folder = createFolder();
-  fake.files.directory = folder.path;
   tmdb.reset();
   useDataSource.setState({ source: "device", tmdbKey: "test", region: "KE" });
-  db = await handle.ensureDb();
+  phone = await openPhone();
+  db = phone.db;
 });
 afterEach(async () => {
-  await handle.close();
-  folder.remove();
   vi.useRealTimers();
+  await phone.close();
 });
 
 const save = (media_type: "movie" | "tv", id: number, listId = DEFAULT_LIST_ID) =>
@@ -76,7 +72,8 @@ async function follow(...show: Parameters<typeof addShow> extends [unknown, ...i
   await refreshCatalogue(db);
 }
 
-const show = (today = TODAY) => readShowProgress(db, today)[0];
+const read = () => readLibrary(db);
+const show = async (today = TODAY) => readShowProgress(await read(), today)[0];
 const watch = (season: number, episode: number, showId = 1) =>
   setEpisodeWatched({ db, showId, season, episode, watched: true });
 const watchUpTo = (season: number, episode: number, today = TODAY) =>
@@ -85,48 +82,48 @@ const watchUpTo = (season: number, episode: number, today = TODAY) =>
 describe("release patterns", () => {
   it("a whole season on one day", async () => {
     await follow(1, { 1: sameDay("2027-01-20", 8) });
-    expect(show()).toMatchObject({ state: "upcoming", aired: 0, season: 1, episode: 1, last_episode_that_day: 8 });
-    expect(readSeasonRuns(db, TODAY)).toMatchObject([
-      { state: "coming", start_date: "2027-01-20", last_date: "2027-01-20", is_open: 0, next_first: 1, next_last: 8 },
+    expect(await show()).toMatchObject({ state: "upcoming", aired: 0, season: 1, episode: 1, last_episode_that_day: 8 });
+    expect(readSeasonRuns(await read(), TODAY)).toMatchObject([
+      { state: "coming", start_date: "2027-01-20", last_date: "2027-01-20", is_open: false, next_first: 1, next_last: 8 },
     ]);
-    expect(readSeasonRuns(db, "2027-01-20")).toMatchObject([{ state: "running", next_date: "2027-01-20" }]);
-    expect(readSeasonRuns(db, "2027-01-21")).toMatchObject([{ state: "ended", next_date: null }]);
-    expect(show("2027-01-20")).toMatchObject({ state: "ready", aired: 8, watched: 0, episode: 1 });
+    expect(readSeasonRuns(await read(), "2027-01-20")).toMatchObject([{ state: "running", next_date: "2027-01-20" }]);
+    expect(readSeasonRuns(await read(), "2027-01-21")).toMatchObject([{ state: "ended", next_date: null }]);
+    expect(await show("2027-01-20")).toMatchObject({ state: "ready", aired: 8, watched: 0, episode: 1 });
     await watchUpTo(1, 3, "2027-01-20");
-    expect(show("2027-01-20")).toMatchObject({ aired: 8, watched: 3, episode: 4, last_episode_that_day: 8 });
+    expect(await show("2027-01-20")).toMatchObject({ aired: 8, watched: 3, episode: 4, last_episode_that_day: 8 });
   });
 
   it("two halves", async () => {
     await follow(1, { 1: [...sameDay("2027-01-10", 4), ...sameDay("2027-02-26", 4)] });
-    expect(show()).toMatchObject({ state: "ready", aired: 4, episode: 1, last_episode_that_day: 4 });
+    expect(await show()).toMatchObject({ state: "ready", aired: 4, episode: 1, last_episode_that_day: 4 });
     await setSeasonWatched({ db, showId: 1, season: 1, today: TODAY, watched: true });
-    expect(show()).toMatchObject({
+    expect(await show()).toMatchObject({
       state: "upcoming",
       watched: 4,
       episode: 5,
       last_episode_that_day: 8,
       air_date: "2027-02-26",
     });
-    expect(show("2027-02-26")).toMatchObject({ state: "ready", aired: 8, watched: 4 });
+    expect(await show("2027-02-26")).toMatchObject({ state: "ready", aired: 8, watched: 4 });
   });
 
   it("three at once, then one a week", async () => {
     await follow(1, { 1: [...sameDay("2027-01-13", 3), ...weekly("2027-01-20", 5)] });
-    expect(show()).toMatchObject({ state: "ready", aired: 3, last_episode_that_day: 3 });
-    expect(readSeasonRuns(db, TODAY)).toMatchObject([
+    expect(await show()).toMatchObject({ state: "ready", aired: 3, last_episode_that_day: 3 });
+    expect(readSeasonRuns(await read(), TODAY)).toMatchObject([
       { state: "running", start_date: "2027-01-13", last_date: "2027-02-17", next_first: 4, next_last: 4 },
     ]);
     await watchUpTo(1, 3);
-    expect(show()).toMatchObject({ state: "upcoming", episode: 4, last_episode_that_day: 4, air_date: "2027-01-20" });
+    expect(await show()).toMatchObject({ state: "upcoming", episode: 4, last_episode_that_day: 4, air_date: "2027-01-20" });
   });
 
   it("one a week, with a late change of date", async () => {
     await follow(1, { 1: weekly("2027-01-01", 6) });
     await watchUpTo(1, 3);
-    expect(show()).toMatchObject({ state: "upcoming", aired: 3, watched: 3, episode: 4, air_date: "2027-01-22" });
+    expect(await show()).toMatchObject({ state: "upcoming", aired: 3, watched: 3, episode: 4, air_date: "2027-01-22" });
     addShow(tmdb, 1, { 1: [...weekly("2027-01-01", 3), ...weekly("2027-02-05", 3)] });
     await refreshCatalogue(db, { force: true });
-    expect(show()).toMatchObject({ state: "upcoming", watched: 3, episode: 4, air_date: "2027-02-05" });
+    expect(await show()).toMatchObject({ state: "upcoming", watched: 3, episode: 4, air_date: "2027-02-05" });
   });
 });
 
@@ -137,18 +134,18 @@ describe("seasons in the calendar", () => {
     await save("tv", 2);
     await save("tv", 2, other.id);
     await follow(1, { 0: ["2027-01-01"], 1: weekly("2026-07-01", 4), 2: ["2027-03-01", null, null], 3: [null] });
-    const runs = readSeasonRuns(db, TODAY);
+    const runs = readSeasonRuns(await read(), TODAY);
     expect(runs.map((run) => [run.show_id, run.season, run.state, run.is_open])).toEqual([
-      [1, 1, "ended", 0],
-      [2, 1, "running", 0],
-      [1, 2, "coming", 1],
+      [1, 1, "ended", false],
+      [2, 1, "running", false],
+      [1, 2, "coming", true],
     ]);
   });
 
   it("keeps a season running in a break, but not for ever", async () => {
     await follow(1, { 1: ["2026-12-20", "2026-12-27", null] });
-    expect(readSeasonRuns(db, TODAY)).toMatchObject([{ state: "running", next_date: null, next_first: null }]);
-    expect(readSeasonRuns(db, "2027-06-01")).toMatchObject([{ state: "ended" }]);
+    expect(readSeasonRuns(await read(), TODAY)).toMatchObject([{ state: "running", next_date: null, next_first: null }]);
+    expect(readSeasonRuns(await read(), "2027-06-01")).toMatchObject([{ state: "ended" }]);
   });
 });
 
@@ -157,11 +154,11 @@ describe("a show's own screen", () => {
     await follow(1, { 0: ["2027-01-01"], 2: sameDay("2027-01-01", 2), 1: sameDay("2026-01-01", 3) });
     await loadSeason({ db, showId: 1, season: 0 });
     await watch(1, 2);
-    const episodes = readEpisodes(db, 1);
+    const episodes = readEpisodes(await read(), 1);
     expect(episodes.map((row) => [row.season, row.episode, row.is_watched])).toEqual([
-      [1, 1, 0], [1, 2, 1], [1, 3, 0], [2, 1, 0], [2, 2, 0], [0, 1, 0],
+      [1, 1, false], [1, 2, true], [1, 3, false], [2, 1, false], [2, 2, false], [0, 1, false],
     ]);
-    const sections = seasonSections(readSeasons(db, 1, TODAY), episodes, new Set([2]));
+    const sections = seasonSections(readSeasons(await read(), 1, TODAY), episodes, new Set([2]));
     expect(sections.map(({ season, isOpen, data }) => [season.season, isOpen, data.length])).toEqual([
       [1, false, 0], [2, true, 2], [0, false, 0],
     ]);
@@ -170,8 +167,8 @@ describe("a show's own screen", () => {
   it("stays quick with a thousand episodes", async () => {
     await follow(1, Object.fromEntries(Array.from({ length: 40 }, (_, index) => [index + 1, sameDay("2020-01-01", 25)])));
     const started = performance.now();
-    const all = readEpisodes(db, 1);
-    const sections = seasonSections(readSeasons(db, 1, TODAY), all, new Set(all.map((row) => row.season)));
+    const all = readEpisodes(await read(), 1);
+    const sections = seasonSections(readSeasons(await read(), 1, TODAY), all, new Set(all.map((row) => row.season)));
     expect(performance.now() - started).toBeLessThan(500);
     expect(sections.reduce((count, section) => count + section.data.length, 0)).toBe(1000);
   });
@@ -186,28 +183,28 @@ describe("one list", () => {
     await save("movie", 5, other.id);
     await save("tv", 2, other.id);
     await follow(1, { 1: sameDay("2027-01-01", 2) });
-    expect(readShowProgress(db, TODAY).map(({ id }) => id)).toEqual([1, 2]);
-    expect(readShowProgress(db, TODAY, other.id).map(({ id }) => id)).toEqual([2]);
-    expect(readMovies(db, TODAY, DEFAULT_LIST_ID)).toEqual([]);
-    expect(readMovies(db, TODAY, other.id)).toHaveLength(1);
-    expect(Object.fromEntries(readReadyCounts(db, TODAY))).toEqual({
+    expect(readShowProgress(await read(), TODAY).map(({ id }) => id)).toEqual([1, 2]);
+    expect(readShowProgress(await read(), TODAY, other.id).map(({ id }) => id)).toEqual([2]);
+    expect(readMovies(await read(), TODAY, DEFAULT_LIST_ID)).toEqual([]);
+    expect(readMovies(await read(), TODAY, other.id)).toHaveLength(1);
+    expect(Object.fromEntries(readReadyCounts(await read(), TODAY))).toEqual({
       [DEFAULT_LIST_ID]: { ready: 1, in_theatres: 0 },
       [other.id]: { ready: 0, in_theatres: 1 },
     });
-    expect(readReadyCounts(db, TODAY).get(empty.id)).toBeUndefined();
+    expect(readReadyCounts(await read(), TODAY).get(empty.id)).toBeUndefined();
     await setMovieWatched({ db, id: 5, watched: true });
-    expect(readReadyCounts(db, TODAY).has(other.id)).toBe(false);
+    expect(readReadyCounts(await read(), TODAY).has(other.id)).toBe(false);
   });
 
   it("puts a removed title back where it was", async () => {
     const list = await createWatchlist({ db, name: "Other" });
     await save("movie", 5, list.id);
-    const before = db.db.all<WatchlistItem>(sql`SELECT * FROM watchlist_items`);
+    const before = (await read()).items;
     await save("movie", 5, list.id);
-    expect(db.db.all(sql`SELECT * FROM watchlist_items`)).toEqual([]);
+    expect((await read()).items).toEqual([]);
     vi.setSystemTime(new Date(2027, 0, 16));
     await restoreToList({ db, item: before[0]! });
-    expect(db.db.all(sql`SELECT * FROM watchlist_items`)).toEqual(before);
+    expect((await read()).items).toEqual(before);
   });
 });
 
@@ -215,15 +212,16 @@ describe("where you are in a show", () => {
   it("knows waiting and finished, and ignores specials", async () => {
     await follow(1, { 0: ["2027-01-01"], 1: sameDay("2026-01-01", 2) });
     await watchUpTo(1, 2);
-    expect(show()).toMatchObject({ state: "waiting", aired: 2, watched: 2, episode: null });
+    expect(await show()).toMatchObject({ state: "waiting", aired: 2, watched: 2, episode: null });
     addShow(tmdb, 1, { 0: ["2027-01-01"], 1: sameDay("2026-01-01", 2) }, { status: "Ended" });
     await refreshCatalogue(db, { force: true });
-    expect(show()).toMatchObject({ state: "finished" });
+    expect(await show()).toMatchObject({ state: "finished" });
     addShow(tmdb, 1, { 1: sameDay("2026-01-01", 2), 2: [null, null] });
-    db.db.run(sql`UPDATE catalogue_titles SET refresh_after = 0`);
+    // An ended show is asked about once a month.
+    vi.setSystemTime(Date.now() + 31 * DAY);
     await refreshCatalogue(db);
     // A new season without dates: there is a next episode, but nothing to wait for yet.
-    expect(show()).toMatchObject({ state: "waiting", season: 2, episode: 1, air_date: null });
+    expect(await show()).toMatchObject({ state: "waiting", season: 2, episode: 1, air_date: null });
   });
 
   it("puts what you can watch first, then by date", async () => {
@@ -233,7 +231,7 @@ describe("where you are in a show", () => {
     for (const id of [1, 2, 3, 4]) await save("tv", id);
     await refreshCatalogue(db);
     // TMDB doesn't know show 4.
-    expect(readShowProgress(db, TODAY).map(({ id, state }) => [id, state])).toEqual([
+    expect(readShowProgress(await read(), TODAY).map(({ id, state }) => [id, state])).toEqual([
       [3, "ready"],
       [2, "upcoming"],
       [1, "upcoming"],
@@ -245,87 +243,88 @@ describe("where you are in a show", () => {
     await follow(1, { 1: sameDay("2027-01-01", 3) });
     const other = await createWatchlist({ db, name: "Other" });
     await save("tv", 1, other.id);
-    expect(readShowProgress(db, TODAY)).toMatchObject([{ aired: 3, watched: 0 }]);
+    expect(readShowProgress(await read(), TODAY)).toMatchObject([{ aired: 3, watched: 0 }]);
     await toggleInList({ db, listId: other.id, media: { id: 1, media_type: "tv" } as never });
     await watch(1, 1);
-    expect(readShowProgress(db, TODAY)).toMatchObject([{ aired: 3, watched: 1 }]);
+    expect(readShowProgress(await read(), TODAY)).toMatchObject([{ aired: 3, watched: 1 }]);
   });
 
   it("marks up to an episode, without specials or what isn't out", async () => {
     await follow(1, { 0: ["2026-01-01"], 1: sameDay("2026-01-01", 3), 2: weekly("2027-01-08", 3) });
-    expect(hasUnwatchedBefore(db, 1, 2, 2, TODAY)).toBe(true);
-    expect(hasUnwatchedBefore(db, 1, 1, 1, TODAY)).toBe(false);
+    expect(hasUnwatchedBefore(await read(), 1, 2, 2, TODAY)).toBe(true);
+    expect(hasUnwatchedBefore(await read(), 1, 1, 1, TODAY)).toBe(false);
     await watchUpTo(2, 3);
-    expect(hasUnwatchedBefore(db, 1, 2, 3, TODAY)).toBe(false);
-    expect(readSeasons(db, 1, TODAY)).toMatchObject([
+    expect(hasUnwatchedBefore(await read(), 1, 2, 3, TODAY)).toBe(false);
+    expect(readSeasons(await read(), 1, TODAY)).toMatchObject([
       { season: 1, aired: 3, watched: 3 },
       { season: 2, aired: 2, watched: 2 },
-      { season: 0, aired: 0, watched: 0, is_loaded: 0 },
+      { season: 0, aired: 0, watched: 0, is_loaded: false },
     ]);
     await setSeasonWatched({ db, showId: 1, season: 1, today: TODAY, watched: false });
-    expect(show()).toMatchObject({ season: 1, episode: 1, watched: 2 });
+    expect(await show()).toMatchObject({ season: 1, episode: 1, watched: 2 });
   });
 
-  it("marking twice records one change", async () => {
+  it("marking twice keeps the first time", async () => {
     await follow(1, { 1: sameDay("2026-01-01", 3) });
-    const changes: string[] = [];
-    db.events.subscribe(({ collections }) => void changes.push(...collections.keys()));
     await watch(1, 1);
+    const before = (await read()).watchedEpisodes;
+    vi.setSystemTime(Date.now() + DAY);
     await watch(1, 1);
     await watchUpTo(1, 1);
-    expect(changes).toEqual(["watched_episodes"]);
+    expect((await read()).watchedEpisodes).toEqual(before);
+    expect(await db.db.all(app.watched_episodes)).toHaveLength(1);
   });
 
   it("watching an episode saves a show that was only opened", async () => {
     await saveToCatalogue(db, addShow(tmdb, 1, { 1: sameDay("2026-01-01", 3) }));
-    expect(readShowProgress(db, TODAY)).toEqual([]);
-    expect(readShow(db, 1, TODAY)).toMatchObject({ state: "ready", episode: 1 });
+    expect(readShowProgress(await read(), TODAY)).toEqual([]);
+    expect(readShow(await read(), 1, TODAY)).toMatchObject({ state: "ready", episode: 1 });
     await watch(1, 1);
-    expect(show()).toMatchObject({ id: 1, title: "Show 1", watched: 1 });
-    expect(db.savedTitles.getSnapshot().get("tv:1")).toEqual([DEFAULT_LIST_ID]);
+    expect(await show()).toMatchObject({ id: 1, title: "Show 1", watched: 1 });
+    expect((await read()).items).toMatchObject([{ id: 1, list_id: DEFAULT_LIST_ID }]);
   });
 
   it("asks for no episodes of a show that is only opened, until you mark them", async () => {
     const details = addShow(tmdb, 1, { 1: sameDay("2026-01-01", 3), 2: sameDay("2027-01-01", 3) });
     await saveOpenedTitle(db, details);
     expect(tmdb.requests).toEqual([]);
-    expect(hasUnwatchedBefore(db, 1, 2, 1, TODAY)).toBe(true);
+    expect(hasUnwatchedBefore(await read(), 1, 2, 1, TODAY)).toBe(true);
     await loadSeason({ db, showId: 1, season: 2 });
     await loadMissingSeasons(db, 1);
     await watchUpTo(2, 1);
-    expect(show()).toMatchObject({ aired: 6, watched: 4, season: 2, episode: 2 });
+    expect(await show()).toMatchObject({ aired: 6, watched: 4, season: 2, episode: 2 });
   });
 
   it("loads specials when they are opened", async () => {
     await follow(1, { 0: ["2026-01-01"], 1: ["2026-01-01"] });
-    expect(readEpisodes(db, 1, 0)).toEqual([]);
+    expect(readEpisodes(await read(), 1, 0)).toEqual([]);
     await loadSeason({ db, showId: 1, season: 0 });
-    expect(readEpisodes(db, 1, 0)).toMatchObject([{ episode: 1, air_date: "2026-01-01", is_watched: 0 }]);
+    expect(readEpisodes(await read(), 1, 0)).toMatchObject([{ episode: 1, air_date: "2026-01-01", is_watched: false }]);
   });
 
   it("splits a long show over several requests", async () => {
     await follow(1, Object.fromEntries(Array.from({ length: 45 }, (_, index) => [index + 1, ["2020-01-01"]])));
     expect(tmdb.requests.filter((request) => request.includes("seasons"))).toHaveLength(3);
-    expect(show()).toMatchObject({ aired: 45 });
+    expect(await show()).toMatchObject({ aired: 45 });
   });
 });
 
 describe("movies", () => {
   async function addAndRead(...movie: Parameters<typeof addMovie> extends [unknown, ...infer Rest] ? Rest : never) {
     await saveToCatalogue(db, addMovie(tmdb, ...movie));
-    return readMovie(db, movie[0], TODAY);
+    return readMovie(await read(), movie[0], TODAY);
   }
 
   it("goes from announced to digital", async () => {
     expect(await addAndRead(1, {})).toMatchObject({ state: "announced", next_date: null });
     const dates = { KE: { theatrical: "2027-02-01", digital: "2027-05-01" } };
     await addAndRead(1, dates);
-    const on = (today: string) => readMovie(db, 1, today);
-    expect(on("2027-01-31")).toMatchObject({ state: "coming", next_date: "2027-02-01", theatrical_country: "KE" });
-    expect(on("2027-02-01")).toMatchObject({ state: "in_theatres", next_date: "2027-05-01" });
-    expect(on("2027-04-01")).toMatchObject({ state: "in_theatres" });
-    expect(on("2027-04-02")).toMatchObject({ state: "released", next_date: "2027-05-01" });
-    expect(on("2027-05-01")).toMatchObject({ state: "digital", next_date: null });
+    const on = async (today: string) => readMovie(await read(), 1, today);
+    expect(await on("2027-01-31")).toMatchObject({ state: "coming", next_date: "2027-02-01", theatrical_country: "KE" });
+    expect(await on("2027-02-01")).toMatchObject({ state: "in_theatres", next_date: "2027-05-01" });
+    expect(await on("2027-04-01")).toMatchObject({ state: "in_theatres" });
+    expect(await on("2027-04-02")).toMatchObject({ state: "released", next_date: "2027-05-01" });
+    expect(await on("2027-05-01")).toMatchObject({ state: "digital", next_date: null });
   });
 
   it("uses the dates of your country, and else of the US", async () => {
@@ -357,7 +356,7 @@ describe("movies", () => {
     await refreshCatalogue(db);
     useDataSource.setState({ region: "GB" });
     await refreshCatalogue(db);
-    expect(readMovies(db, TODAY)).toMatchObject([{ theatrical_date: "2027-03-01" }]);
+    expect(readMovies(await read(), TODAY)).toMatchObject([{ theatrical_date: "2027-03-01" }]);
   });
 
   it("orders them: watchable, theatres, coming by date, watched last", async () => {
@@ -369,20 +368,18 @@ describe("movies", () => {
     for (const id of [1, 2, 3, 4, 5]) await save("movie", id);
     await refreshCatalogue(db);
     await setMovieWatched({ db, id: 5, watched: true });
-    expect(readMovies(db, TODAY).map((movie) => movie.id)).toEqual([4, 3, 2, 1, 5]);
+    expect(readMovies(await read(), TODAY).map((movie) => movie.id)).toEqual([4, 3, 2, 1, 5]);
   });
 });
 
 describe("without a connection", () => {
-  it("shows progress and marks episodes after a restart", async () => {
+  it("shows progress and marks episodes", async () => {
     await follow(1, { 1: weekly("2027-01-01", 6) });
     tmdb.offline = true;
-    await handle.close();
-    db = await handle.ensureDb();
     await watchUpTo(1, 3);
-    expect(show()).toMatchObject({ state: "upcoming", watched: 3, air_date: "2027-01-22" });
+    expect(await show()).toMatchObject({ state: "upcoming", watched: 3, air_date: "2027-01-22" });
     // Nothing was fetched, and a week later the next one is there all the same.
-    expect(show("2027-01-22")).toMatchObject({ state: "ready", episode: 4 });
+    expect(await show("2027-01-22")).toMatchObject({ state: "ready", episode: 4 });
   });
 
   it("says a new show is loading, and gets it once there is a connection", async () => {
@@ -390,10 +387,10 @@ describe("without a connection", () => {
     tmdb.offline = true;
     await save("tv", 1);
     await expect(refreshCatalogue(db)).rejects.toMatchObject({ code: "network_error" });
-    expect(show()).toMatchObject({ state: "loading", title: "Saved 1" });
+    expect(await show()).toMatchObject({ state: "loading", title: "Saved 1" });
     tmdb.offline = false;
     await refreshCatalogue(db);
-    expect(show()).toMatchObject({ state: "ready", title: "Saved 1" });
+    expect(await show()).toMatchObject({ state: "ready", title: "Saved 1" });
   });
 });
 
@@ -409,12 +406,13 @@ describe("refreshing", () => {
   });
 
   it("leaves room for browsing when the Cinq server is asked", async () => {
-    vi.useFakeTimers({ now: new Date(2027, 0, 15, 12) });
     useDataSource.setState({ source: "server" });
     for (const id of [1, 2, 3]) {
       addMovie(tmdb, id, {});
       await save("movie", id);
     }
+    // After saving: Jazz needs real timers.
+    vi.useFakeTimers({ now: new Date(2027, 0, 15, 12) });
     const refresh = refreshCatalogue(db);
     await vi.advanceTimersByTimeAsync(1000);
     expect(tmdb.requests).toHaveLength(1);
@@ -428,49 +426,37 @@ describe("refreshing", () => {
     await watch(2, 1);
     addShow(tmdb, 1, { 1: sameDay("2027-01-01", 2) });
     await refreshCatalogue(db, { force: true });
-    expect(show()).toMatchObject({ aired: 2, watched: 0 });
+    expect(await show()).toMatchObject({ aired: 2, watched: 0 });
     addShow(tmdb, 1, { 1: sameDay("2027-01-01", 2), 2: sameDay("2027-01-01", 1) });
     await refreshCatalogue(db, { force: true });
-    expect(show()).toMatchObject({ aired: 3, watched: 1 });
+    expect(await show()).toMatchObject({ aired: 3, watched: 1 });
   });
 
   it("forgets titles that were only opened, a month later", async () => {
     await follow(1, { 1: ["2027-01-01"] });
     await saveToCatalogue(db, addShow(tmdb, 2, { 1: ["2027-01-01"] }));
     await pruneCatalogue(db, Date.now() + 31 * DAY);
-    expect(db.db.all(sql`SELECT id FROM catalogue_titles`)).toEqual([{ id: 1 }]);
-    expect(db.db.all(sql`SELECT DISTINCT show_id FROM catalogue_episodes`)).toEqual([{ show_id: 1 }]);
+    const { titles, seasons } = await read();
+    expect([[...titles.keys()], [...seasons.keys()]]).toEqual([["tv:1"], [1]]);
+    // And it can come back.
+    await saveToCatalogue(db, addShow(tmdb, 2, { 1: ["2027-01-01"] }));
+    expect((await read()).titles.size).toBe(2);
   });
 
-  it("doesn't record what TMDB says in the event log", async () => {
-    const changed: string[] = [];
-    db.events.subscribe(({ collections }) => void changed.push(...collections.keys()));
-    await saveToCatalogue(db, addShow(tmdb, 1, { 1: sameDay("2027-01-01", 10) }));
-    expect(changed).toEqual([]);
-    await watch(1, 1);
-    expect(changed.sort()).toEqual(["watched_episodes", "watchlist_items"]);
+  it("writes only the seasons that changed", async () => {
+    await follow(1, { 1: sameDay("2024-01-01", 3), 2: weekly("2027-01-08", 3) });
+    const written = async () => {
+      const rows = await db.db.all(app.catalogue_seasons.select("season", "$updatedAt"));
+      return new Map(rows.map((row) => [row.season, row.$updatedAt.getTime()]));
+    };
+    const before = await written();
+    vi.setSystemTime(Date.now() + DAY);
+    addShow(tmdb, 1, { 1: sameDay("2024-01-01", 3), 2: weekly("2027-02-08", 3) });
+    await refreshCatalogue(db, { force: true });
+    const after = await written();
+    expect(after.get(1)).toBe(before.get(1));
+    expect(after.get(2)).toBeGreaterThan(before.get(2)!);
   });
-
-  it("tells the screens", async () => {
-    const live = db.live(["watchlist_items", "catalogue_episodes"], () => readShowProgress(db, TODAY));
-    const seen: string[] = [];
-    live.subscribe(() => void seen.push(live.getSnapshot()[0]?.state ?? "none"));
-    await follow(1, { 1: ["2027-01-01"] });
-    expect(seen).toEqual(["loading", "ready"]);
-  });
-});
-
-it("finds everything through an index", async () => {
-  const plans: string[] = [];
-  const spy = vi.spyOn(db.db, "all").mockImplementation(((query: never) => {
-    spy.mockRestore();
-    const rows = db.db.all<{ detail: string }>(sql`EXPLAIN QUERY PLAN ${query}`);
-    plans.push(...rows.map((row) => row.detail));
-    return [];
-  }) as never);
-  readShowProgress(db, TODAY);
-  expect(plans.length).toBeGreaterThan(0);
-  expect(plans.filter((plan) => /SCAN (e|w|s|catalogue|watched)\b/.test(plan))).toEqual([]);
 });
 
 it("stores a show of 1,200 episodes quickly", async () => {
@@ -478,7 +464,7 @@ it("stores a show of 1,200 episodes quickly", async () => {
   const episodes = await tmdb.fetchEpisodes(1, [1]);
   await storeTitle({ db, details, episodes, region: "KE" });
   await setSeasonWatched({ db, showId: 1, season: 1, today: TODAY, watched: true });
-  expect(show()).toMatchObject({ aired: 1200, watched: 1200 });
+  expect(await show()).toMatchObject({ aired: 1200, watched: 1200 });
 });
 
 it("reads the country from the phone's language", () => {

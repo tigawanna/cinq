@@ -7,22 +7,27 @@
     ".": "./src/index.ts",
     "./schema": "./src/schema/index.ts",
     "./types": "./src/types.ts",
-    "./phone/private-lists": "./src/phone/private-lists.ts",
-    "./phone/private-lists/migrations": "./src/phone/private-lists.migrations.ts",
     "./phone/shared-lists": "./src/phone/shared-lists.ts",
     "./phone/shared-lists/migrations": "./src/phone/shared-lists.migrations.ts",
-    "./server": "./src/server/index.ts"
+    "./server": "./src/server/index.ts",
+    "./jazz": "./jazz/jazz.generated.ts",
+    "./jazz/permissions": "./jazz/jazz.permissions.json"
   },
   "scripts": {
     "check-types": "tsc --noEmit",
-    "db:generate": "drizzle-kit generate --config drizzle.private-lists.config.ts && drizzle-kit generate --config drizzle.shared-lists.config.ts && node scripts/embed-migrations.mjs",
+    "db:generate": "drizzle-kit generate --config drizzle.shared-lists.config.ts && node scripts/embed-migrations.mjs",
+    "jazz:generate": "jazz-tools generate --schema-dir jazz",
+    "jazz:check": "jazz-tools generate --schema-dir jazz --check",
     "test": "vp test run"
   },
   "dependencies": {
-    "drizzle-orm": "^0.45.2"
+    "drizzle-orm": "^0.45.2",
+    "jazz-tools": "2.0.0-beta.11",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "drizzle-kit": "^0.31.10",
-    "typescript": "7.1.2"
+    "typescript": "7.1.2",
+    "ws": "^8.18.0"
   }
 }

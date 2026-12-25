@@ -5,14 +5,14 @@ import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import type { Rect } from "@/components/shared/transitions/poster-flight";
-import { useListsDb } from "@/data-access-layer/event-sourced-sqlite/provider";
-import type { WatchlistSummary } from "@/data-access-layer/event-sourced/rows/watchlist-rows";
-import { useSavedIn } from "@/data-access-layer/event-sourced/saved-titles";
+import { useLibraryDb } from "@/data-access-layer/library/provider";
+import type { WatchlistSummary } from "@/data-access-layer/library/lists";
+import { useSavedIn } from "@/data-access-layer/library/saved-titles";
 import {
   createWatchlistMutation,
   toggleInListMutation,
   useWatchlists,
-} from "@/data-access-layer/event-sourced-sqlite/watchlist-queries";
+} from "@/data-access-layer/library/watchlist-queries";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { formatAgo } from "@/lib/format-ago";
 import type { MediaLike } from "@/types/unified-media";
@@ -29,7 +29,7 @@ const SHORT = 5;
 /** The quick-add popover and its "New watchlist" dialog. Goes above the navigator. */
 export function QuickAdd() {
   const { picking, naming, close } = useQuickAdd();
-  const db = useListsDb();
+  const db = useLibraryDb();
   const create = useMutation(createWatchlistMutation(db));
 
   if (naming) {
@@ -49,13 +49,13 @@ function ListPicker({ media, anchor, onClose }: { media: MediaLike; anchor: Rect
   const { colors } = useAppTheme();
   const frame = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
-  const db = useListsDb();
-  const { lists, isLoading } = useWatchlists();
+  const db = useLibraryDb();
+  const lists = useWatchlists();
   const savedIn = useSavedIn(media.media_type, media.id);
   const nameNewList = useQuickAdd((s) => s.nameNewList);
   const { mutate: toggle, error } = useMutation(toggleInListMutation(db));
   const [showAll, setShowAll] = useState(false);
-  const ordered = useStableOrder(lists, isLoading);
+  const ordered = useStableOrder(lists);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -129,10 +129,8 @@ function ListPicker({ media, anchor, onClose }: { media: MediaLike; anchor: Rect
 }
 
 /** Ticking a list makes it the most recent one; it must not jump away under the finger. */
-function useStableOrder(lists: WatchlistSummary[], isLoading: boolean): WatchlistSummary[] {
-  const [order, setOrder] = useState<string[] | null>(null);
-  if (!order && !isLoading) setOrder(lists.map((list) => list.id));
-  if (!order) return lists;
+function useStableOrder(lists: WatchlistSummary[]): WatchlistSummary[] {
+  const [order] = useState(() => lists.map((list) => list.id));
   return order.flatMap((id) => lists.find((list) => list.id === id) ?? []);
 }
 

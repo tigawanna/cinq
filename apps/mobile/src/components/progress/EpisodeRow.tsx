@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import type { EpisodeRow as Episode } from "@/data-access-layer/event-sourced-sqlite/progress/progress-rows";
+import type { EpisodeRow as Episode } from "@/data-access-layer/library/progress/progress-rows";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { formatDay } from "@/lib/calendar-date";
 import { formatRuntime } from "@/types/unified-media";
@@ -34,7 +34,7 @@ export const EpisodeRow = memo(function EpisodeRow({
       </View>
       {out || row.is_watched ? (
         <TickButton
-          isOn={row.is_watched === 1}
+          isOn={row.is_watched}
           label={`${episodeRange(row.season, row.episode)} watched`}
           onPress={() => onTick(row)}
         />

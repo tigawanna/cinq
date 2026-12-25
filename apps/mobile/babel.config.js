@@ -1,6 +1,7 @@
 module.exports = function (api) {
   api.cache(true);
   return {
-    presets: ["babel-preset-expo"],
+    // Jazz uses `import.meta`.
+    presets: [["babel-preset-expo", { unstable_transformImportMeta: true }]],
   };
 };

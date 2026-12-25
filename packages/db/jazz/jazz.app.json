@@ -1,0 +1,97 @@
+{
+  "$schema": "https://jazz.tools/schemas/jazz.app.v1.json",
+  "$generated": {
+    "by": "jazz-tools generate from schema.ts — edit the TypeScript, not this file",
+    "sha256": "00ec593ff3b7e97155f93432c4a9c82a3cc4d9658e1129ebbd550a452df9a0de"
+  },
+  "tables": {
+    "catalogue_seasons": {
+      "columns": {
+        "show_id": "int",
+        "season": "int",
+        "name": "string",
+        "episode_count": "int",
+        "air_date": "string?",
+        "is_loaded": "boolean",
+        "episodes": {
+          "json": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "air_date": { "type": ["string", "null"] },
+                "episode": { "type": "number" },
+                "name": { "type": "string" },
+                "runtime": { "type": ["number", "null"] }
+              },
+              "required": ["episode", "name", "air_date", "runtime"],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        }
+      }
+    },
+    "catalogue_titles": {
+      "columns": {
+        "tmdb_id": "int",
+        "media_type": { "enum": ["movie", "tv"] },
+        "title": "string",
+        "poster_path": "string?",
+        "backdrop_path": "string?",
+        "vote_average": "float?",
+        "status": "string?",
+        "first_date": "string?",
+        "theatrical_date": "string?",
+        "theatrical_country": "string?",
+        "digital_date": "string?",
+        "digital_country": "string?",
+        "region": "string",
+        "refreshed_at": "timestamp",
+        "refresh_after": "timestamp"
+      },
+      "history": "latest"
+    },
+    "list_members": {
+      "columns": { "list_id": "uuid", "account": "uuid", "role": { "enum": ["editor", "viewer"] } },
+      "relations": { "list": { "rel": "watchlists", "column": "list_id" } }
+    },
+    "muted_titles": {
+      "columns": {
+        "tmdb_id": "int",
+        "media_type": { "enum": ["movie", "tv"] },
+        "muted_at": "timestamp"
+      }
+    },
+    "watched_episodes": {
+      "columns": { "show_id": "int", "season": "int", "episode": "int", "watched_at": "timestamp" }
+    },
+    "watched_movies": { "columns": { "tmdb_id": "int", "watched_at": "timestamp" } },
+    "watchlist_items": {
+      "columns": {
+        "list_id": "uuid",
+        "tmdb_id": "int",
+        "media_type": { "enum": ["movie", "tv"] },
+        "title": "string",
+        "poster_path": "string?",
+        "backdrop_path": "string?",
+        "release_date": "string?",
+        "vote_average": "float?",
+        "added_at": "timestamp"
+      },
+      "relations": { "list": { "rel": "watchlists", "column": "list_id" } }
+    },
+    "watchlists": {
+      "columns": {
+        "key": "string",
+        "name": "string?",
+        "visibility": { "enum": ["private", "public"], "default": "private" },
+        "created_at": "timestamp"
+      },
+      "relations": {
+        "items": { "reverse": "watchlist_items", "relation": "list" },
+        "members": { "reverse": "list_members", "relation": "list" }
+      }
+    }
+  }
+}

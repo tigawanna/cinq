@@ -1,8 +1,8 @@
 import * as Notifications from "expo-notifications";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
-import { showAlertsInApp } from "@/data-access-layer/event-sourced-sqlite/alerts/notifications";
-import { useReleaseAlerts } from "@/data-access-layer/event-sourced-sqlite/alerts/queries";
+import { showAlertsInApp } from "@/data-access-layer/library/alerts/notifications";
+import { useReleaseAlerts } from "@/data-access-layer/library/alerts/queries";
 
 showAlertsInApp();
 

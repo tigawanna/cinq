@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_LIST_VIEW, viewList } from "@/components/watchlist/list-view-options";
-import type { WatchlistItem } from "@/data-access-layer/event-sourced/rows/watchlist-rows";
+import type { WatchlistItem } from "@/data-access-layer/library/lists";
 import { formatAgo } from "@/lib/format-ago";
 
 const item = (title: string, rest: Partial<WatchlistItem>) =>

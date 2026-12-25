@@ -18,8 +18,8 @@ sturdier. None of this blocks the beta.
 
 ## Watchlists (replaces the single Collection)
 
-Watchlists are stored only on the device (SQLite, event-sourced; see
-`apps/mobile/src/data-access-layer/event-sourced-sqlite`). No account, no Firestore. Moving to another
+Watchlists are stored only on the device (in Jazz; see
+`apps/mobile/src/data-access-layer/library`). No account, no Firestore. Moving to another
 phone is export/import of a file in Settings.
 The direction is many named watchlists that can be shared. We start small and grow in phases;
 each phase should ship on its own and not need the next one.
@@ -40,16 +40,16 @@ each phase should ship on its own and not need the next one.
 
 ### Public / private · `future`
 
-- [ ] `visibility: "private" | "public"` per list; private by default.
-- [ ] Public lists are readable by anyone with the link (needs a server, not decided; share link / deep link).
+- [x] `visibility: "private" | "public"` per list in the Jazz schema; private by default. No screen uses it yet.
+- [ ] Public lists are readable by anyone with the link (needs the Jazz server, phase 4 in PLAN.md).
 - [ ] Visibility toggle and share action on the list detail screen.
 
 ### Shared lists with friends · `future`
 
-Partly built, and set aside until after the first beta. Steps and what is queued: phase 4 in [PLAN.md](PLAN.md).
+The permissions are built; the server and screens wait until after the first beta. Steps: phase 4 in [PLAN.md](PLAN.md).
 
 - [ ] Invite a friend as a collaborator (`editor`) or `viewer`.
-- [ ] Items record `added_by` so the list shows who added what.
+- [ ] Show who added what. Jazz records it (`$createdBy`).
 - [ ] Invite links and codes first; finding friends by handle comes later.
 
 ### Community lists · `future`
@@ -59,24 +59,6 @@ Partly built, and set aside until after the first beta. Steps and what is queued
 - [ ] Optional voting / ranking of items within the list.
 - [ ] Discover surface for popular community lists.
 
-### Data model sketch (Firestore, superseded)
+### Data model
 
-Written before the app went local-first. Kept for the fields that sharing will need; where
-shared lists live is in PLAN.md.
-
-```
-lists/{listId}
-  name, emoji?, owner_uid
-  kind: "personal" | "community"
-  visibility: "private" | "public"        # public / private
-  members: { [uid]: "owner" | "editor" | "viewer" }   # shared with friends
-  item_count, last_added_at, created_at, updated_at
-  preview_posters: string[]              # first 3–4 poster paths for list cards
-
-lists/{listId}/items/{media_type}:{id}
-  id, media_type, title, poster_path, backdrop_path, release_date, vote_average
-  added_by, added_at
-
-users/{uid}/memberships/{listId}         # lets "my lists" and quick-add query fast
-  role, last_added_at
-```
+In `packages/db/jazz/schema.ts`, with the rules about who may do what.

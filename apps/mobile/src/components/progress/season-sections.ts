@@ -1,4 +1,4 @@
-import type { EpisodeRow, SeasonProgress } from "@/data-access-layer/event-sourced-sqlite/progress/progress-rows";
+import type { EpisodeRow, SeasonProgress } from "@/data-access-layer/library/progress/progress-rows";
 
 export interface SeasonSection {
   season: SeasonProgress;

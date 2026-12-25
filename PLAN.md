@@ -1,26 +1,31 @@
 # Cinq: the plan
 
-Four phases, in this order. Sharing is **not** in the first beta. Its server and phone data layer are
-built and tested, and wait in phase 4.
+Four phases, in this order. Sharing is **not** in the first beta.
+
+On 25 December 2026 we switched the data layer to [Jazz](https://jazz.tools), mostly for its permissions, and took
+SQLite out of the app. The screens stay as they are. What that changes is under "Move to Jazz" in phase 1, and in phase 4.
 
 | Phase | What | State |
 | ----- | ---- | ----- |
-| 1 | The basics: lists, show progress, calendar, release dates, alerts | built, in daily use on one phone; rough edges next |
+| 1 | The basics: lists, show progress, calendar, release dates, alerts | built; the move to Jazz is in code and tests, not yet on a phone |
 | 2 | Import from Trakt | researched |
 | 3 | Rating, and passing it on | researched |
-| 4 | Sharing and community | server and data layer built |
+| 4 | Sharing and community | Jazz schema and permissions built and tested; no server yet |
 
-Research was done on 24 December 2026. Sources are at the end of each part.
+Research was done on 24 and 25 December 2026. Sources are at the end of each part.
 
 ## Start here
 
-Where we stopped on 24 December 2026: phase 1 is on the branch `phase-1-watch-tracking`, not merged into `main` yet.
-"Cinq (Preview)" on the Infinix runs that code, but its native part is from an earlier build on the laptop.
+Where we stopped on 25 December 2026: phase 1 is on the branch `phase-1-watch-tracking`, not merged into `main` yet.
+Jazz is the only store in the app. "Cinq (Preview)" on the Infinix is older and can't run this code, because Jazz has a
+native part.
 
-1. **Use the preview for a while** and add what feels wrong to "Rough edges" below. Fix those first.
-2. **Merge the branch into `main`.**
-3. **First GitHub preview build**, when Dennis asks for it: push to `preview`. How it works is under "Releases".
-4. **Phase 2: import from Trakt**, starting with the downloaded file. First answer: a one-time import, or stay connected?
+1. **First GitHub preview build**, when Dennis asks for it: push to `preview`. How it works is under "Releases".
+2. **Check Jazz on the phone**: step 2 of "Move to Jazz". **Export your lists in Settings before updating**, and import
+   the file afterwards: the new app can't read the old SQLite files.
+3. **Use it for a while**, and fix what lands under "Rough edges".
+4. **Merge the branch into `main`.**
+5. **Phase 2: import from Trakt**, starting with the downloaded file. First answer: a one-time import, or stay connected?
 
 Phase 3 and 4 follow in that order. The hardening round in [TODO.md](TODO.md) comes after the first beta.
 
@@ -43,6 +48,56 @@ Phase 3 and 4 follow in that order. The hardening round in [TODO.md](TODO.md) co
 - [x] Dates are checked when the app opens. A background task helps between openings, but nothing relies on it
 - [x] The export file also carries what you watched
 
+### Move to Jazz
+
+**Why:** sharing needs rules about who may read and change what. With `event-sourced-sqlite` we wrote those ourselves,
+in SQL on the server. Jazz has them as part of the schema, together with accounts, sync and invites.
+
+**How it works**
+
+- **Jazz is the only store.** It holds what you did (lists, titles, watched, muted) and what TMDB said about those titles
+  (dates, seasons, episodes), so progress and the calendar work offline. There is no second copy of anything.
+- **Reading:** `LibraryProvider` reads everything once with Jazz's `useAll`, above all screens. Screens and the bookmark
+  on every poster take it from there, so none of them has to load, and a change shows up everywhere by itself. A
+  TanStack DB collection for Discover isn't needed. Progress, the calendar and alerts are plain functions over that data.
+- **Writing:** one `db.transaction` per change, called through a mutation. Outside React, such as in the background
+  check, the same session is used through `openLibrary()`.
+- **Only on this phone**, in AsyncStorage: settings, and which alerts were planned.
+- **Two rows for one thing** can happen when two phones add it while they are apart. Reading shows it once, and removing
+  it removes both.
+
+**Not live.** There is no server yet, so there is no connection at all. Jazz has no setting to slow its sync down, and we
+don't build one: once there is a server, it syncs the way Jazz does by default.
+
+**Steps**
+
+1. [x] Schema, permissions, and the whole app on Jazz. Tested in Node, also with two phones and a real Jazz server
+2. [ ] On the phone, with a preview build:
+   - [ ] Import the exported file: lists and what you watched are all there
+   - [ ] Jazz keeps its data: close the app and open it again. Node can't test this
+   - [ ] The app starts about as fast as before, also with many lists
+   - [ ] Ticking and saving feel instant, and marking a long season is fine
+   - [ ] The background check still finds new dates while the app is closed
+   - [ ] Note the size of the APK. It was 47.7 MB, with SQLite and without Jazz
+3. [x] Remove SQLite, `event-sourced-sqlite`, `event-sourced-collection` and the benchmark screens from the app
+4. [ ] Remove the D1 routes, tables and tests for shared lists from `apps/api` and `packages/db`, with `vendor/`
+5. [ ] Server and Firebase sign-in: "Steps" in phase 4
+6. [ ] iOS. `jazz-rn` has it, but we have not built Cinq for iOS
+
+**Good to know**
+
+- `jazz-tools` and `jazz-rn` must be the same version (`2.0.0-beta.11`), and a new version needs a **new native build**,
+  not an update over the air. Raise `version` in `app.config.ts` with it once updates over the air are used.
+- Jazz keeps a separate store per server, so the first sign-in opens an empty one. The phone's lists then have to be
+  read from the old one and added with `mergeLibrary`, as an import does.
+- TMDB's dates will sync between the phones of an account too. They are small, and seasons are only written when they
+  changed.
+
+Sources: [Jazz docs](https://jazz.tools/llms-full.txt),
+[React Native](https://jazz.tools/docs/react-native-expo/project-setup),
+[code](https://github.com/garden-co/jazz). On the laptop, reading 500 titles, 1,000 seasons and 6,000 watched episodes
+takes 0.16 s, and a tick is on screen after 15 ms. A phone is slower.
+
 ### Rough edges
 
 What comes up while using the app. Fix these before starting phase 2, or move them to the hardening round.
@@ -51,8 +106,7 @@ What comes up while using the app. Fix these before starting phase 2, or move th
 
 ### Before the first beta goes out
 
-- [x] Use `event-sourced-sqlite` from npm instead of a folder on one computer
-- [ ] Replace `vendor/event-sourced-sqlite-next.tgz` with the npm version once that is published
+- [ ] The phone check of "Move to Jazz"
 - [x] Send crash reports from preview builds
 - [x] Let cloud preview builds receive `google-services.json`
 - [x] Stop a tester build that has no public API address
@@ -122,10 +176,9 @@ Before the Play Store:
   weekly all follow from grouping episodes that share a date.
 - **Next episode** is the first one you have not watched that is out. Specials (season 0) can be ticked, but
   never count. Ticking an episode with earlier ones open asks whether those were watched too.
-- **What you did syncs, what TMDB says does not.** `watched_episodes`, `watched_movies` and `muted_titles` have
-  one row per fact and a key made from the title (`tv:1399:s1:e3`), so two phones or an import can't make
-  duplicates. Episodes and dates are in `catalogue_*` tables, which are only a cache.
-- **Watched belongs to the title**, not to a list. In phase 4 it can fill `marks.watched_at` of a shared list.
+- **One row per fact.** Every watched episode has its own row, so changes from two phones add up instead of replacing
+  each other. What TMDB says is next to it in the `catalogue_*` tables, and can always be fetched again.
+- **Watched belongs to the title**, not to a list.
 - **Today is the date on the phone.** TMDB gives a date without a time, so dates are compared as text and
   never go through a time zone. An American evening show can therefore say "today" some hours early in Nairobi.
   Alerts say "comes out on Friday 25 Dec", not "is out", and name the day because they can arrive late.
@@ -201,7 +254,7 @@ real requests.
 
 ## Phase 2: import from Trakt
 
-**Signing in to Trakt has nothing to do with Firebase.** Firebase says who you are in Cinq. Trakt only gives this
+**Signing in to Trakt has nothing to do with Firebase or Jazz.** Firebase says who you are in Cinq. Trakt only gives this
 phone permission to read your Trakt account. You can import without a Cinq account, and the Trakt token stays in
 the phone's secure storage.
 
@@ -226,7 +279,7 @@ Plan:
 
 1. Import the **downloaded file** first, as a new choice next to the existing import in Settings.
 2. Then sign-in with the device code, and read watched, watchlist, lists and ratings, page by page.
-3. Write through `insertMissing`, so running it twice adds nothing. Keep Trakt's own watch dates.
+3. Write through `mergeLibrary`, like the export file, so running it twice adds nothing. Keep Trakt's own watch dates.
 4. Show what will be added before adding it.
 5. Two-way sync is a separate decision. Trakt does not remove duplicate plays, so we would have to.
 
@@ -249,8 +302,8 @@ The one-app report is from a search summary and was not confirmed.
 
 Plan:
 
-1. A synced `ratings` table, one row per title (later also per episode), 1 to 10. Shared lists use 1 to 5, so
-   decide on one scale before building. Recommendation: 1 to 10 everywhere, shown as half stars.
+1. A `ratings` table in Jazz, one row per title (later also per episode), 1 to 10, shown as half stars. Shared lists
+   use the same table and scale.
 2. "Rate on…" with links to the sites. `external_ids` already brings the IMDb id.
 3. Send to Trakt when connected.
 4. Letterboxd export: `tmdbID,Title,Year,Rating10,WatchedDate`, at most 1 MB per file.
@@ -266,85 +319,73 @@ Sources: [Letterboxd API](https://letterboxd.com/api-beta/),
 **Goal:** a tester shares a list with a friend, and both add, watch and rate titles in it, online or
 offline. Private lists keep working with no account.
 
-Decided:
+Decided on 25 December 2026. This replaces Cloudflare D1 with `event-sourced-sqlite`, which was built and tested but
+never used by a screen.
 
-- **Server:** Cloudflare D1 behind `apps/api`. Firebase is only for sign-in. No Firestore.
-- **Phone:** `event-sourced-sqlite` in a second file per account, `cinq-shared-{uid}.sqlite`.
-  Private lists are in `cinq-lists.sqlite`, which never syncs. The first start copies them from the
-  old `cinq.sqlite`, which stays as it was.
-- **Tables:** `packages/db`. `src/phone` holds the phone's Drizzle tables and their migrations
-  (`pnpm --filter @cinq/db db:generate` after a change), `src/server` describes the D1 tables, whose
-  migrations are in `apps/api/migrations`. The phone reads with plain Drizzle queries.
-- **Design and reasons:** [prototypes/shared-lists](prototypes/shared-lists/README.md). It was
-  tested with `event-sourced-collection`; `apps/api/test/shared-lists.test.ts` repeats it with
-  `event-sourced-sqlite`.
+- **Data and permissions:** Jazz. The rules are in `packages/db/jazz/schema.ts`, next to the tables, and
+  `packages/db/test/jazz-permissions.test.ts` tries them against a real Jazz server.
+- **Sign-in:** Firebase, as before. Jazz accepts its token and gives each person a Jazz account. No Firestore.
+- **Server:** Jazz inside `apps/api`, on Cloudflare: a Durable Object that sleeps while nobody is connected. Jazz calls
+  its Cloudflare support **experimental**. If it disappoints, the same code runs on an ordinary server with Node.
+- **Sync:** what Jazz does by default. Screens don't show who is online or typing, and nothing depends on being live.
+
+### Who may do what
+
+| | Owner | Editor | Viewer | Anyone else |
+| --- | --- | --- | --- | --- |
+| See a private list | yes | yes | yes | no |
+| See a public list | yes | yes | yes | yes |
+| Add and remove titles | yes | yes | no | no |
+| Rename, delete, make public | yes | no | no | no |
+| Invite and remove people | yes | no | no | no |
+| Leave | – | yes | yes | – |
+
+What you watched and muted is visible to nobody else, also in a shared list.
 
 ### In this version
 
-- Private lists (built)
-- Email sign-in, asked for only when you share or join (built)
-- Share a list with an invite link or code. Everyone who joins can edit.
-- Add and remove titles, and see who added them
-- Mark watched and rate, and see everyone's ratings
+- Private lists on all phones of an account
+- Email sign-in, asked for only when you share, join or want your lists on another phone
+- Share a list with an invite link or code, for editors or viewers
+- Add and remove titles, and see who added them (Jazz records who made a row)
+- Share that you watched something, and your rating, with the people in a list. This needs a table of its own, because
+  what you watched stays private
 - Rename or delete a list, remove a member, leave a list
-
-Phones sync when the app opens, on pull-to-refresh, and at :00, :15, :30 and :45. While the app is
-closed they sync hourly, in the first 20 minutes. Every phone uses the same moments, so the server and
-D1 wake up once for all of them. An edit waits for the next slot. The times are in
-`apps/mobile/src/data-access-layer/event-sourced-sqlite/shared-lists/sync-slots.ts`.
 
 ### Steps
 
-#### 2. Server
-
-- [x] D1 tables as a migration
-- [x] `GET` and `POST /v1/sync`
-- [x] Create, look at and accept an invite; remove a member; leave; delete a list
-- [x] Tests with real local D1 and real `event-sourced-sqlite` phones
-
-#### 3. Phone
-
-- [x] Private lists on `event-sourced-sqlite`, with their old contents
-- [x] Open the shared database in its own provider, only while signed in (`useSharedLists`)
-- [x] Sync slots and a background task
-- [x] Run `cinq://sync-check` on a phone (see `apps/api/README.md`). Passed on an Infinix X6531 on 24 December,
-      also with the app closed: Android started it and it sent the waiting edits
-- [ ] Before sharing ships: take the newest `event-sourced-sqlite`. The copy in `vendor` does not have the
-      change that lets a phone sync outside the 20 minutes after it missed a whole hour
-- [ ] Decide whether to send unsent edits when someone leaves the app. The Infinix freezes a closed app
-      after one background run, so edits can otherwise wait until the app is opened again
-- [x] Sync transport. **Only pass on the HTTP status for 413.** The engine counts every error that has
-      a numeric `status` as an attempt and drops the edit after 8. `ApiError` uses status 0 when
-      offline, so passing it on would lose edits.
-- [x] Use `pushBatchSize: 10`, and share long lists in transactions of at most 400 titles
-- [x] Functions for every edit of a shared list (`shared-lists/rows.ts`). No screen uses them yet.
-- [ ] Share a private list: copy it under a new id, then remove the private one
-- [ ] Lists hub shows private and shared lists together
-- [ ] Share sheet, join screen (`cinq://join/{code}`), members screen
-- [ ] Watched and rating on a title in a shared list
-- [ ] Say so when the server refused an edit (`events.deadLetters()`)
-- [ ] Refresh the token after sign-up, so it carries the person's name
-
-#### 4. Try it
-
-- [ ] Two real phones, including edits made offline on both
-- [ ] Send it to 5 to 10 people
+1. **Server**
+   - [ ] Mount Jazz in `apps/api` (`jazzWorker` and `durableObjects` from `jazz-tools/cloudflare`, with
+         `lifecycle: "hibernate"`). Needs `nodejs_compat` and a compatibility date of 15 September 2025 or later
+   - [ ] Check Firebase tokens with `fromJWT`: issuer `https://securetoken.google.com/cinq-8ecc6`, audience `cinq-8ecc6`
+   - [ ] Try it locally with a phone over `adb reverse`, then see what hibernation and requests cost
+   - [ ] Create and accept invites through the API: the permissions let only the owner add members
+   - [ ] Deploy (Dennis)
+2. **Phone**
+   - [ ] Pass `serverUrl` and the Firebase token to Jazz (`library/jazz.ts`) after sign-in, and move the phone's lists into
+         the account
+   - [ ] Decide what the phone shows after signing out
+   - [ ] Say so when the server refused a change
+   - [ ] Shared and public lists with `useAll` on their own screens: `LibraryProvider` only reads your own lists
+   - [ ] Lists hub shows private and shared lists together
+   - [ ] Share sheet, join screen (`cinq://join/{code}`), members screen
+3. **Try it**
+   - [ ] Two real phones, including changes made offline on both
+   - [ ] Send it to 5 to 10 people
 
 ### Queue
 
-Roughly in this order. None of it changes the tables above in a breaking way.
+Roughly in this order.
 
 1. Activity inbox and push notifications
 2. Emoji reactions, "watched with"
-3. Viewers (read-only members)
-4. Usernames, friends, finding people
-5. Public lists
-6. Community lists: votes, follows, rankings
-7. Nudges, trending, live updates
+3. Usernames, friends, finding people
+4. Public lists: the permission exists, a place to find them doesn't
+5. Community lists: votes, follows, rankings
+6. Nudges, trending
 
-Server upkeep to add before opening this to the public: a limit on titles per list, pruning old
-`receipts` and `invites`, and deleting an account's data.
+Before opening this to the public: a limit on titles per list, and deleting an account's data.
 
 ### Open question
 
-When someone leaves, the titles they added and their ratings stay in the list. Keep it that way?
+When someone leaves, the titles they added stay in the list. Keep it that way?

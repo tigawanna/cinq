@@ -1,4 +1,4 @@
-import type { MovieRelease, ShowProgress } from "@/data-access-layer/event-sourced-sqlite/progress/progress-rows";
+import type { MovieRelease, ShowProgress } from "@/data-access-layer/library/progress/progress-rows";
 import { daysBetween, formatDate, formatDay } from "@/lib/calendar-date";
 
 /** The words for where a show or movie is. `region` is the country the user chose. */

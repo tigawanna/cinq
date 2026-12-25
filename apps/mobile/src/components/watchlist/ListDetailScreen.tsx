@@ -20,13 +20,13 @@ import {
   setMovieWatchedMutation,
   useMovies,
   useShowProgress,
-} from "@/data-access-layer/event-sourced-sqlite/progress/queries";
-import { useListsDb } from "@/data-access-layer/event-sourced-sqlite/provider";
+} from "@/data-access-layer/library/progress/queries";
+import { useLibraryDb } from "@/data-access-layer/library/provider";
 import {
   DEFAULT_LIST_ID,
   type WatchlistItem,
   type WatchlistSummary,
-} from "@/data-access-layer/event-sourced/rows/watchlist-rows";
+} from "@/data-access-layer/library/lists";
 import {
   deleteWatchlistMutation,
   renameWatchlistMutation,
@@ -34,7 +34,7 @@ import {
   toggleInListMutation,
   useWatchlistItems,
   useWatchlists,
-} from "@/data-access-layer/event-sourced-sqlite/watchlist-queries";
+} from "@/data-access-layer/library/watchlist-queries";
 import { prefetchVisibleTitles } from "@/data-access-layer/tmdb/prefetch";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { useResponsiveListView } from "@/hooks/use-responsive-list-view";
@@ -70,9 +70,8 @@ export function ListDetailScreen({ id }: { id: string }) {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
   const router = useRouter();
-  const db = useListsDb();
-  const { lists, isLoading } = useWatchlists();
-  const list = lists.find((other) => other.id === id);
+  const db = useLibraryDb();
+  const list = useWatchlists().find((other) => other.id === id);
   const layout = useResponsiveListView({ key: "list_titles", minItemWidth: 100, initial: "list" });
   const { mutateAsync: rename } = useMutation(renameWatchlistMutation(db));
   const remove = useMutation(deleteWatchlistMutation(db));
@@ -82,7 +81,7 @@ export function ListDetailScreen({ id }: { id: string }) {
   const inGrid = layout.orientation === "grid";
 
   let body: React.ReactNode = null;
-  if (isLoading || layout.isLoadingOrientation) body = <LoadingScreen />;
+  if (layout.isLoadingOrientation) body = <LoadingScreen />;
   else if (list) body = <ListTitles list={list} layout={layout} />;
   else if (remove.isIdle) {
     body = (
@@ -205,10 +204,10 @@ function ListTitles({
   const { colors } = useAppTheme();
   const { bottom } = useSafeAreaInsets();
   const router = useRouter();
-  const db = useListsDb();
+  const db = useLibraryDb();
   const today = useToday();
   const region = useRegion();
-  const { items, isLoading } = useWatchlistItems(list.id);
+  const items = useWatchlistItems(list.id);
   const shows = useShowProgress(list.id);
   const movies = useMovies(list.id);
   const { mutate: setEpisodeWatched } = useMutation(setEpisodeWatchedMutation(db));
@@ -254,7 +253,7 @@ function ListTitles({
       return;
     }
     const { id } = row.item;
-    const watched = row.progress?.is_watched !== 1;
+    const watched = !row.progress?.is_watched;
     setMovieWatched({ id, watched });
     setLastChange({
       label: watched ? `${title} watched` : `${title} not watched`,
@@ -266,8 +265,6 @@ function ListTitles({
     toggleInList({ media: toCard(item), listId: list.id });
     setLastChange({ label: `${item.title} removed from ${list.name}`, undo: () => restoreToList(item) });
   };
-
-  if (isLoading) return <LoadingScreen />;
 
   // A show opens on its episodes, a movie on its details.
   const openerOf = (item: WatchlistItem) => {

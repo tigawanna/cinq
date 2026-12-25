@@ -87,6 +87,8 @@ nothing on `*.workers.dev` hosts; it works on a custom domain/route.
 
 ## Shared lists
 
+> Replaced by Jazz and used by nothing in the app, so this can go: see "Move to Jazz" in [PLAN.md](../../PLAN.md).
+
 Lists that several people edit, copied to each member's phone. The plan and the reasons are in
 [PLAN.md](../../PLAN.md) and [prototypes/shared-lists](../../prototypes/shared-lists/README.md).
 
@@ -148,21 +150,6 @@ versions and does not fit the vite-plus override; the app only uses web-standard
 Node exercises the same code. Firebase tokens are signed in-test with a generated RS256 key
 pair, injected via `setFirebaseKeySource()`. The shared list tests are the exception: they use a
 real local D1 and real `event-sourced-sqlite` phones.
-
-### On a phone
-
-`cinq://sync-check` runs the app's own list and sync code against this API on an empty local D1. It
-uses files of its own, so your lists are safe. Store builds don't have it.
-
-```sh
-pnpm --filter @cinq/api serve:phone     # signs its own test tokens; only this computer can reach it
-adb reverse tcp:8790 tcp:8790
-adb shell am start -d "cinq://sync-check?steps=lists,import,sharing,session"
-```
-
-The results are on the screen and in the server's terminal. Other steps: `until-killed` edits until you
-stop the app and `verify` then compares everything; `background` leaves an edit for the background
-task, and `background-result` shows whether it was sent. The app must allow plain HTTP for this.
 
 ## Deploy
 

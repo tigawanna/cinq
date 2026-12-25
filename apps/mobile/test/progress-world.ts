@@ -1,6 +1,3 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { CountryReleases, Episode, MovieDetails, TvDetails } from "@cinq/tmdb";
 import { ApiError } from "@/data-access-layer/api/errors";
 import { addDays } from "@/lib/calendar-date";
@@ -113,8 +110,3 @@ export const weekly = (from: string, count: number) =>
   Array.from({ length: count }, (_, week) => addDays(from, week * 7));
 
 export const sameDay = (date: string, count: number) => Array.from({ length: count }, () => date);
-
-export function createFolder() {
-  const path = mkdtempSync(join(tmpdir(), "cinq-"));
-  return { path, remove: () => rmSync(path, { recursive: true, force: true }) };
-}

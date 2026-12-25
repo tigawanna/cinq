@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { Pressable, StyleSheet, type HostInstance, type StyleProp, type ViewStyle } from "react-native";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { measureView } from "@/components/shared/transitions/poster-flight";
-import { useSavedIn } from "@/data-access-layer/event-sourced/saved-titles";
+import { useSavedIn } from "@/data-access-layer/library/saved-titles";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { getDisplayTitle, type MediaLike } from "@/types/unified-media";
 import { useQuickAdd } from "./quick-add-store";

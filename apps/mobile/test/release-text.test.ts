@@ -2,7 +2,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { calendarSections, movieRow, seasonRow } from "@/components/calendar/calendar-rows";
 import { movieText, showText } from "@/components/progress/release-text";
 import { listSections, type ListRow } from "@/components/watchlist/list-sections";
-import type { MovieRelease, SeasonRun, ShowProgress } from "@/data-access-layer/event-sourced-sqlite/progress/progress-rows";
+import type { MovieRelease, SeasonRun, ShowProgress } from "@/data-access-layer/library/progress/progress-rows";
 import { releaseDates } from "@/data-access-layer/tmdb/collections";
 import { DEFAULT_FEEDS, withRelease } from "@/store/discover-store";
 
@@ -33,7 +33,7 @@ const movie = (facts: Partial<MovieRelease>): MovieRelease => ({
   title: "Movie",
   poster_path: null,
   state: "announced",
-  is_watched: 0,
+  is_watched: false,
   theatrical_date: null,
   theatrical_country: null,
   digital_date: null,
@@ -80,7 +80,7 @@ const listRow = (progress: ShowProgress | MovieRelease, id: number) => {
 
 it("puts what you can watch first, shows and movies together", () => {
   const rows = [
-    movie({ state: "digital", is_watched: 1 }),
+    movie({ state: "digital", is_watched: true }),
     movie({ state: "coming", next_date: "2027-02-20" }),
     show({ state: "upcoming", air_date: "2027-01-20" }),
     movie({ state: "in_theatres" }),
@@ -110,7 +110,7 @@ const run = (facts: Partial<SeasonRun>): SeasonRun => ({
   state: "ended",
   start_date: "2026-11-14",
   last_date: "2027-01-02",
-  is_open: 0,
+  is_open: false,
   next_date: null,
   next_first: null,
   next_last: null,
@@ -127,7 +127,7 @@ it("says how a season airs", () => {
   expect(text({ state: "running", last_date: "2027-02-06", ...next })).toBe(
     "Running now | Season 2 · 14 Nov 2026 – 6 Feb | S2 E5 · Tomorrow",
   );
-  expect(text({ state: "running", is_open: 1 })).toBe(
+  expect(text({ state: "running", is_open: true })).toBe(
     "Running now | Season 2 · From 14 Nov 2026 | Next episode: no date yet",
   );
   expect(text({ state: "coming", start_date: "2027-01-20", last_date: "2027-01-20", episode_count: 1 })).toBe(

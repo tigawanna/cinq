@@ -6,15 +6,15 @@ import { ProgressBar } from "@/components/progress/ProgressBar";
 import { countEpisodes, episodeName, episodeRange, movieText, showText } from "@/components/progress/release-text";
 import { TickButton } from "@/components/progress/TickButton";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
-import type { SeasonProgress } from "@/data-access-layer/event-sourced-sqlite/progress/progress-rows";
+import type { SeasonProgress } from "@/data-access-layer/library/progress/progress-rows";
 import {
   setEpisodeWatchedMutation,
   setMovieWatchedMutation,
   useMovie,
   useSaveOpenedTitle,
   useShow,
-} from "@/data-access-layer/event-sourced-sqlite/progress/queries";
-import { useListsDb } from "@/data-access-layer/event-sourced-sqlite/provider";
+} from "@/data-access-layer/library/progress/queries";
+import { useLibraryDb } from "@/data-access-layer/library/provider";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { useToday } from "@/hooks/use-today";
 import { formatDate, formatDay } from "@/lib/calendar-date";
@@ -43,13 +43,13 @@ function MovieRelease({ id }: { id: number }) {
   const { colors } = useAppTheme();
   const today = useToday();
   const region = useRegion();
-  const db = useListsDb();
+  const db = useLibraryDb();
   const movie = useMovie(id);
   const { mutate: setWatched } = useMutation(setMovieWatchedMutation(db));
   if (!movie) return null;
 
   const { main } = movieText(movie, today, region);
-  const isWatched = movie.is_watched === 1;
+  const isWatched = movie.is_watched;
   const dates = [
     { label: "Theatres", date: movie.theatrical_date, country: movie.theatrical_country },
     { label: "Digital", date: movie.digital_date, country: movie.digital_country },
@@ -97,7 +97,7 @@ function Show({ id, next }: { id: number; next: Episode | null }) {
 export function NextEpisode({ id, next }: { id: number; next: Episode | null }) {
   const { colors } = useAppTheme();
   const today = useToday();
-  const db = useListsDb();
+  const db = useLibraryDb();
   const { progress } = useShow(id);
   const { mutate: setWatched } = useMutation(setEpisodeWatchedMutation(db));
   if (!progress) return null;

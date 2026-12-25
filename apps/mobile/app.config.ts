@@ -100,8 +100,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     "expo-font",
     "expo-image",
     ["expo-notifications", { icon: "./assets/images/android-icon-monochrome.png", color: "#3d3846" }],
-    "expo-sqlite",
     "expo-status-bar",
+    "jazz-rn",
     "./plugins/with-android-gradle",
     [
       "expo-build-properties",

@@ -1,5 +1,5 @@
 import type { MediaType } from "@cinq/tmdb";
-import type { WatchlistItem } from "@/data-access-layer/event-sourced/rows/watchlist-rows";
+import type { WatchlistItem } from "@/data-access-layer/library/lists";
 
 export const LIST_SORTS = [
   { value: "next", label: "What's next" },

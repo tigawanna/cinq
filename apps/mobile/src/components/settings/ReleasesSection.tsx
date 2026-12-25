@@ -4,7 +4,7 @@ import { FlatList, Linking, Pressable, StyleSheet, Switch, Text } from "react-na
 import { Button, Dialog, Portal } from "react-native-paper";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
-import { useAlertsSwitch } from "@/data-access-layer/event-sourced-sqlite/alerts/queries";
+import { useAlertsSwitch } from "@/data-access-layer/library/alerts/queries";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { COUNTRIES, countryName } from "@/lib/countries";
 import { phoneRegion, useDataSource, useRegion } from "@/store/data-source-store";

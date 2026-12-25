@@ -1,5 +1,5 @@
-import type { MovieRelease, ShowProgress } from "@/data-access-layer/event-sourced-sqlite/progress/progress-rows";
-import type { WatchlistItem } from "@/data-access-layer/event-sourced/rows/watchlist-rows";
+import type { MovieRelease, ShowProgress } from "@/data-access-layer/library/progress/progress-rows";
+import type { WatchlistItem } from "@/data-access-layer/library/lists";
 
 /** A title in a list, with where you are in it. */
 export type ListRow = { item: WatchlistItem } & (

@@ -10,7 +10,7 @@ import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
 import { SegmentedSwitch } from "@/components/shared/ui/SegmentedSwitch";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
-import { useMovies, useSeasonRuns } from "@/data-access-layer/event-sourced-sqlite/progress/queries";
+import { useMovies, useSeasonRuns } from "@/data-access-layer/library/progress/queries";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useToday } from "@/hooks/use-today";
 import { useCalendarView } from "@/store/calendar-view-store";

@@ -2,7 +2,7 @@
 // Babel or Metro plugin to import them.
 import { readFileSync, writeFileSync } from "node:fs";
 
-for (const name of ["private-lists", "shared-lists"]) {
+for (const name of ["shared-lists"]) {
   const folder = new URL(`../migrations/${name}/`, import.meta.url);
   const journal = JSON.parse(readFileSync(new URL("meta/_journal.json", folder), "utf8"));
   const migrations = Object.fromEntries(

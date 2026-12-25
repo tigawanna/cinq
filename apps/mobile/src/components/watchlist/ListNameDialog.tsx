@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Keyboard, StyleSheet, Text } from "react-native";
 import { Button, Dialog, Portal } from "react-native-paper";
 import { z } from "zod";
-import { MAX_LIST_NAME } from "@/data-access-layer/event-sourced/rows/watchlist-rows";
+import { MAX_LIST_NAME } from "@/data-access-layer/library/lists";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useAppForm } from "@/lib/tanstack/form";
 

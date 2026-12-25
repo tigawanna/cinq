@@ -45,11 +45,11 @@ import { useQuickAdd } from "@/components/watchlist/quick-add/quick-add-store";
 import { useRecommendations, useTitleDetails } from "@/data-access-layer/tmdb/live-queries";
 import { findTitlePreview } from "@/data-access-layer/tmdb/preview";
 import { genresQueryOptions } from "@/data-access-layer/tmdb/query-options";
-import { useTitleAlerts } from "@/data-access-layer/event-sourced-sqlite/alerts/queries";
-import { useListsDb } from "@/data-access-layer/event-sourced-sqlite/provider";
-import { useSavedIn } from "@/data-access-layer/event-sourced/saved-titles";
-import { useWatchlists } from "@/data-access-layer/event-sourced-sqlite/watchlist-queries";
-import { readSavedTitle } from "@/data-access-layer/event-sourced-sqlite/watchlist-rows";
+import { useTitleAlerts } from "@/data-access-layer/library/alerts/queries";
+import { savedTitle } from "@/data-access-layer/library/library";
+import { useLibrary } from "@/data-access-layer/library/provider";
+import { useSavedIn } from "@/data-access-layer/library/saved-titles";
+import { useWatchlists } from "@/data-access-layer/library/watchlist-queries";
 import type { CastMember, MediaDetails, MediaType } from "@cinq/tmdb";
 import { useCatalogueAccess } from "@/store/data-source-store";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
@@ -152,7 +152,7 @@ function SaveButton({ media }: { media: MediaLike }) {
   const { colors } = useAppTheme();
   const ref = useRef<HostInstance>(null);
   const savedIn = useSavedIn(media.media_type, media.id);
-  const { lists } = useWatchlists();
+  const lists = useWatchlists();
   const pickLists = useQuickAdd((s) => s.pickLists);
 
   const saved = savedIn.length > 0;
@@ -367,11 +367,11 @@ type Preview = MediaLike & { genre_ids?: number[]; vote_count?: number };
 
 /** What we can show right away: a row from a list, or the saved copy in one of the lists. */
 function usePreview(type: MediaType, id: number): Preview | undefined {
-  const db = useListsDb();
+  const library = useLibrary();
   const [preview] = useState<Preview | undefined>(() => {
     const listed = findTitlePreview(type, id);
     if (listed) return listed;
-    const saved = readSavedTitle(db, type, id);
+    const saved = savedTitle(library, type, id);
     if (!saved) return undefined;
     const { title, poster_path, backdrop_path, release_date, vote_average } = saved;
     return {

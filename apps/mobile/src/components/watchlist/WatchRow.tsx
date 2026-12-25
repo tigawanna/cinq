@@ -24,7 +24,7 @@ export function tickOf(row: ListRow): { isOn: boolean; label: string } | null {
   const { state, is_watched } = row.progress;
   const isOut = state === "digital" || state === "released" || state === "in_theatres";
   if (!isOut && !is_watched) return null;
-  return { isOn: is_watched === 1, label: `${title} watched` };
+  return { isOn: is_watched, label: `${title} watched` };
 }
 
 /** A title in a list: where you are in it, a tick, and a button to take it out of the list. */

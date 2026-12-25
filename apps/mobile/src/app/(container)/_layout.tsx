@@ -7,9 +7,8 @@ import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { StartupScreen } from "@/components/state-screens/StartupScreen";
 import { QuickAdd } from "@/components/watchlist/quick-add/QuickAdd";
-import { CatalogueRefresher } from "@/data-access-layer/event-sourced-sqlite/progress/queries";
-import { ListsDbProvider } from "@/data-access-layer/event-sourced-sqlite/provider";
-import { SharedListsProvider } from "@/data-access-layer/event-sourced-sqlite/shared-lists/provider";
+import { CatalogueRefresher } from "@/data-access-layer/library/progress/queries";
+import { LibraryProvider } from "@/data-access-layer/library/provider";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 
 /**
@@ -36,12 +35,12 @@ function OnMount({ run }: { run: () => void }) {
 
 /**
  * The tab group (Lists / Calendar / Discover / Settings) sits under one Stack, so
- * a list, the title detail screen and auth open above the floating tab bar. The device
- * database is open for every screen in here.
+ * a list, the title detail screen and auth open above the floating tab bar. The
+ * library is open for every screen in here.
  */
 export default function ContainerLayout() {
   const { colors } = useAppTheme();
-  // Startup, in order: the database opens (or fails), the logo comes to rest,
+  // Startup, in order: the library opens (or fails), the logo comes to rest,
   // the app mounts behind it, the startup screen leaves.
   const [opened, setOpened] = useState(false);
   const [atRest, setAtRest] = useState(false);
@@ -54,7 +53,7 @@ export default function ContainerLayout() {
   }, []);
   return (
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
-      <ListsDbProvider
+      <LibraryProvider
         // The startup screen covers the first open; this is for a retry after an error.
         fallback={mounted ? <LoadingScreen /> : null}
         errorFallback={({ error, retry }) => (
@@ -74,7 +73,7 @@ export default function ContainerLayout() {
       >
         <OnMount run={onOpened} />
         {atRest ? (
-          <SharedListsProvider>
+          <>
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="list/[id]" />
@@ -88,9 +87,9 @@ export default function ContainerLayout() {
             <CatalogueRefresher />
             <ReleaseAlerts />
             <OnMount run={onMounted} />
-          </SharedListsProvider>
+          </>
         ) : null}
-      </ListsDbProvider>
+      </LibraryProvider>
       <StartupScreen settle={opened} onSettled={onAtRest} done={mounted} />
     </View>
   );

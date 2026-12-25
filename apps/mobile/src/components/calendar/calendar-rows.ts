@@ -1,6 +1,6 @@
 import type { MediaType } from "@cinq/tmdb";
 import { episodeRange } from "@/components/progress/release-text";
-import type { MovieRelease, SeasonRun } from "@/data-access-layer/event-sourced-sqlite/progress/progress-rows";
+import type { MovieRelease, SeasonRun } from "@/data-access-layer/library/progress/progress-rows";
 import { addDays, daysBetween, formatDate, formatDay, monthHeading } from "@/lib/calendar-date";
 
 export interface CalendarRow {

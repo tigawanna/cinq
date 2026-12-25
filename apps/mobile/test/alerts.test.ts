@@ -3,32 +3,32 @@ import {
   cancelPlanned,
   planAlerts,
   type Alert,
-} from "@/data-access-layer/event-sourced-sqlite/alerts/plan-alerts";
-import { DEFAULT_LIST_ID } from "@/data-access-layer/event-sourced/rows/watchlist-rows";
-import { createSqliteDbHandle, type SqliteDb } from "@/data-access-layer/event-sourced-sqlite/database";
-import { refreshCatalogue } from "@/data-access-layer/event-sourced-sqlite/progress/refresh-catalogue";
+  type PlannedAlerts,
+} from "@/data-access-layer/library/alerts/plan-alerts";
+import { DEFAULT_LIST_ID } from "@/data-access-layer/library/lists";
+import type { LibraryDb } from "@/data-access-layer/library/jazz";
+import { readLibrary } from "@/data-access-layer/library/library";
+import { refreshCatalogue } from "@/data-access-layer/library/progress/refresh-catalogue";
 import {
   setEpisodeWatched,
   setMovieWatched,
   setTitleMuted,
-} from "@/data-access-layer/event-sourced-sqlite/progress/watched-rows";
-import { toggleInList } from "@/data-access-layer/event-sourced-sqlite/watchlist-rows";
+} from "@/data-access-layer/library/progress/watched-rows";
+import { toggleInList } from "@/data-access-layer/library/watchlist-rows";
 import { useDataSource } from "@/store/data-source-store";
-import { addMovie, addShow, createFolder, sameDay, weekly } from "./progress-world";
+import { openPhone, type Phone } from "./fake-jazz";
+import { addMovie, addShow, sameDay, weekly } from "./progress-world";
 
-const fake = await vi.hoisted(async () => (await import("./fake-expo-sqlite")).createFakeExpoSqlite());
 const tmdb = await vi.hoisted(async () => (await import("./progress-world")).createFakeTmdb());
-vi.mock("expo-sqlite", () => fake.sqlite);
-vi.mock("expo-file-system", () => fake.fileSystem);
 vi.mock("expo-secure-store", () => ({ getItemAsync: async () => null }));
 vi.mock("@react-native-async-storage/async-storage", () => ({
   default: { getItem: async () => null, setItem: async () => undefined },
 }));
 vi.mock("@/data-access-layer/tmdb/api", () => ({ fetchDetails: tmdb.fetchDetails, fetchEpisodes: tmdb.fetchEpisodes }));
 
-const handle = createSqliteDbHandle("alerts.sqlite");
-let folder: ReturnType<typeof createFolder>;
-let db: SqliteDb;
+let phone: Phone;
+let db: LibraryDb;
+let planned: PlannedAlerts;
 /** What the system holds, and what it showed or was told to show at once. */
 let scheduled: Map<string, Alert>;
 let calls: string[];
@@ -51,19 +51,18 @@ const at = (month: number, day: number, hour = 12) => new Date(2027, month - 1, 
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: at(1, 15) });
-  folder = createFolder();
-  fake.files.directory = folder.path;
   tmdb.reset();
+  planned = {};
   scheduled = new Map();
   calls = [];
   waiting = [];
   useDataSource.setState({ source: "device", tmdbKey: "test", region: "KE" });
-  db = await handle.ensureDb();
+  phone = await openPhone();
+  db = phone.db;
 });
 afterEach(async () => {
-  await handle.close();
-  folder.remove();
   vi.useRealTimers();
+  await phone.close();
 });
 
 async function save(media_type: "movie" | "tv", id: number) {
@@ -75,7 +74,7 @@ async function save(media_type: "movie" | "tv", id: number) {
 async function plan(now = new Date(), isFirstTime = false) {
   vi.setSystemTime(now);
   calls = [];
-  await planAlerts({ db, notifier, region: "KE", now, isFirstTime });
+  await planAlerts(planned, { library: await readLibrary(db), notifier, region: "KE", now, isFirstTime });
   return calls;
 }
 
@@ -199,7 +198,7 @@ it("turning alerts off cancels what is planned", async () => {
   addMovie(tmdb, 1, { KE: { digital: "2027-02-01" } });
   await save("movie", 1);
   await plan();
-  await cancelPlanned(db, notifier);
+  await cancelPlanned(planned, notifier);
   expect(scheduled.size).toBe(0);
   expect(await plan()).toEqual(["plan movie:1:digital"]);
 });
@@ -211,7 +210,7 @@ it("comes at nine in the morning where you are", async () => {
     await save("movie", 1);
     const fireAt = async (timeZone: string) => {
       process.env.TZ = timeZone;
-      await planAlerts({ db, notifier, region: "KE" });
+      await planAlerts(planned, { library: await readLibrary(db), notifier, region: "KE" });
       return new Date(scheduled.get("movie:1:digital")?.fireAt ?? 0).toISOString();
     };
     expect(await fireAt("Africa/Nairobi")).toBe("2027-02-01T06:00:00.000Z");

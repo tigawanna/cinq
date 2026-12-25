@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
-import { useAlertsSwitch } from "@/data-access-layer/event-sourced-sqlite/alerts/queries";
+import { useAlertsSwitch } from "@/data-access-layer/library/alerts/queries";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 
 /** Offers release alerts once. The phone's own question only follows after "Turn on". */
