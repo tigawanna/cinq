@@ -1,13 +1,14 @@
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
-import { StyleSheet, View, type ListRenderItem } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { ErrorScreen } from "@/components/state-screens/ErrorScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
-import { GridList } from "@/components/shared/ui/GridList";
+import { GridList, type GridListRef } from "@/components/shared/ui/GridList";
 import { Spinner } from "@/components/shared/ui/Spinner";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
-import { prefetchVisibleTitles } from "@/data-access-layer/tmdb/prefetch";
+import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
+import { prefetchTitles } from "@/data-access-layer/tmdb/prefetch";
 import { MediaCard } from "@/components/tmdb/MediaCard";
 import { toApiError } from "@/data-access-layer/tmdb/live-queries";
 import { searchInfiniteQueryOptions } from "@/data-access-layer/tmdb/query-options";
@@ -26,12 +27,13 @@ interface SearchResultsProps {
 /** Search within the current tab (movies or shows). Plain infinite query; see query-options.ts. */
 export function SearchResults({ query, type, layout, orientation }: SearchResultsProps) {
   const bottomInset = useFloatingTabBarInset();
+  const onScroll = useTabBarScroll(bottomInset);
   const search = useInfiniteQuery({
     ...searchInfiniteQueryOptions(query, type),
     // While you type on, the last results stay until the new ones are here. This remounts per type.
     placeholderData: keepPreviousData,
   });
-  const listRef = useStartAtTop<MediaResult>(query, !search.isPending && !search.isPlaceholderData);
+  const listRef = useStartAtTop<GridListRef>(query, !search.isPending && !search.isPlaceholderData);
 
   const setTab = useDiscoverStore((s) => s.setTab);
   const other: MediaType = type === "movie" ? "tv" : "movie";
@@ -54,9 +56,9 @@ export function SearchResults({ query, type, layout, orientation }: SearchResult
     return rows;
   }, [search.data, type]);
 
-  const renderItem = useCallback<ListRenderItem<MediaResult>>(
-    ({ item }) => <MediaCard item={item} width={layout.itemWidth} orientation={orientation} />,
-    [layout.itemWidth, orientation],
+  const renderItem = useCallback(
+    (item: MediaResult) => <MediaCard item={item} posterSize={layout.posterSize} orientation={orientation} />,
+    [layout.posterSize, orientation],
   );
 
   if (search.isPending || (search.isPlaceholderData && items.length === 0)) return <LoadingScreen label={`Searching “${query}”…`} />;
@@ -71,7 +73,8 @@ export function SearchResults({ query, type, layout, orientation }: SearchResult
       data={items}
       keyExtractor={(item) => `${item.media_type}:${item.id}`}
       renderItem={renderItem}
-      {...prefetchVisibleTitles}
+      onRest={prefetchTitles}
+      onScroll={onScroll}
       contentContainerStyle={[items.length > 0 ? styles.content : styles.empty, { paddingBottom: bottomInset }]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"

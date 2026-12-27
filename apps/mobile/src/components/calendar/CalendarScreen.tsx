@@ -8,6 +8,7 @@ import { TitleRow } from "@/components/progress/TitleRow";
 import { useCatalogueRefresh } from "@/components/progress/use-catalogue-refresh";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
 import { SegmentedSwitch } from "@/components/shared/ui/SegmentedSwitch";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { useAnnouncedSeasons, useMovies, useSeasonRuns } from "@/data-access-layer/library/progress/queries";
@@ -102,6 +103,7 @@ function Months({ type, rows, hasNotices }: { type: MediaType; rows: CalendarRow
   const router = useRouter();
   const today = useToday();
   const bottomInset = useFloatingTabBarInset();
+  const onScroll = useTabBarScroll(bottomInset);
   const { failed, refreshControl } = useCatalogueRefresh();
   const [showOlder, setShowOlder] = useState(false);
   const { sections, olderCount } = useMemo(
@@ -112,6 +114,7 @@ function Months({ type, rows, hasNotices }: { type: MediaType; rows: CalendarRow
   return (
     <SectionList
       sections={sections}
+      onScroll={onScroll}
       keyExtractor={(row) => row.key}
       renderItem={({ item }) => (
         <TitleRow

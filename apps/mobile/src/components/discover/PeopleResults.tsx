@@ -2,6 +2,7 @@ import type { Person } from "@cinq/tmdb";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { FlatList, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { ErrorScreen } from "@/components/state-screens/ErrorScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
@@ -16,6 +17,7 @@ import { PersonPhoto } from "./PersonPhoto";
 /** The people whose name matches. Tap one to see what they have been in. */
 export function PeopleResults({ query }: { query: string }) {
   const bottomInset = useFloatingTabBarInset();
+  const onScroll = useTabBarScroll(bottomInset);
   const setActor = useDiscoverStore((state) => state.setActor);
   const search = useQuery({
     ...peopleQueryOptions(query),
@@ -23,7 +25,7 @@ export function PeopleResults({ query }: { query: string }) {
     placeholderData: keepPreviousData,
   });
   const people = search.data ?? [];
-  const listRef = useStartAtTop<Person>(query, !search.isPending && !search.isPlaceholderData);
+  const listRef = useStartAtTop<FlatList<Person>>(query, !search.isPending && !search.isPlaceholderData);
 
   if (search.isPending || (search.isPlaceholderData && people.length === 0)) {
     return <LoadingScreen label={`Searching “${query}”…`} />;
@@ -36,6 +38,7 @@ export function PeopleResults({ query }: { query: string }) {
       ref={listRef}
       data={people}
       keyExtractor={(person) => String(person.id)}
+      onScroll={onScroll}
       renderItem={({ item }) => (
         <PersonRow
           person={item}

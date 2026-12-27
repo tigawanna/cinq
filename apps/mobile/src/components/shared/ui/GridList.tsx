@@ -1,75 +1,119 @@
-import { useState, type Ref } from "react";
-import { FlatList, type FlatListProps, type ListViewToken } from "react-native";
-import { createListPlace, type ListPlace } from "./list-place";
+import { LegendList, type LegendListProps, type LegendListRef } from "@legendapp/list/react-native";
+import { useCallback, useImperativeHandle, useMemo, useRef, type ReactElement, type Ref } from "react";
+import { View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { TurnCover } from "./TurnCover";
+import { useKeepPlace } from "./use-keep-place";
 
 export interface GridLayout {
   columns: number;
-  /** Every item has exactly this height, so that a place in the list can be calculated. */
+  /** All items are equally high. */
   itemHeight: number;
   gap: number;
 }
 
-type GridListProps<Item> = Omit<
-  FlatListProps<Item>,
-  "numColumns" | "columnWrapperStyle" | "getItemLayout" | "initialScrollIndex" | "removeClippedSubviews" | "data"
-> & {
+export type GridListRef = Pick<LegendListRef, "scrollToOffset">;
+
+interface GridListProps<Item>
+  extends Pick<
+    LegendListProps<Item>,
+    | "contentContainerStyle"
+    | "keyboardDismissMode"
+    | "keyboardShouldPersistTaps"
+    | "onEndReached"
+    | "onEndReachedThreshold"
+    | "onScroll"
+    | "refreshControl"
+    | "showsVerticalScrollIndicator"
+  > {
   data: Item[];
+  keyExtractor: (item: Item) => string;
+  /** Another function draws every item again, so keep it the same between renders. */
+  renderItem: (item: Item) => ReactElement;
   layout: GridLayout;
   /** Rows of another key start at the top. */
   startKey?: string;
-  ref?: Ref<FlatList<Item>>;
-};
-
-/**
- * A list with as many columns as fit. Another window size needs a new FlatList, and that one starts
- * at the item you were at: turning or unfolding the phone must not lose your place.
- */
-export function GridList<Item>(props: GridListProps<Item>) {
-  const [place] = useState(createListPlace);
-  const { layout, startKey = "" } = props;
-  return <Grid key={`${startKey}/${layout.columns}/${layout.itemHeight}`} {...props} place={place} startKey={startKey} />;
+  /** The items in view, once they have been there for a moment. Keep it the same between renders. */
+  onRest?: (items: Item[]) => void;
+  ListHeaderComponent?: ReactElement;
+  ListFooterComponent?: ReactElement;
+  ListEmptyComponent?: ReactElement;
+  ref?: Ref<GridListRef>;
 }
 
-function Grid<Item>({
+const REST = { itemVisiblePercentThreshold: 10, minimumViewTime: 700 };
+
+/**
+ * A list with as many columns as fit. It is a Legend List because that moves the items it already has when
+ * the number of columns changes. A FlatList has to start over, so that turning or unfolding the phone drew
+ * every poster again, from grey.
+ */
+export function GridList<Item>({
   layout: { columns, itemHeight, gap },
   startKey,
-  place,
-  data,
-  onViewableItemsChanged,
-  viewabilityConfig,
+  renderItem,
+  onRest,
+  onScroll,
   contentContainerStyle,
+  ListHeaderComponent,
+  ListFooterComponent,
+  ref,
   ...list
-}: GridListProps<Item> & { startKey: string; place: ListPlace }) {
-  const [firstRow] = useState(() => Math.floor(place.start(startKey, data.length) / columns));
-  // FlatList doesn't allow these to change.
-  const [viewability] = useState(() => {
-    const pairs = [
-      {
-        onViewableItemsChanged: ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
-          const index = viewableItems[0]?.index;
-          if (index != null) place.report(startKey, index, columns);
-        },
-        viewabilityConfig: { itemVisiblePercentThreshold: 50 },
-      },
-    ];
-    return onViewableItemsChanged && viewabilityConfig
-      ? [...pairs, { onViewableItemsChanged, viewabilityConfig }]
-      : pairs;
-  });
-  const rowLength = itemHeight + gap;
+}: GridListProps<Item>) {
+  // Half a gap on both sides of an item, and the list as much wider, so that the outer items end at its padding.
+  const side = gap / 2;
+  const length = itemHeight + gap;
+  const cell = useMemo(() => ({ paddingHorizontal: side, paddingBottom: gap, height: length }), [side, gap, length]);
+  const renderCell = useCallback(
+    ({ item }: { item: Item }) => <View style={cell}>{renderItem(item)}</View>,
+    [cell, renderItem],
+  );
+  const getLength = useCallback(() => length, [length]);
+  const onViewableItemsChanged = useCallback(
+    ({ viewableItems }: { viewableItems: { item: Item }[] }) => onRest?.(viewableItems.map(({ item }) => item)),
+    [onRest],
+  );
+
+  const listRef = useRef<LegendListRef>(null);
+  useImperativeHandle(ref, () => ({ scrollToOffset: async (to) => listRef.current?.scrollToOffset(to) }), []);
+  const { report, onContentSizeChange } = useKeepPlace(listRef, columns, length);
+  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    report();
+    onScroll?.(event);
+  };
+
   return (
-    <FlatList
-      {...list}
-      data={data}
-      numColumns={columns}
-      columnWrapperStyle={columns > 1 ? { gap } : undefined}
-      contentContainerStyle={[contentContainerStyle, { gap }]}
-      // A header is not counted, so with one the list starts that much higher.
-      getItemLayout={(_, row) => ({ index: row, length: rowLength, offset: rowLength * row + gap })}
-      initialScrollIndex={firstRow > 0 ? firstRow : undefined}
-      viewabilityConfigCallbackPairs={viewability}
-      // On by default on Android. After a change of display it once left Discover empty, with its rows there.
-      removeClippedSubviews={false}
-    />
+    <View style={{ flex: 1 }}>
+      <LegendList
+        key={startKey}
+        ref={listRef}
+        onContentSizeChange={onContentSizeChange}
+        onScroll={handleScroll}
+        {...list}
+        // Known beforehand, and needed at once: Android can't scroll to a place that isn't there yet.
+        contentContainerStyle={[contentContainerStyle, { minHeight: Math.ceil(list.data.length / columns) * length }]}
+        renderItem={renderCell}
+        // Draws the items again when they look different or have another height.
+        extraData={renderCell}
+        // Smoother: a card that scrolls out of view is used for the next title. So an item keeps no state of its own.
+        recycleItems
+        numColumns={columns}
+        getFixedItemSize={getLength}
+        estimatedItemSize={length}
+        // Far enough ahead that the posters are there before you are.
+        drawDistance={800}
+        viewabilityConfig={REST}
+        onViewableItemsChanged={onViewableItemsChanged}
+        style={{ marginHorizontal: -side }}
+        ListHeaderComponent={
+          ListHeaderComponent ? (
+            <View style={{ paddingHorizontal: side, paddingBottom: gap }}>{ListHeaderComponent}</View>
+          ) : undefined
+        }
+        ListFooterComponent={
+          ListFooterComponent ? <View style={{ paddingHorizontal: side }}>{ListFooterComponent}</View> : undefined
+        }
+      />
+      <TurnCover />
+    </View>
   );
 }

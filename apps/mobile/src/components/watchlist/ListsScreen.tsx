@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
 import { GridList } from "@/components/shared/ui/GridList";
 import { PaneWidth } from "@/components/shared/ui/PaneWidth";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
@@ -72,13 +73,13 @@ function Lists({ openId, onOpen }: { openId: string | null; onOpen: (id: string)
   const { top } = useSafeAreaInsets();
   const router = useRouter();
   const bottomInset = useFloatingTabBarInset();
+  const onScroll = useTabBarScroll(bottomInset);
   const db = useLibraryDb();
   const lists = useWatchlists();
   const readyCounts = useReadyCounts();
   const { mutateAsync: create } = useMutation(createWatchlistMutation(db));
-  const { width, isWide, fontScale } = useWindowSize();
+  const { isWide, fontScale } = useWindowSize();
   const columns = isWide ? 2 : 1;
-  const itemWidth = (Math.min(width, contentWidth.page.maxWidth) - PADDING * 2 - GAP * (columns - 1)) / columns;
   // The posters, or the text once that is larger.
   const cardHeight = 26 + Math.ceil(Math.max(78, 66 * fontScale));
   const [naming, setNaming] = useState(false);
@@ -114,12 +115,11 @@ function Lists({ openId, onOpen }: { openId: string | null; onOpen: (id: string)
         <GridList
           layout={{ columns, itemHeight: cardHeight, gap: GAP }}
           data={lists}
-          extraData={[readyCounts, openId]}
+          onScroll={onScroll}
           keyExtractor={(list) => list.id}
-          renderItem={({ item }) => (
+          renderItem={(item) => (
             <ListCard
               list={item}
-              width={itemWidth}
               height={cardHeight}
               ready={readyCounts.get(item.id)}
               isOpen={item.id === openId}
@@ -155,14 +155,12 @@ function readyText(count: ReadyCount | undefined): string {
 
 function ListCard({
   list,
-  width,
   height,
   ready,
   isOpen,
   onOpen,
 }: {
   list: WatchlistSummary;
-  width: number;
   height: number;
   ready: ReadyCount | undefined;
   /** Shown in the pane next to it. */
@@ -178,7 +176,7 @@ function ListCard({
       accessibilityState={{ selected: isOpen }}
       accessibilityLabel={[list.name, countTitles(list.count), nowText].filter(Boolean).join(", ")}
       android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
-      style={[styles.card, { width, height, backgroundColor: isOpen ? colors.secondaryContainer : colors.surfaceContainerLow }]}
+      style={[styles.card, { height, backgroundColor: isOpen ? colors.secondaryContainer : colors.surfaceContainerLow }]}
     >
       <PosterStack posters={list.posters} />
       <View style={styles.cardText}>

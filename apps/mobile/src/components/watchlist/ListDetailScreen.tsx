@@ -5,6 +5,7 @@ import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from "react
 import { Button, Dialog, Portal } from "react-native-paper";
 import { GridList } from "@/components/shared/ui/GridList";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
 import { AppDialog } from "@/components/shared/ui/AppDialog";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Notices } from "@/components/progress/Notices";
@@ -34,7 +35,7 @@ import {
   useWatchlistItems,
   useWatchlists,
 } from "@/data-access-layer/library/watchlist-queries";
-import { prefetchVisibleTitles } from "@/data-access-layer/tmdb/prefetch";
+import { prefetchTitles } from "@/data-access-layer/tmdb/prefetch";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { contentWidth } from "@/hooks/use-window-size";
 import { useResponsiveListView } from "@/hooks/use-responsive-list-view";
@@ -210,6 +211,7 @@ function ListTitles({
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const tabBarInset = useFloatingTabBarInset();
+  const onScroll = useTabBarScroll(tabBarInset);
   const bottom = isPane ? tabBarInset : insets.bottom;
   const router = useRouter();
   const db = useLibraryDb();
@@ -228,7 +230,7 @@ function ListTitles({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [doneOpen, setDoneOpen] = useState(false);
   const [lastChange, setLastChange] = useState<Undoable | null>(null);
-  const { orientation, itemWidth } = layout;
+  const { orientation, posterSize } = layout;
 
   const sections = useMemo<ListSection[]>(() => {
     const showById = new Map(shows.map((show) => [show.id, show]));
@@ -345,6 +347,7 @@ function ListTitles({
 
       {orientation === "list" ? (
         <SectionList
+          onScroll={onScroll}
           sections={sections.map((section) => ({
             ...section,
             count: section.data.length,
@@ -389,8 +392,9 @@ function ListTitles({
           layout={layout}
           data={cards}
           keyExtractor={(card) => card.key}
-          renderItem={({ item }) => <MediaCard item={toCard(item)} width={itemWidth} onOpen={openerOf(item)} />}
-          {...prefetchVisibleTitles}
+          renderItem={(item) => <MediaCard item={toCard(item)} posterSize={posterSize} onOpen={openerOf(item)} />}
+          onRest={prefetchTitles}
+          onScroll={onScroll}
           contentContainerStyle={[styles.content, { paddingBottom: bottom + 24 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"

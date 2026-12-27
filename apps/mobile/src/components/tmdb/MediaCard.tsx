@@ -1,15 +1,15 @@
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { CARD_LINES, cardHeight, LIST_POSTER_HEIGHT } from "./card-height";
-import { memo, useId, useRef, type Ref } from "react";
-import { Pressable, StyleSheet, Text, useWindowDimensions, View, type HostInstance } from "react-native";
+import { CARD_LINES, LIST_POSTER_HEIGHT } from "./card-height";
+import { memo, useId, useLayoutEffect, useRef, type Ref } from "react";
+import { Pressable, StyleSheet, Text, View, type HostInstance } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { launchPoster, measureView, usePosterFlights } from "@/components/shared/transitions/poster-flight";
 import { BookmarkButton } from "@/components/watchlist/quick-add/BookmarkButton";
 import { prefetchTitle } from "@/data-access-layer/tmdb/prefetch";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
-import type { ListOrientation } from "@/hooks/use-responsive-list-view";
+import type { ListOrientation, PosterSize } from "@/hooks/use-responsive-list-view";
 import { formatDate, localToday } from "@/lib/calendar-date";
 import {
   formatRating,
@@ -23,7 +23,8 @@ import {
 
 interface MediaCardProps {
   item: MediaLike;
-  width: number;
+  /** The image to load in a grid, see `useResponsiveListView`. */
+  posterSize?: PosterSize;
   orientation?: ListOrientation;
   /** Show the Movie/TV label (search results mix both). */
   showMediaType?: boolean;
@@ -44,17 +45,23 @@ export function useOpenTitle() {
 export function usePosterLink(item: Pick<MediaLike, "id" | "media_type">, posterUri: string | null) {
   const openTitle = useOpenTitle();
   const reduceMotion = useReducedMotion();
-  const cardId = useId();
+  const titleKey = `${item.media_type}:${item.id}`;
+  // A list can use the same card for another title meanwhile, and that has a poster of its own.
+  const cardId = `${useId()}/${titleKey}`;
+  const shownTitle = useRef(titleKey);
+  useLayoutEffect(() => {
+    shownTitle.current = titleKey;
+  }, [titleKey]);
   const posterRef = useRef<HostInstance>(null);
   // Its copy is flying to, or resting in, the detail screen.
   const isAway = usePosterFlights((s) => s.hiddenCards.includes(cardId));
   const open = () => {
     if (posterUri && !reduceMotion) {
       launchPoster({
-        titleKey: `${item.media_type}:${item.id}`,
+        titleKey,
         cardId,
         uri: posterUri,
-        measureCard: () => measureView(posterRef.current),
+        measureCard: () => (shownTitle.current === titleKey ? measureView(posterRef.current) : null),
       });
     }
     openTitle(item);
@@ -62,7 +69,12 @@ export function usePosterLink(item: Pick<MediaLike, "id" | "media_type">, poster
   return { posterRef, isAway, open };
 }
 
+/** Posters that were on screen before. They fade in once, not again in another list or at another size. */
+const shown = new Set<string>();
+
 export function PosterImage({ uri, style, ref }: { uri: string | null; style: object; ref: Ref<HostInstance> }) {
+  // `shown` changes without a render: look again at every one.
+  "use no memo";
   const { colors } = useAppTheme();
   return (
     <View
@@ -75,9 +87,13 @@ export function PosterImage({ uri, style, ref }: { uri: string | null; style: ob
           source={{ uri }}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
-          transition={150}
-          recyclingKey={uri}
+          transition={shown.has(uri) ? 0 : 150}
+          onLoad={() => shown.add(uri)}
+          // The file name: the same poster in another size replaces this one once it has loaded.
+          recyclingKey={uri.slice(uri.lastIndexOf("/"))}
           cachePolicy="memory-disk"
+          // Or it is decoded again, from grey, at every other size. The image is hardly larger than the card.
+          allowDownscaling={false}
         />
       ) : (
         <View style={styles.posterFallback}>
@@ -88,21 +104,21 @@ export function PosterImage({ uri, style, ref }: { uri: string | null; style: ob
   );
 }
 
-/** Poster card for the Discover grid/list and search results. RN + expo-image. */
+/**
+ * Poster card for the Discover grid/list and search results. RN + expo-image.
+ *
+ * It fills the view around it, which is `cardHeight` high, and doesn't look at the window. So turning or
+ * unfolding the phone only moves the cards, where drawing all of them again took a slow tablet 0.2 seconds.
+ */
 export const MediaCard = memo(function MediaCard({
   item,
-  width,
+  posterSize = "w342",
   orientation = "grid",
   showMediaType,
   onOpen,
 }: MediaCardProps) {
   const { colors } = useAppTheme();
-  const { fontScale } = useWindowDimensions();
-  const height = cardHeight(orientation, width, fontScale);
-  const posterUri = getPosterUrl(
-    item.poster_path,
-    orientation === "list" ? "w185" : width > 180 ? "w500" : "w342",
-  );
+  const posterUri = getPosterUrl(item.poster_path, orientation === "list" ? "w185" : posterSize);
   const { posterRef, isAway: posterAway, open: openDetails } = usePosterLink(item, posterUri);
   const open = onOpen ?? openDetails;
   // A finger down is a good hint, and buys the time until it lifts.
@@ -123,7 +139,7 @@ export const MediaCard = memo(function MediaCard({
         onPress={open}
         onPressIn={prefetch}
         android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
-        style={[styles.listCard, { width, height, backgroundColor: colors.surfaceContainerLow }]}
+        style={[styles.listCard, { backgroundColor: colors.surfaceContainerLow }]}
         accessibilityRole="button"
         accessibilityLabel={title}
       >
@@ -159,16 +175,12 @@ export const MediaCard = memo(function MediaCard({
       onPress={open}
       onPressIn={prefetch}
       android_ripple={{ color: withAlpha(colors.onSurface, 0.12), foreground: true }}
-      style={[styles.gridCard, { width, height }]}
+      style={styles.gridCard}
       accessibilityRole="button"
       accessibilityLabel={title}
     >
       <View style={posterAway && styles.away}>
-        <PosterImage
-          ref={posterRef}
-          uri={posterUri}
-          style={[styles.gridPoster, { width, height: width * 1.5 }]}
-        />
+        <PosterImage ref={posterRef} uri={posterUri} style={styles.gridPoster} />
         {rating ? (
           <View style={[styles.ratingPill, { backgroundColor: withAlpha(colors.surfaceContainerHighest, 0.92) }]}>
             <AppIcon name="star" size={12} color={colors.primary} />
@@ -192,6 +204,7 @@ export const MediaCard = memo(function MediaCard({
 const styles = StyleSheet.create({
   away: { opacity: 0 },
   gridCard: {
+    flex: 1,
     gap: 4,
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
@@ -200,7 +213,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 4,
     overflow: "hidden",
   },
-  gridPoster: { borderRadius: 16 },
+  gridPoster: { width: "100%", aspectRatio: 2 / 3, borderRadius: 16 },
   gridTitle: { fontSize: 14, fontWeight: "600", marginTop: 4, lineHeight: CARD_LINES.gridTitle },
   ratingPill: {
     position: "absolute",
@@ -217,6 +230,7 @@ const styles = StyleSheet.create({
   ratingPillText: { fontSize: 12, fontWeight: "700" },
   posterFallback: { flex: 1, alignItems: "center", justifyContent: "center" },
   listCard: {
+    flex: 1,
     flexDirection: "row",
     gap: 14,
     padding: 10,

@@ -6,6 +6,7 @@ import { AppIcon } from "@/components/shared/icons/AppIcon";
 import type { AppIconName } from "@/components/shared/icons/app-icons";
 import { BouncyRow } from "@/components/shared/ui/BouncyRow";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
 import { SegmentedSwitch } from "@/components/shared/ui/SegmentedSwitch";
 import { useSettings } from "@/data-access-layer/library/provider";
 import { useChangeSettings } from "@/data-access-layer/library/settings/queries";
@@ -79,12 +80,14 @@ export function SettingsScreen() {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
   const bottomInset = useFloatingTabBarInset();
+  const onScroll = useTabBarScroll(bottomInset);
   const { appearance, dynamicColor } = useSettings();
   const change = useChangeSettings();
   const version = Constants.expoConfig?.version ?? "dev";
 
   return (
     <ScrollView
+      onScroll={onScroll}
       style={{ backgroundColor: colors.surface }}
       contentContainerStyle={[contentWidth.rows, styles.content, { paddingTop: top + 16, paddingBottom: bottomInset + 8 }]}
       showsVerticalScrollIndicator={false}

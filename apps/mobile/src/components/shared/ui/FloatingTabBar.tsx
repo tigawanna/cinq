@@ -1,11 +1,13 @@
 import type { Tabs } from "expo-router";
-import type { ComponentProps } from "react";
+import { useEffect, type ComponentProps } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import type { AppIconName } from "@/components/shared/icons/app-icons";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { useWindowSize } from "@/hooks/use-window-size";
+import { setTabBarAway, tabBarAway } from "./tab-bar-scroll";
 
 /** expo-router does not re-export its tab bar props, so take them from `Tabs`. */
 type BottomTabBarProps = Parameters<
@@ -45,7 +47,10 @@ export function useFloatingTabBarInset() {
   return height + margin * 2 + bottom;
 }
 
-/** A rounded tab bar that floats above the content instead of docking to the edge. */
+/**
+ * A rounded tab bar that floats above the content instead of docking to the edge. It makes room while you
+ * scroll further, see `useTabBarScroll`.
+ */
 export function FloatingTabBar({
   state,
   descriptors,
@@ -57,6 +62,11 @@ export function FloatingTabBar({
 
   const { height, margin, hasLabels } = useBarSize();
 
+  // Its height, the space below it and its shadow.
+  const wayOut = height + margin + bottom + 16;
+  const away = useAnimatedStyle(() => ({ transform: [{ translateY: tabBarAway.get() * wayOut }] }));
+  useEffect(() => setTabBarAway(false), [state.index]);
+
   // Hide on screens that ask for it (none today, but keeps the option working).
   const focusedOptions = descriptors[state.routes[state.index].key].options;
   if (
@@ -66,9 +76,9 @@ export function FloatingTabBar({
     return null;
 
   return (
-    <View
+    <Animated.View
       pointerEvents="box-none"
-      style={[styles.wrapper, { paddingBottom: bottom + margin }]}
+      style={[styles.wrapper, { paddingBottom: bottom + margin }, away]}
     >
       <View
         style={[
@@ -151,7 +161,7 @@ export function FloatingTabBar({
           );
         })}
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

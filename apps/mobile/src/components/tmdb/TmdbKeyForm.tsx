@@ -23,9 +23,8 @@ function describeKeyError(error: unknown): string {
   return "Couldn't save the key on this device.";
 }
 
-/** Checks a pasted key with TMDB, then saves it on the phone. Used by setup and Settings. */
-export function TmdbKeyForm({ submitLabel }: { submitLabel: string }) {
-  const { colors } = useAppTheme();
+/** Checks a pasted key with TMDB, then saves it on the phone. */
+export function useTmdbKeyForm() {
   const setTmdbKey = useDataSource((s) => s.setTmdbKey);
   const save = useMutation({
     mutationFn: async (key: string) => {
@@ -42,8 +41,14 @@ export function TmdbKeyForm({ submitLabel }: { submitLabel: string }) {
     onSubmit: ({ value }) => save.mutateAsync(value.key.trim()).catch(() => undefined),
   });
 
+  return { form, save };
+}
+
+/** The field for the key, and what went wrong with it. */
+export function TmdbKeyField({ form, save }: ReturnType<typeof useTmdbKeyForm>) {
+  const { colors } = useAppTheme();
   return (
-    <View style={styles.form}>
+    <>
       <form.AppField name="key" listeners={{ onChange: () => save.reset() }}>
         {(field) => (
           <field.PasswordField
@@ -59,6 +64,16 @@ export function TmdbKeyForm({ submitLabel }: { submitLabel: string }) {
           {describeKeyError(save.error)}
         </Text>
       ) : null}
+    </>
+  );
+}
+
+/** Used by setup and Settings. */
+export function TmdbKeyForm({ submitLabel }: { submitLabel: string }) {
+  const { form, save } = useTmdbKeyForm();
+  return (
+    <View style={styles.form}>
+      <TmdbKeyField form={form} save={save} />
       <form.AppForm>
         <form.SubmitButton label={submitLabel} />
       </form.AppForm>

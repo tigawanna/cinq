@@ -1,5 +1,4 @@
 import type { MediaType } from "@cinq/tmdb";
-import type { ListViewToken } from "react-native";
 import { queryClient } from "@/lib/tanstack/query/queryclient";
 import { useDataSource } from "@/store/data-source-store";
 import { titleDetailsQueryOptions } from "./collections";
@@ -30,19 +29,14 @@ function runWaiting() {
   }
 }
 
-function onViewableItemsChanged({ viewableItems }: { viewableItems: ListViewToken[] }) {
+/**
+ * For a GridList's `onRest`: loads the details (text only, no images) of the titles that stay in view for
+ * a moment.
+ */
+export function prefetchTitles(titles: Title[]) {
   // The Cinq server limits requests per user, so there only a touch prefetches.
   if (useDataSource.getState().source === "server") return;
   // Replaces the queue: titles already scrolled past aren't worth loading.
-  waiting = viewableItems.map(({ item }: { item: Title }) => ({ id: item.id, media_type: item.media_type }));
+  waiting = titles.map(({ id, media_type }) => ({ id, media_type }));
   runWaiting();
 }
-
-/**
- * Spread onto a FlatList of titles: loads the details (text only, no images) of
- * the ones that stay on screen for a moment. Constant, as FlatList requires.
- */
-export const prefetchVisibleTitles = {
-  onViewableItemsChanged,
-  viewabilityConfig: { itemVisiblePercentThreshold: 60, minimumViewTime: 700 },
-};

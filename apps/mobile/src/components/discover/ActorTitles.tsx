@@ -1,16 +1,17 @@
 import type { MediaResult, Person } from "@cinq/tmdb";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
-import { Pressable, StyleSheet, Text, View, type ListRenderItem } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
 import { GridList } from "@/components/shared/ui/GridList";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { ErrorScreen } from "@/components/state-screens/ErrorScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { MediaCard } from "@/components/tmdb/MediaCard";
 import { toApiError } from "@/data-access-layer/tmdb/live-queries";
-import { prefetchVisibleTitles } from "@/data-access-layer/tmdb/prefetch";
+import { prefetchTitles } from "@/data-access-layer/tmdb/prefetch";
 import { filmographyQueryOptions } from "@/data-access-layer/tmdb/query-options";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import type { ListOrientation, PosterLayout } from "@/hooks/use-responsive-list-view";
@@ -33,15 +34,16 @@ export function ActorTitles({
   orientation: ListOrientation;
 }) {
   const bottomInset = useFloatingTabBarInset();
+  const onScroll = useTabBarScroll(bottomInset);
   const view = useDiscoverStore((state) => state.actorView);
   const setView = useDiscoverStore((state) => state.setActorView);
   const { data, error, isPending, refetch } = useQuery(filmographyQueryOptions(actor.id));
   const all = data?.results;
   const titles = useMemo(() => actorTitles(all ?? [], view), [all, view]);
 
-  const renderItem = useCallback<ListRenderItem<MediaResult>>(
-    ({ item }) => <MediaCard item={item} width={layout.itemWidth} orientation={orientation} showMediaType />,
-    [layout.itemWidth, orientation],
+  const renderItem = useCallback(
+    (item: MediaResult) => <MediaCard item={item} posterSize={layout.posterSize} orientation={orientation} showMediaType />,
+    [layout.posterSize, orientation],
   );
 
   const sortLabel = ACTOR_SORTS.find((sort) => sort.value === view.sort)?.label;
@@ -57,7 +59,8 @@ export function ActorTitles({
         data={titles}
         keyExtractor={(item) => `${item.media_type}:${item.id}`}
         renderItem={renderItem}
-        {...prefetchVisibleTitles}
+        onRest={prefetchTitles}
+        onScroll={onScroll}
         contentContainerStyle={[titles.length > 0 && styles.content, { flexGrow: 1, paddingBottom: bottomInset }]}
         ListEmptyComponent={
           all.length === 0 ? (

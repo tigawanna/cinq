@@ -123,9 +123,11 @@ does the signing in.
 - [x] The export file also carries what you watched
 - [x] What you watched is one row per season, with the episode numbers in it (26 December)
 - [x] An introduction at the first start: Discover, progress, the calendar and that Cinq needs no account, then the TMDB key,
-      Trakt and alerts. Each can be skipped, and it goes on where it was when Android closes the app. Who already has a key or a saved title never sees it (27 December)
+      Trakt and alerts. The button and the dots are at the bottom of every step. Each can be skipped, and it goes on where it was when Android closes the app. Who already has a key or a saved title never sees it (27 December)
 - [x] Every screen size, and turning the phone. On an unfolded phone or a tablet two screens fit side by side: lists and
       their titles, seasons and their episodes, shows and movies in the calendar (27 December)
+- [x] Turning or unfolding keeps the posters and your place in the list. See "Turning the screen" (27 December)
+- [x] The tab bar goes away while you scroll down and comes back when you scroll up (27 December)
 
 ### Move to Jazz
 
@@ -187,7 +189,8 @@ takes 0.16 s, and a tick is on screen after 15 ms. A phone is slower.
 
 What comes up while using the app. Fix these before starting phase 2, or move them to the hardening round.
 
-- [ ] Nothing noted yet
+- [ ] Lists on a small tablet: on its side the list is beside your lists, upright it isn't there. Turning there and back
+      therefore starts that list at the top again
 
 ### Before the first beta goes out
 
@@ -247,8 +250,8 @@ Before the Play Store (the answers for its forms are in [store/play](store/play/
 - [x] Link the privacy policy in the app
 - [x] Try the introduction and the two panes on the emulators. Folding keeps the step, typed text, list and season.
       Not tried: a screen that is half open
-- [ ] Watch for an empty Discover after the display changes. Seen once on the emulator and not again in some 25 tries.
-      `GridList` no longer lets Android clip rows, the likely cause
+- [ ] Watch for an empty Discover after the display changes. Seen once on the emulator with the old list, never since
+- [ ] Turn the tablet with a preview APK. The numbers in "Turning the screen" come from the development app, with production JavaScript
 - [x] Screenshots of a phone, a tablet and a foldable, in `store/play`
 - [ ] Give Google's reviewer a TMDB key, or the app looks empty
 - [ ] `pnpm build:store`, and upload the AAB to closed testing
@@ -289,6 +292,16 @@ Before the Play Store (the answers for its forms are in [store/play](store/play/
 - **Two panes are equally wide**, from 670 dp. That includes the inner screen of the foldables we know, and puts the fold
   between the panes without native code. `PaneWidth` tells what is inside how wide it is. A phone that stands half open gets
   no layout of its own.
+- **Turning the screen** (27 December 2026, measured on an Android 14 tablet of 800x1280). Android gives the rows their new
+  width at once, and only then tells the app, which needs 1 to 4 frames to draw other columns. In between the old rows are stretched.
+  - The grid is a **Legend List** (`GridList`). A FlatList starts over with another number of columns: 0.6 s of grey cards.
+    FlashList 2 lost your place. Expo UI has no lazy grid, and its rows are still made in JavaScript, so it was not tried.
+    Janky frames while scrolling: 1.7 to 6.3%.
+  - `useKeepPlace` goes back to the title that was at the top. The height of a row is known beforehand, never measured.
+  - `TurnCover` hides the list meanwhile, as Google Keep does, and fades it in. It works by layout alone, because no
+    code of ours runs in the frames it has to hide. The list is empty for 0.13 to 0.35 s, then fades in.
+  - Tried and dropped: scaling the cards from their old size to the new one. It started too late, so the end showed first.
+  - Not tried: letting Android hold its first frame until the new layout is there. That needs native code.
 - **Watched belongs to the title**, not to a list.
 - **Today is the date on the phone.** TMDB gives a date without a time, so dates are compared as text and
   never go through a time zone. An American evening show can therefore say "today" some hours early in Nairobi.

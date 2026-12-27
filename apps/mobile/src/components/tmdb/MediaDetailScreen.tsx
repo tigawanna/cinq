@@ -10,6 +10,7 @@ import {
   Share,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type DimensionValue,
   type HostInstance,
@@ -65,6 +66,7 @@ import {
   type MediaLike,
 } from "@/types/unified-media";
 import { GenreChips } from "./GenreChips";
+import { cardHeight } from "./card-height";
 import { MediaCard } from "./MediaCard";
 import { ProgressSection } from "./ProgressSection";
 import { TmdbSetupScreen } from "./TmdbSetupScreen";
@@ -126,9 +128,13 @@ function CastRow({ cast, inset }: { cast: CastMember[]; inset: number }) {
   );
 }
 
+const REC_WIDTH = 124;
+
 function Recommendations({ type, id, inset }: { type: MediaType; id: number; inset: number }) {
   const { colors } = useAppTheme();
   const { items, isLoading } = useRecommendations(type, id);
+  const { fontScale } = useWindowDimensions();
+  const card = { width: REC_WIDTH, height: cardHeight("grid", REC_WIDTH, fontScale) };
   if (isLoading && items.length === 0) {
     return (
       <View style={styles.recLoading}>
@@ -148,7 +154,11 @@ function Recommendations({ type, id, inset }: { type: MediaType; id: number; ins
       keyExtractor={(item) => item.key}
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={[styles.hList, { paddingHorizontal: inset }]}
-      renderItem={({ item }) => <MediaCard item={item} width={124} />}
+      renderItem={({ item }) => (
+        <View style={card}>
+          <MediaCard item={item} />
+        </View>
+      )}
     />
   );
 }
@@ -519,7 +529,8 @@ function MediaDetail({
           {backdrop ? (
             <Image source={{ uri: backdrop }} style={StyleSheet.absoluteFill} contentFit="cover" transition={350} />
           ) : null}
-          <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+          {/* Another size needs a new drawing: this one keeps its first. */}
+          <Svg key={`${width}/${height}`} style={StyleSheet.absoluteFill} width="100%" height="100%">
             <Defs>
               <LinearGradient id="backdrop-fade" x1="0" y1="0" x2="0" y2="1">
                 <Stop offset="0.35" stopColor={colors.surface} stopOpacity={0} />

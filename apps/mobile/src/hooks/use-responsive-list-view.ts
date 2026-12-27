@@ -1,14 +1,21 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useState } from "react";
-import { cardHeight } from "@/components/tmdb/card-height";
+import { PixelRatio } from "react-native";
 import type { GridLayout } from "@/components/shared/ui/GridList";
+import { cardHeight } from "@/components/tmdb/card-height";
 import { useWindowSize } from "./use-window-size";
 
 export type ListOrientation = "grid" | "list";
 
+export type PosterSize = "w342" | "w500";
+
+/** The smallest image that is sharp at this width. */
+const posterSizeFor = (width: number): PosterSize =>
+  PixelRatio.getPixelSizeForLayoutSize(width) > 400 ? "w500" : "w342";
+
 /** A list of poster cards. */
 export interface PosterLayout extends GridLayout {
-  itemWidth: number;
+  posterSize: PosterSize;
 }
 
 interface Options {
@@ -77,7 +84,7 @@ export function useResponsiveListView({
     setOrientation,
     toggleOrientation: () => setOrientation(orientation === "grid" ? "list" : "grid"),
     columns,
-    itemWidth,
+    posterSize: posterSizeFor(itemWidth),
     itemHeight: cardHeight(orientation, itemWidth, fontScale),
     gap,
     isLoadingOrientation,

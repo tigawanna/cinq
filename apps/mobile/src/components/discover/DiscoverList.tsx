@@ -1,9 +1,9 @@
 /**
- * The poster grid is React Native (FlatList + expo-image), not a Compose
+ * The poster grid is React Native (GridList + expo-image), not a Compose
  * LazyColumn:
- * - FlatList virtualizes + recycles RN views and `onEndReached` drives
+ * - GridList only draws the rows around what is in view, and `onEndReached` drives
  *   `fetchNextPage` from the live infinite query directly.
- * - expo-image gives a shared memory/disk cache and recycling keys; a Compose
+ * - expo-image gives a shared memory/disk cache; a Compose
  *   list hosting hundreds of posters would need every image to cross the
  *   RN <-> Compose boundary.
  * - GridList + the responsive hook reflow when the window changes, and keep your place.
@@ -12,15 +12,16 @@
  */
 import { useDebouncedValue } from "@tanstack/react-pacer/debouncer";
 import { useCallback } from "react";
-import { RefreshControl, StyleSheet, Text, View, type ListRenderItem } from "react-native";
+import { RefreshControl, StyleSheet, Text, View } from "react-native";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { ErrorScreen } from "@/components/state-screens/ErrorScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
-import { GridList } from "@/components/shared/ui/GridList";
+import { GridList, type GridListRef } from "@/components/shared/ui/GridList";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { Spinner } from "@/components/shared/ui/Spinner";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
-import { prefetchVisibleTitles } from "@/data-access-layer/tmdb/prefetch";
+import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
+import { prefetchTitles } from "@/data-access-layer/tmdb/prefetch";
 import { MediaCard } from "@/components/tmdb/MediaCard";
 import type { DiscoverFeed, DiscoverRow } from "@/data-access-layer/tmdb/collections";
 import { useDiscoverFeed } from "@/data-access-layer/tmdb/live-queries";
@@ -48,6 +49,7 @@ export function DiscoverList({
 }: DiscoverListProps) {
   const { colors } = useAppTheme();
   const bottomInset = useFloatingTabBarInset();
+  const onScroll = useTabBarScroll(bottomInset);
   // Filters apply as you tap them, so a few quick taps are one request. This remounts per type.
   const [settledFeed] = useDebouncedValue(feed, { wait: 400 });
   const {
@@ -65,11 +67,11 @@ export function DiscoverList({
     retry,
   } = useDiscoverFeed(type, settledFeed);
 
-  const listRef = useStartAtTop<DiscoverRow>(JSON.stringify(settledFeed), !isLoading && !arePrevious);
+  const listRef = useStartAtTop<GridListRef>(JSON.stringify(settledFeed), !isLoading && !arePrevious);
 
-  const renderItem = useCallback<ListRenderItem<DiscoverRow>>(
-    ({ item }) => <MediaCard item={item} width={layout.itemWidth} orientation={orientation} />,
-    [layout.itemWidth, orientation],
+  const renderItem = useCallback(
+    (item: DiscoverRow) => <MediaCard item={item} posterSize={layout.posterSize} orientation={orientation} />,
+    [layout.posterSize, orientation],
   );
 
   const onEndReached = useCallback(() => {
@@ -111,12 +113,11 @@ export function DiscoverList({
       data={items}
       keyExtractor={(item) => item.key}
       renderItem={renderItem}
-      {...prefetchVisibleTitles}
+      onRest={prefetchTitles}
+      onScroll={onScroll}
       contentContainerStyle={[items.length > 0 ? styles.content : styles.empty, { paddingBottom: bottomInset }]}
       onEndReached={onEndReached}
       onEndReachedThreshold={1.5}
-      windowSize={11}
-      initialNumToRender={orientation === "grid" ? layout.columns * 4 : 8}
       showsVerticalScrollIndicator={false}
       keyboardDismissMode="on-drag"
       refreshControl={

@@ -1,12 +1,13 @@
 import { useEffect, type ReactNode } from "react";
 import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Button } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TraktSections } from "@/components/settings/TraktSections";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { PaneWidth } from "@/components/shared/ui/PaneWidth";
 import { PosterWall } from "@/components/shared/ui/PosterWall";
-import { GetKeyButton, TmdbKeyForm } from "@/components/tmdb/TmdbKeyForm";
+import { GetKeyButton, TmdbKeyField, useTmdbKeyForm } from "@/components/tmdb/TmdbKeyForm";
 import { useAlertsSwitch } from "@/data-access-layer/library/alerts/queries";
 import { useLibrary } from "@/data-access-layer/library/provider";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
@@ -18,20 +19,37 @@ import { OnboardingArt } from "./OnboardingArt";
 
 const BAR_HEIGHT = 56;
 
-/** What Cinq does, and the three things worth setting up. Only the first start shows it. */
+/**
+ * What Cinq does, and the three things worth setting up. Only the first start shows it.
+ *
+ * Every step has the dots and one wide button in the same place at the bottom, so that you can go through
+ * it without looking for the button. The other way out is at the top right.
+ */
 export function OnboardingScreen() {
   const { colors } = useAppTheme();
-  const { top, bottom } = useSafeAreaInsets();
+  const { top } = useSafeAreaInsets();
   const { width, height, isTwoPane, isShort } = useWindowSize();
   const { step, goTo, finish } = useOnboarding();
   const index = ONBOARDING_STEPS.indexOf(step);
   const isFeature = FEATURE_STEPS.some((feature) => feature === step);
   const previous = ONBOARDING_STEPS[index - 1];
+  const alerts = useAlertsSwitch();
   const next = () => {
     const following = ONBOARDING_STEPS[index + 1];
     if (following) goTo(following);
     else finish();
   };
+
+  const hasAccess = useCatalogueAccess() === "ready";
+  // The phone asks for permission after "Turn on". Either answer ends the introduction.
+  const answerAlerts = (isOn: boolean) => alerts.setIsOn(isOn, { onSettled: next });
+  const wayOut = isFeature
+    ? { label: "Skip", onPress: () => goTo("tmdb") }
+    : step === "tmdb" && !hasAccess
+      ? { label: "Do this later", onPress: next }
+      : step === "alerts"
+        ? { label: "Not now", onPress: () => answerAlerts(false), disabled: alerts.isPending }
+        : null;
 
   useEffect(() => {
     if (!previous) return;
@@ -51,7 +69,7 @@ export function OnboardingScreen() {
       <View style={{ width: paneWidth }}>
         {hasArt ? (
           <PaneWidth width={paneWidth}>
-            <PosterWall height={isTwoPane ? height : Math.round(height * 0.44)}>
+            <PosterWall height={isTwoPane ? height : Math.round(height * 0.52)}>
               <OnboardingArt step={step} />
             </PosterWall>
           </PaneWidth>
@@ -61,16 +79,38 @@ export function OnboardingScreen() {
         behavior="padding"
         style={[styles.flex, { paddingTop: hasArt && !isTwoPane ? 0 : top + BAR_HEIGHT }]}
       >
-        <ScrollView
-          // Every step starts at its own top.
-          key={step}
-          contentContainerStyle={[styles.content, isTwoPane && styles.centred, { paddingBottom: bottom + 24 }]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <Step step={step} onNext={next} />
-          <Dots index={index} />
-        </ScrollView>
+        {step === "tmdb" ? (
+          hasAccess ? (
+            <Page key={step} step={step} action={<WideButton label="Continue" onPress={next} />}>
+              <Heading title="Movies and shows are ready">
+                Your key works, so you can search and browse everything on TMDB.
+              </Heading>
+            </Page>
+          ) : (
+            <Tmdb key={step} />
+          )
+        ) : step === "trakt" ? (
+          <Trakt key={step} onNext={next} />
+        ) : step === "alerts" ? (
+          <Page
+            key={step}
+            step={step}
+            action={<WideButton label="Turn on alerts" disabled={alerts.isPending} onPress={() => answerAlerts(true)} />}
+          >
+            <Heading title="Hear when it comes out">
+              Get an alert for new episodes, and when a movie you saved reaches theatres or digital. You can turn it off
+              for any title.
+            </Heading>
+          </Page>
+        ) : (
+          <Page
+            key={step}
+            step={step}
+            action={<WideButton label={step === "welcome" ? "Take a look" : "Next"} onPress={next} />}
+          >
+            <Heading title={FEATURES[step].title}>{FEATURES[step].text}</Heading>
+          </Page>
+        )}
       </KeyboardAvoidingView>
       {/* Over the artwork, so that it is at the top on every step. */}
       <View style={[styles.top, { width: paneWidth, paddingTop: top }]}>
@@ -87,24 +127,49 @@ export function OnboardingScreen() {
         ) : (
           <View style={styles.back} />
         )}
-        {isFeature ? <ActionButton label="Skip" variant="text" onPress={() => goTo("tmdb")} /> : null}
+        {wayOut ? <ActionButton variant="text" {...wayOut} /> : null}
       </View>
     </View>
   );
 }
 
-function Step({ step, onNext }: { step: OnboardingScreenName; onNext: () => void }) {
-  if (step === "tmdb") return <Tmdb onNext={onNext} />;
-  if (step === "trakt") return <Trakt onNext={onNext} />;
-  if (step === "alerts") return <Alerts onNext={onNext} />;
-  const { title, text } = FEATURES[step];
+/** What a step says, and below it the dots and its button, which stay where they are. */
+function Page({ step, action, children }: { step: OnboardingScreenName; action: ReactNode; children: ReactNode }) {
+  const { bottom } = useSafeAreaInsets();
+  const { isTwoPane, isShort } = useWindowSize();
   return (
     <>
-      <Heading title={title}>{text}</Heading>
-      <View style={styles.actions}>
-        <ActionButton label={step === "welcome" ? "Take a look" : "Next"} onPress={onNext} />
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={[styles.column, styles.content, isTwoPane && styles.centred]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {children}
+      </ScrollView>
+      <View style={[styles.column, styles.footer, isShort && styles.shortFooter, { paddingBottom: bottom + (isShort ? 8 : 24) }]}>
+        <Dots step={step} />
+        <View style={isShort && styles.flex}>{action}</View>
       </View>
     </>
+  );
+}
+
+function WideButton({
+  label,
+  onPress,
+  disabled,
+  isQuiet = false,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  isQuiet?: boolean;
+}) {
+  return (
+    <Button {...wide} mode={isQuiet ? "contained-tonal" : "contained"} disabled={disabled} onPress={onPress}>
+      {label}
+    </Button>
   );
 }
 
@@ -154,21 +219,18 @@ const KEY_STEPS = [
   "Copy the key and paste it here.",
 ];
 
-function Tmdb({ onNext }: { onNext: () => void }) {
+function Tmdb() {
   const { colors } = useAppTheme();
-  const hasAccess = useCatalogueAccess() === "ready";
-  if (hasAccess) {
-    return (
-      <>
-        <Heading title="Movies and shows are ready">Your key works, so you can search and browse everything on TMDB.</Heading>
-        <View style={styles.actions}>
-          <ActionButton label="Continue" onPress={onNext} />
-        </View>
-      </>
-    );
-  }
+  const { form, save } = useTmdbKeyForm();
   return (
-    <>
+    <Page
+      step="tmdb"
+      action={
+        <form.AppForm>
+          <form.SubmitButton label="Save key" {...wide} />
+        </form.AppForm>
+      }
+    >
       <Heading title="Get your free TMDB key">
         Posters, episodes and release dates come from TMDB, a free movie database. Cinq reads it with a key of your own.
       </Heading>
@@ -181,11 +243,10 @@ function Tmdb({ onNext }: { onNext: () => void }) {
         ))}
       </View>
       <GetKeyButton label="Open TMDB's API page" />
-      <TmdbKeyForm submitLabel="Save key" />
-      <View style={styles.actions}>
-        <ActionButton label="Do this later" variant="text" onPress={onNext} />
+      <View style={styles.keyField}>
+        <TmdbKeyField form={form} save={save} />
       </View>
-    </>
+    </Page>
   );
 }
 
@@ -194,38 +255,24 @@ function Trakt({ onNext }: { onNext: () => void }) {
   const hasTitles = useLibrary().items.length > 0;
   const hasUsedIt = isConnected || hasTitles;
   return (
-    <>
+    <Page
+      step="trakt"
+      action={
+        // Quiet until then: connecting is what this step is for.
+        <WideButton label={hasUsedIt ? "Continue" : "Continue without Trakt"} isQuiet={!hasUsedIt} onPress={onNext} />
+      }
+    >
       <Heading title="Already on Trakt?">
         Bring your lists and everything you watched. You can also do this later, in Settings.
       </Heading>
       <TraktSections />
-      <View style={styles.actions}>
-        <ActionButton label={hasUsedIt ? "Continue" : "Skip"} variant={hasUsedIt ? "filled" : "text"} onPress={onNext} />
-      </View>
-    </>
+    </Page>
   );
 }
 
-function Alerts({ onNext }: { onNext: () => void }) {
-  const { isPending, setIsOn } = useAlertsSwitch();
-  // The phone asks for permission after "Turn on". Either answer ends the introduction.
-  const answer = (isOn: boolean) => setIsOn(isOn, { onSettled: onNext });
-  return (
-    <>
-      <Heading title="Hear when it comes out">
-        Get an alert for new episodes, and when a movie you saved reaches theatres or digital. You can turn it off for any
-        title.
-      </Heading>
-      <View style={styles.actions}>
-        <ActionButton label="Turn on alerts" disabled={isPending} onPress={() => answer(true)} />
-        <ActionButton label="Not now" variant="text" disabled={isPending} onPress={() => answer(false)} />
-      </View>
-    </>
-  );
-}
-
-function Dots({ index }: { index: number }) {
+function Dots({ step: current }: { step: OnboardingScreenName }) {
   const { colors } = useAppTheme();
+  const index = ONBOARDING_STEPS.findIndex((step) => step === current);
   return (
     <View
       accessible
@@ -256,15 +303,8 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 8,
   },
   back: { width: 48, height: BAR_HEIGHT, alignItems: "center", justifyContent: "center" },
-  content: {
-    flexGrow: 1,
-    width: "100%",
-    maxWidth: 520,
-    alignSelf: "center",
-    paddingHorizontal: 24,
-    paddingTop: 8,
-    gap: 20,
-  },
+  column: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 24 },
+  content: { flexGrow: 1, paddingTop: 8, paddingBottom: 16, gap: 20 },
   centred: { justifyContent: "center" },
   heading: { gap: 8 },
   title: { fontSize: 28, lineHeight: 34, fontWeight: "800", letterSpacing: -0.4 },
@@ -273,8 +313,17 @@ const styles = StyleSheet.create({
   keySteps: { gap: 10 },
   keyStep: { flexDirection: "row", gap: 12 },
   keyNumber: { width: 16, fontSize: 15, lineHeight: 20, fontWeight: "800" },
-  actions: { gap: 8 },
+  keyField: { gap: 12 },
+  footer: { paddingTop: 12, gap: 20 },
+  shortFooter: { flexDirection: "row", alignItems: "center", gap: 24 },
   dots: { flexDirection: "row", justifyContent: "center", gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   currentDot: { width: 24 },
 });
+
+/** A button as wide as the text. */
+const wide = {
+  style: { borderRadius: 28 },
+  contentStyle: { height: 56 },
+  labelStyle: { fontSize: 16, lineHeight: 22 },
+};

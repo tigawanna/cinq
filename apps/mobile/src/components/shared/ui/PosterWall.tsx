@@ -47,7 +47,8 @@ export function PosterWall({
           </View>
         ))}
       </View>
-      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+      {/* Another size needs a new drawing: this one keeps its first. */}
+      <Svg key={`${width}/${height}`} style={StyleSheet.absoluteFill} width="100%" height="100%">
         <Defs>
           <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={colors.surface} stopOpacity={fadeTop ? 1 : 0.2} />
