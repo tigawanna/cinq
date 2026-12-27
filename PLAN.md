@@ -305,6 +305,8 @@ Before the Play Store (the answers for its forms are in [store/play](store/play/
   - `useKeepPlace` goes back to the title that was at the top. The height of a row is known beforehand, never measured.
   - `TurnCover` hides the list meanwhile, as Google Keep does, and fades it in. It works by layout alone, because no
     code of ours runs in the frames it has to hide. The list is empty for 0.13 to 0.35 s, then fades in.
+    On the pages with tabs it covers all of it (`CoveredWhileTurning`), or the tabs at the side flicker when they move to the bottom.
+    No skeleton: it would be there so briefly that it is a flicker of its own.
   - Tried and dropped: scaling the cards from their old size to the new one. It started too late, so the end showed first.
   - Not tried: letting Android hold its first frame until the new layout is there. That needs native code.
 - **Watched belongs to the title**, not to a list.
