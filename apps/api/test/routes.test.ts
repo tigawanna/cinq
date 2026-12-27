@@ -411,4 +411,14 @@ describe("upcoming titles", () => {
     });
     expect((await request("/v1/tmdb/discover/tv?released_from=soon")).status).toBe(400);
   });
+
+  it("asks for movies on digital only when told to", async () => {
+    const fetchMock = mockTmdb(paged([movie]));
+    await request("/v1/tmdb/discover/movie?on_digital=true");
+    expect(calledUrl(fetchMock).searchParams.get("with_release_type")).toBe("4");
+    fetchMock.mockClear();
+    await request("/v1/tmdb/discover/movie?on_digital=false");
+    expect(calledUrl(fetchMock).searchParams.get("with_release_type")).toBeNull();
+    expect((await request("/v1/tmdb/discover/movie?on_digital=maybe")).status).toBe(400);
+  });
 });

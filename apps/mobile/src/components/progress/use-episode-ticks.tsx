@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { Button, Dialog, Portal } from "react-native-paper";
+import { AppDialog } from "@/components/shared/ui/AppDialog";
 import { hasUnwatchedBefore, type EpisodeRow } from "@/data-access-layer/library/progress/progress-rows";
 import {
   setEpisodeWatchedMutation,
@@ -41,7 +42,7 @@ export function useEpisodeTicks(showId: number) {
 
   const question = asking ? (
     <Portal>
-      <Dialog visible onDismiss={() => setAsking(null)} style={{ backgroundColor: colors.surfaceContainerHigh }}>
+      <AppDialog visible onDismiss={() => setAsking(null)} style={{ backgroundColor: colors.surfaceContainerHigh }}>
         <Dialog.Title>Earlier episodes too?</Dialog.Title>
         <Dialog.Content>
           <Text style={[styles.text, { color: colors.onSurfaceVariant }]}>
@@ -52,7 +53,7 @@ export function useEpisodeTicks(showId: number) {
           <Button onPress={() => answer(false)}>Only this one</Button>
           <Button onPress={() => answer(true)}>Mark all of them</Button>
         </Dialog.Actions>
-      </Dialog>
+      </AppDialog>
     </Portal>
   ) : null;
 

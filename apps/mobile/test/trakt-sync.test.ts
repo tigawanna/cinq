@@ -152,7 +152,7 @@ it("takes later changes along, both ways", async () => {
   await setSeasonWatched({ db: phone.db, showId: 5, season: 1, today: "2026-12-25", watched: false });
   await sync();
   expect(await both()).toEqual([]);
-  expect(await phone.db.db.all(app.watched_episodes)).toEqual([]);
+  expect(await phone.db.db.all(app.watched_seasons)).toEqual([]);
 });
 
 it("asks one short question when nothing changed, and sends a new episode without reading everything", async () => {
@@ -198,6 +198,25 @@ it("handles an episode that was unmarked and marked again", async () => {
   expect(await both()).toEqual(["5/1/1"]);
   await sync();
   expect(await both()).toEqual(["5/1/1"]);
+});
+
+it("removes an episode on Trakt that was unmarked while it was being sent", async () => {
+  await sync();
+  await episode(1);
+  await episode(2);
+  const send = trakt.fetch;
+  vi.stubGlobal("fetch", async (address: string, init: RequestInit) => {
+    if (init.method === "POST") {
+      vi.stubGlobal("fetch", send);
+      await episode(1, false);
+      await episode(3);
+    }
+    return send(address, init);
+  });
+  await sync();
+  expect(await cinq()).toEqual(["5/1/2", "5/1/3"]);
+  await sync();
+  expect(await both()).toEqual(["5/1/2", "5/1/3"]);
 });
 
 it("keeps an episode that Trakt doesn't have, and sends it once", async () => {

@@ -8,6 +8,7 @@ import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { toApiError } from "@/data-access-layer/tmdb/live-queries";
 import { peopleQueryOptions } from "@/data-access-layer/tmdb/query-options";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
+import { contentWidth } from "@/hooks/use-window-size";
 import { useStartAtTop } from "@/hooks/use-start-at-top";
 import { useDiscoverStore } from "@/store/discover-store";
 import { PersonPhoto } from "./PersonPhoto";
@@ -44,7 +45,7 @@ export function PeopleResults({ query }: { query: string }) {
           }}
         />
       )}
-      contentContainerStyle={{ flexGrow: 1, paddingBottom: bottomInset }}
+      contentContainerStyle={[contentWidth.rows, { flexGrow: 1, paddingBottom: bottomInset }]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       ListEmptyComponent={

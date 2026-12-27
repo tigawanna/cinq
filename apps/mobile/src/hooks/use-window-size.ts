@@ -1,0 +1,30 @@
+import { StyleSheet, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+/** From here on there is room for two columns. Material calls this window size "expanded". */
+const WIDE = 840;
+/** From here on things that are stacked on a phone fit beside each other ("medium"). */
+const MEDIUM = 600;
+/** A phone on its side, or half a split screen. */
+const SHORT = 480;
+
+/**
+ * The room the app has, which is not the size of the device: it may be folded, turned, or in a
+ * window or split screen. Without the sides that app/(container)/_layout.tsx keeps free.
+ */
+export function useWindowSize() {
+  const { width: full, height, fontScale } = useWindowDimensions();
+  const { left, right } = useSafeAreaInsets();
+  const width = full - left - right;
+  return { width, height, fontScale, isWide: width >= WIDE, isMedium: width >= MEDIUM, isShort: height < SHORT };
+}
+
+/** Keeps content from stretching over a wide window. For a view or a list's `contentContainerStyle`. */
+export const contentWidth = StyleSheet.create({
+  /** A form or a message. */
+  form: { width: "100%", maxWidth: 480, alignSelf: "center" },
+  /** Rows and text. */
+  rows: { width: "100%", maxWidth: 720, alignSelf: "center" },
+  /** A page with two columns. */
+  page: { width: "100%", maxWidth: 1100, alignSelf: "center" },
+});

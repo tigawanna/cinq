@@ -1,10 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
-import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { GridList } from "@/components/shared/ui/GridList";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { useLibraryDb } from "@/data-access-layer/library/provider";
 import type { ReadyCount } from "@/data-access-layer/library/progress/progress-rows";
@@ -12,15 +13,16 @@ import { useReadyCounts } from "@/data-access-layer/library/progress/queries";
 import { DEFAULT_LIST_ID, type WatchlistSummary } from "@/data-access-layer/library/lists";
 import { createWatchlistMutation, useWatchlists } from "@/data-access-layer/library/watchlist-queries";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
+import { contentWidth, useWindowSize } from "@/hooks/use-window-size";
 import { formatAgoInline } from "@/lib/format-ago";
 import { countTitles } from "./list-view-options";
 import { ListNameDialog } from "./ListNameDialog";
 import { PosterStack } from "./PosterStack";
 
-/** Only once: after that, going to the empty lists is a choice. */
-let hasOpened = false;
+const GAP = 10;
+const PADDING = 12;
 
-/** The Lists tab, where the app opens: every watchlist on this phone. */
+/** The Lists tab: every watchlist on this phone. */
 export function ListsScreen() {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
@@ -30,22 +32,18 @@ export function ListsScreen() {
   const lists = useWatchlists();
   const readyCounts = useReadyCounts();
   const { mutateAsync: create } = useMutation(createWatchlistMutation(db));
+  const { width, isWide, fontScale } = useWindowSize();
+  const columns = isWide ? 2 : 1;
+  const itemWidth = (Math.min(width, contentWidth.page.maxWidth) - PADDING * 2 - GAP * (columns - 1)) / columns;
+  // The posters, or the text once that is larger.
+  const cardHeight = 26 + Math.ceil(Math.max(78, 66 * fontScale));
   const [naming, setNaming] = useState(false);
   // Only the default list, with nothing in it yet.
   const untouched = lists.length === 1 && lists[0]?.id === DEFAULT_LIST_ID && lists[0].count === 0;
 
-  // Nothing to see here yet, so start where you can find something.
-  useFocusEffect(
-    useCallback(() => {
-      if (hasOpened) return;
-      hasOpened = true;
-      if (untouched) router.navigate("/discover");
-    }, [untouched, router]),
-  );
-
   return (
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
-      <View style={[styles.header, { paddingTop: top + 16 }]}>
+      <View style={[contentWidth.page, styles.header, { paddingTop: top + 16 }]}>
         <Text accessibilityRole="header" style={[styles.heading, { color: colors.onSurface }]}>
           Your lists
         </Text>
@@ -67,15 +65,16 @@ export function ListsScreen() {
           title="Your watchlist starts here"
           message="Tap the bookmark on any poster and it waits for you here, stored on this phone."
           actionLabel="Find something to watch"
-          onAction={() => router.navigate("/discover")}
+          onAction={() => router.navigate("/")}
         />
       ) : (
-        <FlatList
+        <GridList
+          layout={{ columns, itemHeight: cardHeight, gap: GAP }}
           data={lists}
           extraData={readyCounts}
           keyExtractor={(list) => list.id}
-          renderItem={({ item }) => <ListCard list={item} ready={readyCounts.get(item.id)} />}
-          contentContainerStyle={[styles.content, { paddingBottom: bottomInset }]}
+          renderItem={({ item }) => <ListCard list={item} width={itemWidth} height={cardHeight} ready={readyCounts.get(item.id)} />}
+          contentContainerStyle={[contentWidth.page, styles.content, { paddingBottom: bottomInset }]}
           showsVerticalScrollIndicator={false}
         />
       )}
@@ -102,7 +101,17 @@ function readyText(count: ReadyCount | undefined): string {
   return parts.join(" · ");
 }
 
-function ListCard({ list, ready }: { list: WatchlistSummary; ready: ReadyCount | undefined }) {
+function ListCard({
+  list,
+  width,
+  height,
+  ready,
+}: {
+  list: WatchlistSummary;
+  width: number;
+  height: number;
+  ready: ReadyCount | undefined;
+}) {
   const { colors } = useAppTheme();
   const router = useRouter();
   const nowText = readyText(ready);
@@ -112,7 +121,7 @@ function ListCard({ list, ready }: { list: WatchlistSummary; ready: ReadyCount |
       accessibilityRole="button"
       accessibilityLabel={[list.name, countTitles(list.count), nowText].filter(Boolean).join(", ")}
       android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
-      style={[styles.card, { backgroundColor: colors.surfaceContainerLow }]}
+      style={[styles.card, { width, height, backgroundColor: colors.surfaceContainerLow }]}
     >
       <PosterStack posters={list.posters} />
       <View style={styles.cardText}>
@@ -156,12 +165,11 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   newListLabel: { fontSize: 14, fontWeight: "700" },
-  content: { paddingHorizontal: 12, paddingTop: 4, gap: 10 },
+  content: { paddingHorizontal: PADDING, paddingTop: 4 },
   card: {
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-    paddingVertical: 13,
     paddingLeft: 10,
     paddingRight: 12,
     borderRadius: 20,

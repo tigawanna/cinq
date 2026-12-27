@@ -7,27 +7,39 @@ import type { LibraryDb } from "./jazz";
 import { ownLists, readLibrary, toListsAndItems, type Reader } from "./library";
 import { DEFAULT_LIST_ID, summarizeLists, toWatchlistItem, type Watchlist, type WatchlistItem } from "./lists";
 import { episodeKey, titleKey } from "./progress/keys";
+import { bySeason, changeSeason } from "./progress/season-rows";
 
 export type Transaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-/** Runs `work` in one Jazz transaction. Resolves once it is stored on this phone. */
-export async function write<T>({ db }: LibraryDb, work: (tx: Transaction) => Promise<T>): Promise<T> {
-  return (await db.transaction(work)).wait({ tier: "local" });
+/** The last write of each open session. */
+const lastWrites = new WeakMap<Db, Promise<unknown>>();
+
+/**
+ * Runs `work` in one Jazz transaction. Resolves once it is stored on this phone.
+ *
+ * One at a time: a watched season is read, changed and written as a whole, so a tick and a sync that
+ * overlap would undo each other. Never call it inside `work`, because that would wait forever.
+ */
+export function write<T>({ db }: LibraryDb, work: (tx: Transaction) => Promise<T>): Promise<T> {
+  const last = lastWrites.get(db) ?? Promise.resolve();
+  const done = last.then(async () => (await db.transaction(work)).wait({ tier: "local" }));
+  lastWrites.set(db, done.catch(() => undefined));
+  return done;
 }
 
 /** Jazz advises 10 to 50 rows: a transaction gets slower faster than it gets larger. */
-const ROWS_AT_ONCE = 50;
+export const ROWS_AT_ONCE = 50;
 
 /** For many rows. One large transaction would freeze the app on a phone until it is done. */
 export async function writeInParts(
   db: LibraryDb,
-  changes: readonly ((tx: Transaction) => void)[],
+  changes: readonly ((tx: Transaction) => unknown)[],
   onProgress?: (done: number) => void,
 ) {
   for (let start = 0; start < changes.length; start += ROWS_AT_ONCE) {
     const part = changes.slice(start, start + ROWS_AT_ONCE);
     await write(db, async (tx) => {
-      for (const change of part) change(tx);
+      for (const change of part) await change(tx);
     });
     onProgress?.(Math.min(1, (start + part.length) / changes.length));
     // Taps and the screen get their turn.
@@ -159,7 +171,7 @@ export async function mergeLibrary({
   onProgress?: (done: number) => void;
 }) {
   const here = await readLibrary(db);
-  const adds: ((tx: Transaction) => void)[] = [];
+  const adds: ((tx: Transaction) => unknown)[] = [];
   /** The rows that aren't here, each once. */
   const isNew = (known: Set<string | number>, key: string | number) => !known.has(key) && Boolean(known.add(key));
 
@@ -168,19 +180,23 @@ export async function mergeLibrary({
   const items = incoming.items.filter((item) => isNew(itemKeys, item.key));
   for (const item of items) adds.push((tx) => insertItem(tx, lists.ids.get(item.list_id)!, item));
 
-  const before = adds.length;
-  const episodes = new Set<string | number>([...here.watchedEpisodes.values()].flatMap((show) => [...show.keys()]));
-  for (const { show_id, season, episode, watched_at } of incoming.watched_episodes) {
-    if (!isNew(episodes, episodeKey(show_id, season, episode))) continue;
-    const row = { show_id, season, episode, watched_at: new Date(watched_at), trakt };
-    adds.push((tx) => tx.insert(app.watched_episodes, row));
+  const known = new Set<string | number>([...here.watchedEpisodes.values()].flatMap((show) => [...show.keys()]));
+  const episodes = incoming.watched_episodes.filter((row) => isNew(known, episodeKey(row.show_id, row.season, row.episode)));
+  for (const { show_id, season, rows } of bySeason(episodes)) {
+    adds.push((tx) =>
+      changeSeason(tx, show_id, season, ({ watched }) => {
+        // Ticked while the import was running: that one stays.
+        for (const { episode, watched_at } of rows) if (!watched.has(episode)) watched.set(episode, { watched_at, trakt });
+      }),
+    );
   }
+  let watched = episodes.length;
   const movies = new Set<string | number>(here.watchedMovies.keys());
   for (const { id: tmdb_id, watched_at } of incoming.watched_movies) {
     if (!isNew(movies, tmdb_id)) continue;
+    watched += 1;
     adds.push((tx) => tx.insert(app.watched_movies, { tmdb_id, watched_at: new Date(watched_at), trakt }));
   }
-  const watched = adds.length - before;
   const muted = new Set<string | number>(here.muted.keys());
   for (const { id: tmdb_id, media_type, muted_at } of incoming.muted_titles) {
     if (!isNew(muted, titleKey(media_type, tmdb_id))) continue;

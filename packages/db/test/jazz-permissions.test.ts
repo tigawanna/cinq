@@ -45,8 +45,16 @@ async function visible({ db }: Person, list: string) {
 it("keeps private lists and what was watched to their owner", async () => {
   const [ann, bob] = [person("ann"), person("bob")];
   const list = await createList(ann);
-  const episode = { show_id: 1, season: 1, episode: 1, watched_at: now };
-  const watched = await ann.db.insert(app.watched_episodes, episode).wait(saved);
+  const season = {
+    show_id: 1,
+    season: 1,
+    episodes: [1],
+    watched_at: [now],
+    trakt_sent: [],
+    trakt_seen: [],
+    trakt_removed: [],
+  };
+  const watched = await ann.db.insert(app.watched_seasons, season).wait(saved);
   const movie = await ann.db
     .insert(app.watched_movies, { tmdb_id: 1, watched_at: now })
     .wait(saved);
@@ -58,12 +66,13 @@ it("keeps private lists and what was watched to their owner", async () => {
 
   expect(await visible(ann, list)).toEqual([1, 1]);
   expect(await visible(bob, list)).toEqual([0, 0]);
-  for (const table of [app.watched_episodes, app.watched_movies, app.muted_titles, app.settings]) {
+  for (const table of [app.watched_seasons, app.watched_movies, app.muted_titles, app.settings]) {
     expect(await bob.db.all(table as typeof app.watched_movies)).toEqual([]);
   }
   await bob.db.expectDenied((db) => db.update(app.watchlists, list, { name: "Mine now" }));
   await bob.db.expectDenied((db) => db.insert(app.watchlist_items, itemIn(list, 2)));
-  await bob.db.expectDenied((db) => db.delete(app.watched_episodes, watched.id));
+  await bob.db.expectDenied((db) => db.update(app.watched_seasons, watched.id, { episodes: [] }));
+  await bob.db.expectDenied((db) => db.delete(app.watched_seasons, watched.id));
   await bob.db.expectDenied((db) => db.delete(app.watched_movies, movie.id));
   await bob.db.expectDenied((db) => db.update(app.settings, settings.id, { region: "GB" }));
   await bob.db.expectDenied((db) => db.update(app.muted_titles, muted.id, { media_type: "movie" }));

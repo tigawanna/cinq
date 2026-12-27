@@ -12,6 +12,7 @@ import {
 import { useAuthUser } from "@/data-access-layer/auth/use-auth-user";
 import { AccountError, joinAccount } from "@/data-access-layer/library/account/account-session";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import { contentWidth } from "@/hooks/use-window-size";
 import { useAppForm } from "@/lib/tanstack/form";
 
 const authSchema = z.object({
@@ -57,7 +58,7 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
       style={[styles.flex, { backgroundColor: colors.surface }]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[contentWidth.form, styles.content]} keyboardShouldPersistTaps="handled">
         <Text variant="headlineMedium" style={{ color: colors.onSurface }}>
           {isSignUp ? "Create your account" : "Welcome back"}
         </Text>

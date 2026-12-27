@@ -64,7 +64,8 @@ function LibraryReader({ children, fallback, errorFallback }: LibraryReaderProps
   const db = useDb();
   const account = useJazzSession().user?.accountId ?? "";
   const lists = useAll(useMemo(() => ownLists(account), [account]), ON_PHONE);
-  const episodes = useAll(app.watched_episodes, ON_PHONE);
+  const watchedSeasons = useAll(app.watched_seasons, ON_PHONE);
+  const oldEpisodes = useAll(app.watched_episodes, ON_PHONE);
   const movies = useAll(app.watched_movies, ON_PHONE);
   const muted = useAll(app.muted_titles, ON_PHONE);
   const titles = useAll(app.catalogue_titles, ON_PHONE);
@@ -74,7 +75,10 @@ function LibraryReader({ children, fallback, errorFallback }: LibraryReaderProps
 
   // One by one, so that a watched episode doesn't make the lists look changed.
   const listsAndItems = useMemo(() => lists.data && toListsAndItems(lists.data), [lists.data]);
-  const watchedEpisodes = useMemo(() => episodes.data && toWatchedEpisodes(episodes.data), [episodes.data]);
+  const watchedEpisodes = useMemo(
+    () => watchedSeasons.data && oldEpisodes.data && toWatchedEpisodes(watchedSeasons.data, oldEpisodes.data),
+    [watchedSeasons.data, oldEpisodes.data],
+  );
   const watchedMovies = useMemo(() => movies.data && toWatchedMovies(movies.data), [movies.data]);
   const mutedTitles = useMemo(() => muted.data && toMuted(muted.data), [muted.data]);
   const titleFacts = useMemo(() => titles.data && toTitles(titles.data), [titles.data]);
@@ -96,7 +100,7 @@ function LibraryReader({ children, fallback, errorFallback }: LibraryReaderProps
   const saved = useMemo(() => groupByTitle(items ?? []), [items]);
   const libraryDb = useMemo(() => ({ db, account }), [db, account]);
 
-  const error = [lists, episodes, movies, muted, titles, seasons, settingsRows].find((result) => result.error)?.error;
+  const error = [lists, watchedSeasons, oldEpisodes, movies, muted, titles, seasons, settingsRows].find((result) => result.error)?.error;
   if (error) return errorFallback(error);
   if (!library || !settings) return fallback;
   return (

@@ -4,6 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { Button, Dialog, Portal } from "react-native-paper";
+import { AppDialog } from "@/components/shared/ui/AppDialog";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
@@ -20,6 +21,7 @@ import {
   syncNow,
 } from "@/data-access-layer/library/trakt/queries";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
+import { contentWidth } from "@/hooks/use-window-size";
 import { formatAgoInline } from "@/lib/format-ago";
 import { MutationButton } from "@/lib/tanstack/query/MutationButton";
 import { setTraktInSync, useTrakt } from "@/store/trakt-store";
@@ -54,7 +56,7 @@ export function TraktScreen() {
         </Text>
       </View>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: bottom + 24 }]}
+        contentContainerStyle={[contentWidth.rows, styles.content, { paddingBottom: bottom + 24 }]}
         showsVerticalScrollIndicator={false}
       >
         <Section title="Account">
@@ -195,7 +197,7 @@ function SyncDialog({ onDismiss, onConfirm }: { onDismiss: () => void; onConfirm
   const line = [styles.line, { color: colors.onSurface }];
   return (
     <Portal>
-      <Dialog visible onDismiss={onDismiss} style={[styles.dialog, { backgroundColor: colors.surfaceContainerHigh }]}>
+      <AppDialog visible onDismiss={onDismiss} style={[styles.dialog, { backgroundColor: colors.surfaceContainerHigh }]}>
         <Dialog.Title>Keep in sync with Trakt?</Dialog.Title>
         <Dialog.Content style={styles.dialogText}>
           <Text style={line}>
@@ -214,7 +216,7 @@ function SyncDialog({ onDismiss, onConfirm }: { onDismiss: () => void; onConfirm
           <Button onPress={onDismiss}>Cancel</Button>
           <Button onPress={onConfirm}>Turn on</Button>
         </Dialog.Actions>
-      </Dialog>
+      </AppDialog>
     </Portal>
   );
 }
@@ -324,7 +326,7 @@ function CodeDialog({ code, onCancel }: { code: TraktCode; onCancel: () => void 
   const { colors } = useAppTheme();
   return (
     <Portal>
-      <Dialog
+      <AppDialog
         visible
         dismissable={false}
         onDismiss={onCancel}
@@ -346,7 +348,7 @@ function CodeDialog({ code, onCancel }: { code: TraktCode; onCancel: () => void 
           <Button onPress={onCancel}>Cancel</Button>
           <Button onPress={() => void WebBrowser.openBrowserAsync(code.url)}>Open Trakt</Button>
         </Dialog.Actions>
-      </Dialog>
+      </AppDialog>
     </Portal>
   );
 }
@@ -358,7 +360,7 @@ function PlanDialog({ plan, onDismiss, onConfirm }: { plan: TraktPlan; onDismiss
   const note = [styles.note, { color: colors.onSurfaceVariant }];
   return (
     <Portal>
-      <Dialog visible onDismiss={onDismiss} style={[styles.dialog, { backgroundColor: colors.surfaceContainerHigh }]}>
+      <AppDialog visible onDismiss={onDismiss} style={[styles.dialog, { backgroundColor: colors.surfaceContainerHigh }]}>
         <Dialog.Title>Add this from Trakt?</Dialog.Title>
         <Dialog.ScrollArea style={styles.dialogContent}>
           {lists.map((list) => (
@@ -383,7 +385,7 @@ function PlanDialog({ plan, onDismiss, onConfirm }: { plan: TraktPlan; onDismiss
           <Button onPress={onDismiss}>Cancel</Button>
           <Button onPress={onConfirm}>Add</Button>
         </Dialog.Actions>
-      </Dialog>
+      </AppDialog>
     </Portal>
   );
 }

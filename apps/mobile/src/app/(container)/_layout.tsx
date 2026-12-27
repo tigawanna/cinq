@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ReleaseAlerts } from "@/components/alerts/ReleaseAlerts";
 import { PosterFlights } from "@/components/shared/transitions/PosterFlights";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
@@ -8,7 +9,7 @@ import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { StartupScreen } from "@/components/state-screens/StartupScreen";
 import { QuickAdd } from "@/components/watchlist/quick-add/QuickAdd";
 import { forgetAccount } from "@/data-access-layer/library/account/account-session";
-import { CatalogueRefresher } from "@/data-access-layer/library/progress/queries";
+import { CatalogueRefresher, OldEpisodesMover } from "@/data-access-layer/library/progress/queries";
 import { LibraryProvider, useSettings } from "@/data-access-layer/library/provider";
 import { TraktSync } from "@/data-access-layer/library/trakt/queries";
 import { useAppTheme, useApplyLook } from "@/hooks/theme/use-app-theme";
@@ -45,12 +46,13 @@ function ApplyLook() {
 }
 
 /**
- * The tab group (Lists / Calendar / Discover / Settings) sits under one Stack, so
+ * The tab group (Discover / Lists / Calendar / Settings) sits under one Stack, so
  * a list, the title detail screen and auth open above the floating tab bar. The
  * library is open for every screen in here.
  */
 export default function ContainerLayout() {
   const { colors } = useAppTheme();
+  const { left, right } = useSafeAreaInsets();
   // Startup, in order: the library opens (or fails), the logo comes to rest,
   // the app mounts behind it, the startup screen leaves.
   const [opened, setOpened] = useState(false);
@@ -63,7 +65,8 @@ export default function ContainerLayout() {
     requestIdleCallback(() => setMounted(true), { timeout: 1500 });
   }, []);
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface }]}>
+    // On its side, a phone has its camera or buttons left and right. No screen has to think of that.
+    <View style={[styles.container, { paddingLeft: left, paddingRight: right, backgroundColor: colors.surface }]}>
       <LibraryProvider
         // The startup screen covers the first open; this is for a retry after an error.
         fallback={mounted ? <LoadingScreen /> : null}
@@ -110,6 +113,7 @@ export default function ContainerLayout() {
             </Stack>
             <PosterFlights />
             <QuickAdd />
+            <OldEpisodesMover />
             <CatalogueRefresher />
             <ReleaseAlerts />
             <TraktSync />

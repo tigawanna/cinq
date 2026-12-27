@@ -1,0 +1,28 @@
+{
+  "projectId": "p_3404dd381328",
+  "tool": "brand",
+  "data": {
+    "plate": "#0f100f",
+    "copySvg": false,
+    "ogEnabled": true,
+    "ogTitle": "cinq",
+    "ogDescription": "",
+    "ogSiteLabel": "",
+    "ogWidth": 1200,
+    "ogHeight": 630,
+    "manifestEnabled": true,
+    "name": "cinq",
+    "shortName": "",
+    "themeColor": "#0f100f",
+    "backgroundColor": "#0f100f",
+    "startUrl": "/",
+    "display": "standalone",
+    "outDir": "out",
+    "ogDraft": null,
+    "ogAssetId": "",
+    "sourceAssetId": "",
+    "generated": [],
+    "initialized": true
+  },
+  "updatedAt": "2026-12-27T11:24:29.872Z"
+}

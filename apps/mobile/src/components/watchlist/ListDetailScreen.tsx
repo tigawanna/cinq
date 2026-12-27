@@ -1,8 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, SectionList, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from "react-native";
 import { Button, Dialog, Portal } from "react-native-paper";
+import { GridList } from "@/components/shared/ui/GridList";
+import { AppDialog } from "@/components/shared/ui/AppDialog";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Notices } from "@/components/progress/Notices";
 import { episodeRange } from "@/components/progress/release-text";
@@ -33,6 +35,7 @@ import {
 } from "@/data-access-layer/library/watchlist-queries";
 import { prefetchVisibleTitles } from "@/data-access-layer/tmdb/prefetch";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
+import { contentWidth } from "@/hooks/use-window-size";
 import { useResponsiveListView } from "@/hooks/use-responsive-list-view";
 import { useToday } from "@/hooks/use-today";
 import { formatAgoInline } from "@/lib/format-ago";
@@ -73,7 +76,7 @@ export function ListDetailScreen({ id }: { id: string }) {
   const remove = useMutation(deleteWatchlistMutation(db));
   const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
 
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/lists"));
   const inGrid = layout.orientation === "grid";
 
   let body: React.ReactNode = null;
@@ -86,7 +89,7 @@ export function ListDetailScreen({ id }: { id: string }) {
         title="This list is gone"
         message="It was deleted from this phone."
         actionLabel="Your lists"
-        onAction={() => router.navigate("/")}
+        onAction={() => router.navigate("/lists")}
       />
     );
   }
@@ -148,7 +151,7 @@ export function ListDetailScreen({ id }: { id: string }) {
       ) : null}
       {list && dialog === "delete" ? (
         <Portal>
-          <Dialog
+          <AppDialog
             visible
             onDismiss={() => setDialog(null)}
             style={{ backgroundColor: colors.surfaceContainerHigh }}
@@ -174,7 +177,7 @@ export function ListDetailScreen({ id }: { id: string }) {
                 Delete
               </Button>
             </Dialog.Actions>
-          </Dialog>
+          </AppDialog>
         </Portal>
       ) : null}
     </View>
@@ -207,7 +210,7 @@ function ListTitles({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [doneOpen, setDoneOpen] = useState(false);
   const [lastChange, setLastChange] = useState<Undoable | null>(null);
-  const { orientation, itemWidth, columns, gap } = layout;
+  const { orientation, itemWidth } = layout;
 
   const sections = useMemo<ListSection[]>(() => {
     const showById = new Map(shows.map((show) => [show.id, show]));
@@ -276,7 +279,7 @@ function ListTitles({
         title="Nothing in this list yet"
         message="Tap the bookmark on a poster and tick this list."
         actionLabel="Find something to watch"
-        onAction={() => router.navigate("/discover")}
+        onAction={() => router.navigate("/")}
       />
     ) : (
       <EmptyScreen
@@ -294,7 +297,7 @@ function ListTitles({
   return (
     <>
       {items.length > 0 ? (
-        <View style={styles.controls}>
+        <View style={[styles.controls, orientation === "list" && contentWidth.rows]}>
           <View style={[styles.search, { backgroundColor: colors.surfaceContainerHigh }]}>
             <AppIcon name="search" size={22} color={colors.onSurfaceVariant} />
             <TextInput
@@ -350,7 +353,7 @@ function ListTitles({
             />
           )}
           stickySectionHeadersEnabled={false}
-          contentContainerStyle={[styles.rows, { paddingBottom: bottom + 24 }]}
+          contentContainerStyle={[contentWidth.rows, styles.rows, { paddingBottom: bottom + 24 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -364,15 +367,13 @@ function ListTitles({
           ListEmptyComponent={empty}
         />
       ) : (
-        <FlatList
-          key={columns}
+        <GridList
+          layout={layout}
           data={cards}
           keyExtractor={(card) => card.key}
           renderItem={({ item }) => <MediaCard item={toCard(item)} width={itemWidth} onOpen={openerOf(item)} />}
           {...prefetchVisibleTitles}
-          numColumns={columns}
-          columnWrapperStyle={columns > 1 ? { gap } : undefined}
-          contentContainerStyle={[styles.content, { gap, paddingBottom: bottom + 24 }]}
+          contentContainerStyle={[styles.content, { paddingBottom: bottom + 24 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"

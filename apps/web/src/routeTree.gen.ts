@@ -10,112 +10,73 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AppRouteRouteImport } from './routes/_app/route'
-import { Route as AppSavedRouteRouteImport } from './routes/_app/_saved/route'
-import { Route as AppBrowseIndexRouteImport } from './routes/_app/browse/index'
-import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
-import { Route as AppSavedFavoritesIndexRouteImport } from './routes/_app/_saved/favorites/index'
-import { Route as AppSavedWatchlistIndexRouteImport } from './routes/_app/_saved/watchlist/index'
-import { Route as AppBrowseMovieMovieIdRouteImport } from './routes/_app/browse/movie/$movieId'
+import { Route as R404RouteImport } from './routes/404'
+import { Route as DataDeletionRouteImport } from './routes/data-deletion'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as TermsRouteImport } from './routes/terms'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppRouteRoute = AppRouteRouteImport.update({
-  id: '/_app',
+const R404Route = R404RouteImport.update({
+  id: '/404',
+  path: '/404',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppSavedRouteRoute = AppSavedRouteRouteImport.update({
-  id: '/_saved',
-  getParentRoute: () => AppRouteRoute,
+const DataDeletionRoute = DataDeletionRouteImport.update({
+  id: '/data-deletion',
+  path: '/data-deletion',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppBrowseIndexRoute = AppBrowseIndexRouteImport.update({
-  id: '/browse/',
-  path: '/browse/',
-  getParentRoute: () => AppRouteRoute,
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
-  id: '/settings/',
-  path: '/settings/',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppSavedFavoritesIndexRoute = AppSavedFavoritesIndexRouteImport.update({
-  id: '/favorites/',
-  path: '/favorites/',
-  getParentRoute: () => AppSavedRouteRoute,
-} as any)
-const AppSavedWatchlistIndexRoute = AppSavedWatchlistIndexRouteImport.update({
-  id: '/watchlist/',
-  path: '/watchlist/',
-  getParentRoute: () => AppSavedRouteRoute,
-} as any)
-const AppBrowseMovieMovieIdRoute = AppBrowseMovieMovieIdRouteImport.update({
-  id: '/browse/movie/$movieId',
-  path: '/browse/movie/$movieId',
-  getParentRoute: () => AppRouteRoute,
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/browse/': typeof AppBrowseIndexRoute
-  '/settings/': typeof AppSettingsIndexRoute
-  '/browse/movie/$movieId': typeof AppBrowseMovieMovieIdRoute
-  '/favorites/': typeof AppSavedFavoritesIndexRoute
-  '/watchlist/': typeof AppSavedWatchlistIndexRoute
+  '/404': typeof R404Route
+  '/data-deletion': typeof DataDeletionRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/browse': typeof AppBrowseIndexRoute
-  '/settings': typeof AppSettingsIndexRoute
-  '/browse/movie/$movieId': typeof AppBrowseMovieMovieIdRoute
-  '/favorites': typeof AppSavedFavoritesIndexRoute
-  '/watchlist': typeof AppSavedWatchlistIndexRoute
+  '/404': typeof R404Route
+  '/data-deletion': typeof DataDeletionRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/_app': typeof AppRouteRouteWithChildren
-  '/_app/_saved': typeof AppSavedRouteRouteWithChildren
-  '/_app/browse/': typeof AppBrowseIndexRoute
-  '/_app/settings/': typeof AppSettingsIndexRoute
-  '/_app/browse/movie/$movieId': typeof AppBrowseMovieMovieIdRoute
-  '/_app/_saved/favorites/': typeof AppSavedFavoritesIndexRoute
-  '/_app/_saved/watchlist/': typeof AppSavedWatchlistIndexRoute
+  '/404': typeof R404Route
+  '/data-deletion': typeof DataDeletionRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/browse/'
-    | '/settings/'
-    | '/browse/movie/$movieId'
-    | '/favorites/'
-    | '/watchlist/'
+  fullPaths: '/' | '/404' | '/data-deletion' | '/privacy' | '/terms'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/browse'
-    | '/settings'
-    | '/browse/movie/$movieId'
-    | '/favorites'
-    | '/watchlist'
-  id:
-    | '__root__'
-    | '/'
-    | '/_app'
-    | '/_app/_saved'
-    | '/_app/browse/'
-    | '/_app/settings/'
-    | '/_app/browse/movie/$movieId'
-    | '/_app/_saved/favorites/'
-    | '/_app/_saved/watchlist/'
+  to: '/' | '/404' | '/data-deletion' | '/privacy' | '/terms'
+  id: '__root__' | '/' | '/404' | '/data-deletion' | '/privacy' | '/terms'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AppRouteRoute: typeof AppRouteRouteWithChildren
+  R404Route: typeof R404Route
+  DataDeletionRoute: typeof DataDeletionRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -127,93 +88,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app': {
-      id: '/_app'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AppRouteRouteImport
+    '/404': {
+      id: '/404'
+      path: '/404'
+      fullPath: '/404'
+      preLoaderRoute: typeof R404RouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/_saved': {
-      id: '/_app/_saved'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AppSavedRouteRouteImport
-      parentRoute: typeof AppRouteRoute
+    '/data-deletion': {
+      id: '/data-deletion'
+      path: '/data-deletion'
+      fullPath: '/data-deletion'
+      preLoaderRoute: typeof DataDeletionRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/browse/': {
-      id: '/_app/browse/'
-      path: '/browse'
-      fullPath: '/browse/'
-      preLoaderRoute: typeof AppBrowseIndexRouteImport
-      parentRoute: typeof AppRouteRoute
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/settings/': {
-      id: '/_app/settings/'
-      path: '/settings'
-      fullPath: '/settings/'
-      preLoaderRoute: typeof AppSettingsIndexRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/_saved/favorites/': {
-      id: '/_app/_saved/favorites/'
-      path: '/favorites'
-      fullPath: '/favorites/'
-      preLoaderRoute: typeof AppSavedFavoritesIndexRouteImport
-      parentRoute: typeof AppSavedRouteRoute
-    }
-    '/_app/_saved/watchlist/': {
-      id: '/_app/_saved/watchlist/'
-      path: '/watchlist'
-      fullPath: '/watchlist/'
-      preLoaderRoute: typeof AppSavedWatchlistIndexRouteImport
-      parentRoute: typeof AppSavedRouteRoute
-    }
-    '/_app/browse/movie/$movieId': {
-      id: '/_app/browse/movie/$movieId'
-      path: '/browse/movie/$movieId'
-      fullPath: '/browse/movie/$movieId'
-      preLoaderRoute: typeof AppBrowseMovieMovieIdRouteImport
-      parentRoute: typeof AppRouteRoute
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
 
-interface AppSavedRouteRouteChildren {
-  AppSavedFavoritesIndexRoute: typeof AppSavedFavoritesIndexRoute
-  AppSavedWatchlistIndexRoute: typeof AppSavedWatchlistIndexRoute
-}
-
-const AppSavedRouteRouteChildren: AppSavedRouteRouteChildren = {
-  AppSavedFavoritesIndexRoute: AppSavedFavoritesIndexRoute,
-  AppSavedWatchlistIndexRoute: AppSavedWatchlistIndexRoute,
-}
-
-const AppSavedRouteRouteWithChildren = AppSavedRouteRoute._addFileChildren(
-  AppSavedRouteRouteChildren,
-)
-
-interface AppRouteRouteChildren {
-  AppSavedRouteRoute: typeof AppSavedRouteRouteWithChildren
-  AppBrowseIndexRoute: typeof AppBrowseIndexRoute
-  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
-  AppBrowseMovieMovieIdRoute: typeof AppBrowseMovieMovieIdRoute
-}
-
-const AppRouteRouteChildren: AppRouteRouteChildren = {
-  AppSavedRouteRoute: AppSavedRouteRouteWithChildren,
-  AppBrowseIndexRoute: AppBrowseIndexRoute,
-  AppSettingsIndexRoute: AppSettingsIndexRoute,
-  AppBrowseMovieMovieIdRoute: AppBrowseMovieMovieIdRoute,
-}
-
-const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
-  AppRouteRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AppRouteRoute: AppRouteRouteWithChildren,
+  R404Route: R404Route,
+  DataDeletionRoute: DataDeletionRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

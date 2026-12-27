@@ -17,7 +17,7 @@ export function FeedSummary({ type, feed }: { type: MediaType; feed: DiscoverFee
       parts={[
         feed.release === "released"
           ? undefined
-          : releaseOptions(today).find((option) => option.value === feed.release)?.label,
+          : releaseOptions(type, today).find((option) => option.value === feed.release)?.label,
         sortOptions(type, feed.release).find((option) => option.value === feed.sort_by)?.label,
         ...genreIds.map((id) => genres?.find((genre) => genre.id === id)?.name),
         LANGUAGE_OPTIONS.find((option) => option.value === feed.with_original_language)?.label,

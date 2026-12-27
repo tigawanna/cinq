@@ -2,6 +2,7 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { useState } from "react";
 import { Keyboard, StyleSheet, Text } from "react-native";
 import { Button, Dialog, Portal } from "react-native-paper";
+import { AppDialog, useAboveKeyboard } from "@/components/shared/ui/AppDialog";
 import { z } from "zod";
 import { MAX_LIST_NAME } from "@/data-access-layer/library/lists";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
@@ -30,6 +31,7 @@ export function ListNameDialog({
     onDismiss();
   };
   const { colors } = useAppTheme();
+  const aboveKeyboard = useAboveKeyboard();
   const [failed, setFailed] = useState(false);
   const form = useAppForm({
     defaultValues: { name: initialName },
@@ -48,7 +50,7 @@ export function ListNameDialog({
 
   return (
     <Portal>
-      <Dialog visible onDismiss={close} style={[styles.dialog, { backgroundColor: colors.surfaceContainerHigh }]}>
+      <AppDialog visible onDismiss={close} style={[aboveKeyboard, { backgroundColor: colors.surfaceContainerHigh }]}>
         <Dialog.Title>{title}</Dialog.Title>
         <Dialog.Content>
           <form.AppField name="name">
@@ -77,13 +79,11 @@ export function ListNameDialog({
             <form.SubmitButton label={submitLabel} />
           </form.AppForm>
         </Dialog.Actions>
-      </Dialog>
+      </AppDialog>
     </Portal>
   );
 }
 
 const styles = StyleSheet.create({
-  // Sits above the middle, so the keyboard doesn't cover the buttons.
-  dialog: { marginBottom: 240 },
   error: { fontSize: 13, marginTop: 8 },
 });

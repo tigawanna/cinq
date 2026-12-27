@@ -49,13 +49,18 @@ export const UPCOMING_SORT_OPTIONS: Record<MediaType, { value: DiscoverSortBy; l
   ],
 };
 
-export const sortOptions = (type: MediaType, release: ReleaseWindow) =>
-  (release === "released" ? SORT_OPTIONS : UPCOMING_SORT_OPTIONS)[type];
+/** Whether these titles are out already. The other windows are ahead. */
+export const isOutNow = (release: ReleaseWindow) => release === "released" || release === "digital";
 
-export function releaseOptions(today: string): { value: ReleaseWindow; label: string }[] {
+export const sortOptions = (type: MediaType, release: ReleaseWindow) =>
+  (isOutNow(release) ? SORT_OPTIONS : UPCOMING_SORT_OPTIONS)[type];
+
+export function releaseOptions(type: MediaType, today: string): { value: ReleaseWindow; label: string }[] {
   const year = Number(today.slice(0, 4));
   return [
     { value: "released", label: "Out now" },
+    // TMDB has these dates for movies only.
+    ...(type === "movie" ? [{ value: "digital" as const, label: "On digital" }] : []),
     { value: "next_30_days", label: "Next 30 days" },
     { value: "this_year", label: `Later in ${year}` },
     { value: "next_year", label: `In ${year + 1}` },
@@ -66,9 +71,8 @@ export function releaseOptions(today: string): { value: ReleaseWindow; label: st
 /** The feed with another release window, and a sort and filters that make sense for it. */
 export function withRelease(type: MediaType, feed: DiscoverFeed, release: ReleaseWindow): DiscoverFeed {
   const hasSort = sortOptions(type, release).some((option) => option.value === feed.sort_by);
-  const wasReleased = feed.release === "released";
-  const isReleased = release === "released";
-  if (hasSort && wasReleased === isReleased) return { ...feed, release };
+  const isReleased = isOutNow(release);
+  if (hasSort && isOutNow(feed.release) === isReleased) return { ...feed, release };
   const sort_by = isReleased ? DEFAULT_FEEDS[type].sort_by : "popularity.desc";
   return { ...feed, release, sort_by, vote_count_gte: 0 };
 }

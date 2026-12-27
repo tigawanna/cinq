@@ -2,7 +2,7 @@
   "$schema": "https://jazz.tools/schemas/jazz.permissions.v1.json",
   "$generated": {
     "by": "jazz-tools generate from schema.ts — edit the TypeScript, not this file",
-    "sha256": "b9d03745c1bf26c7d5d91a3a36f541691ed72d5c1fe4aac892605bdd8520e985"
+    "sha256": "dcdb4b65aa28e35fb9d1fcca9a1bf1131d0bec09cd753d261ab43995961efc68"
   },
   "tables": {
     "catalogue_seasons": {
@@ -52,6 +52,12 @@
       "delete": "$createdBy = session.user"
     },
     "watched_movies": {
+      "read": "$createdBy = session.user",
+      "insert": "true",
+      "update": "$createdBy = session.user",
+      "delete": "$createdBy = session.user"
+    },
+    "watched_seasons": {
       "read": "$createdBy = session.user",
       "insert": "true",
       "update": "$createdBy = session.user",

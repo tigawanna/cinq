@@ -7,6 +7,7 @@ import { mergeLibrary, write, writeInParts } from "../watchlist-rows";
 const OWN_TABLES = [
   app.watchlist_items,
   app.watchlists,
+  app.watched_seasons,
   app.watched_episodes,
   app.watched_movies,
   app.muted_titles,

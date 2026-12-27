@@ -3,6 +3,7 @@ import { FilterSheet } from "@/components/shared/ui/FilterSheet";
 import type { FilterSection } from "@/components/shared/ui/FilterSheet.types";
 import { useToday } from "@/hooks/use-today";
 import {
+  isOutNow,
   LANGUAGE_OPTIONS,
   MIN_VOTE_OPTIONS,
   minVotesLabel,
@@ -23,7 +24,7 @@ export function DiscoverFiltersSheet({ type, onDismiss }: { type: MediaType; onD
   const sections: FilterSection[] = [
     {
       title: type === "movie" ? "Release" : "First episode",
-      options: releaseOptions(today).map(({ value, label }) => ({
+      options: releaseOptions(type, today).map(({ value, label }) => ({
         key: value,
         label,
         selected: feed.release === value,
@@ -60,7 +61,7 @@ export function DiscoverFiltersSheet({ type, onDismiss }: { type: MediaType; onD
       })),
     },
   ];
-  if (feed.release === "released") {
+  if (isOutNow(feed.release)) {
     sections.push({
       title: "Minimum votes",
       options: MIN_VOTE_OPTIONS.map((votes) => ({

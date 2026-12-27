@@ -121,6 +121,11 @@ export const discoverQuery = commonQuery.extend({
       "First release on or before this date. Default: today, unless released_from is set.",
     example: "2027-12-31",
   }),
+  on_digital: optionalText(
+    z
+      .enum(["true", "false"], { error: "on_digital must be true or false" })
+      .transform((value) => value === "true"),
+  ).meta({ description: "Movies only: out on digital by now, in any country or in region." }),
 });
 
 /* ---------- /search ---------- */

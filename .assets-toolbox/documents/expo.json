@@ -10,7 +10,80 @@
     "noMonochrome": false,
     "writeConfig": true,
     "outDir": "assets/images",
-    "sourceAssetIds": { "icon": "a_06553e0dc0da3d84" }
+    "sourceAssetIds": { "icon": "a_06553e0dc0da3d84" },
+    "generated": [
+      {
+        "name": "icon.png",
+        "assetId": "a_25b5421f0e0a7464",
+        "bytes": 22279,
+        "width": 1024,
+        "height": 1024,
+        "generatedAt": "2026-12-27T11:46:11.288Z"
+      },
+      {
+        "name": "play-store-icon.png",
+        "assetId": "a_239c276e7be86cde",
+        "bytes": 10336,
+        "width": 512,
+        "height": 512,
+        "generatedAt": "2026-12-27T11:46:11.288Z"
+      },
+      {
+        "name": "adaptive-icon.png",
+        "assetId": "a_31ba0c0829b2ef2f",
+        "bytes": 21769,
+        "width": 1024,
+        "height": 1024,
+        "generatedAt": "2026-12-27T11:46:11.288Z"
+      },
+      {
+        "name": "android-icon-background.png",
+        "assetId": "a_9735f915876012cf",
+        "bytes": 5048,
+        "width": 1024,
+        "height": 1024,
+        "generatedAt": "2026-12-27T11:46:11.288Z"
+      },
+      {
+        "name": "android-icon-monochrome.png",
+        "assetId": "a_8f8176c7d9b1e474",
+        "bytes": 15208,
+        "width": 1024,
+        "height": 1024,
+        "generatedAt": "2026-12-27T11:46:11.288Z"
+      },
+      {
+        "name": "splash-icon.png",
+        "assetId": "a_9d3207dac2397042",
+        "bytes": 22968,
+        "width": 1024,
+        "height": 1024,
+        "generatedAt": "2026-12-27T11:46:11.288Z"
+      },
+      {
+        "name": "favicon.png",
+        "assetId": "a_3f4136245fcea011",
+        "bytes": 1129,
+        "width": 48,
+        "height": 48,
+        "generatedAt": "2026-12-27T11:46:11.288Z"
+      },
+      {
+        "name": "notification-icon.png",
+        "assetId": "a_4b75a7cebb99a1f2",
+        "bytes": 1249,
+        "width": 96,
+        "height": 96,
+        "generatedAt": "2026-12-27T11:46:11.288Z"
+      },
+      {
+        "name": "expo-assets.config.json",
+        "assetId": "a_a6c7d83afff8da5f",
+        "bytes": 604,
+        "generatedAt": "2026-12-27T11:46:11.288Z"
+      }
+    ],
+    "agentPrompt": "Merge the fragment in ./assets/images/expo-assets.config.json into app.json: set expo.icon, expo.android.adaptiveIcon.*, expo.web.favicon, and add the expo-splash-screen plugin with the generated splash icon, backgroundColor and imageWidth. Do not overwrite unrelated app.json keys."
   },
-  "updatedAt": "2026-12-22T10:57:07.994Z"
+  "updatedAt": "2026-12-27T11:46:12.457Z"
 }

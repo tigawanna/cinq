@@ -1,9 +1,10 @@
 import type { MediaResult, Person } from "@cinq/tmdb";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View, type ListRenderItem } from "react-native";
+import { Pressable, StyleSheet, Text, View, type ListRenderItem } from "react-native";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { GridList } from "@/components/shared/ui/GridList";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { ErrorScreen } from "@/components/state-screens/ErrorScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
@@ -12,7 +13,7 @@ import { toApiError } from "@/data-access-layer/tmdb/live-queries";
 import { prefetchVisibleTitles } from "@/data-access-layer/tmdb/prefetch";
 import { filmographyQueryOptions } from "@/data-access-layer/tmdb/query-options";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
-import type { ListOrientation } from "@/hooks/use-responsive-list-view";
+import type { ListOrientation, PosterLayout } from "@/hooks/use-responsive-list-view";
 import { useDiscoverStore } from "@/store/discover-store";
 import { ACTOR_SORTS, actorTitles, DEFAULT_ACTOR_VIEW, type ActorView } from "./actor-titles";
 import { PersonPhoto } from "./PersonPhoto";
@@ -24,15 +25,11 @@ const countOf = (count: number, show: ActorView["show"]) => `${count} ${NOUN[sho
 /** The movies and shows one actor has been in, together. */
 export function ActorTitles({
   actor,
-  columns,
-  itemWidth,
-  gap,
+  layout,
   orientation,
 }: {
   actor: Person;
-  columns: number;
-  itemWidth: number;
-  gap: number;
+  layout: PosterLayout;
   orientation: ListOrientation;
 }) {
   const bottomInset = useFloatingTabBarInset();
@@ -43,8 +40,8 @@ export function ActorTitles({
   const titles = useMemo(() => actorTitles(all ?? [], view), [all, view]);
 
   const renderItem = useCallback<ListRenderItem<MediaResult>>(
-    ({ item }) => <MediaCard item={item} width={itemWidth} orientation={orientation} showMediaType />,
-    [itemWidth, orientation],
+    ({ item }) => <MediaCard item={item} width={layout.itemWidth} orientation={orientation} showMediaType />,
+    [layout.itemWidth, orientation],
   );
 
   const sortLabel = ACTOR_SORTS.find((sort) => sort.value === view.sort)?.label;
@@ -53,16 +50,15 @@ export function ActorTitles({
   else if (!all) list = <ErrorScreen error={toApiError(error)} onRetry={() => void refetch()} />;
   else {
     list = (
-      <FlatList
-        // Changing numColumns needs a new list, and another order starts at the top.
-        key={`${orientation}-${columns}-${view.show}-${view.sort}`}
+      <GridList
+        layout={layout}
+        // Another order starts at the top.
+        startKey={`${view.show}-${view.sort}`}
         data={titles}
         keyExtractor={(item) => `${item.media_type}:${item.id}`}
         renderItem={renderItem}
         {...prefetchVisibleTitles}
-        numColumns={columns}
-        columnWrapperStyle={columns > 1 ? { gap } : undefined}
-        contentContainerStyle={[titles.length > 0 && styles.content, { flexGrow: 1, gap, paddingBottom: bottomInset }]}
+        contentContainerStyle={[titles.length > 0 && styles.content, { flexGrow: 1, paddingBottom: bottomInset }]}
         ListEmptyComponent={
           all.length === 0 ? (
             <EmptyScreen title="No titles yet" message={`TMDB doesn't list a movie or show with ${actor.name}.`} />

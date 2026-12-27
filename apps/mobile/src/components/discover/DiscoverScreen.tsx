@@ -52,7 +52,7 @@ function Discover() {
   const searching = debouncedQuery.length >= 2 && query.trim().length >= 2;
   const filterCount = tab === "person" ? changedActorFilters(actorView) : activeFilterCount(feeds[tab]);
   const closeFilters = () => setFiltersOpen(false);
-  const layout = { columns: list.columns, itemWidth: list.itemWidth, gap: list.gap, orientation: list.orientation };
+  const layout = { layout: list, orientation: list.orientation };
 
   let body;
   if (list.isLoadingOrientation) body = <LoadingScreen />;

@@ -48,3 +48,8 @@ build-*
 
 # Clones of other projects, to look things up in
 /apps/mobile/.refrences
+
+# Firebase CLI
+.firebase/
+firebase-debug.log*
+firestore-debug.log*

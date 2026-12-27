@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import type { AppIconName } from "@/components/shared/icons/app-icons";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
+import { useWindowSize } from "@/hooks/use-window-size";
 
 /** expo-router does not re-export its tab bar props, so take them from `Tabs`. */
 type BottomTabBarProps = Parameters<
@@ -13,14 +14,24 @@ type BottomTabBarProps = Parameters<
 
 const BAR_HEIGHT = 72;
 const BAR_MARGIN = 12;
+/** Only icons, for a phone on its side: it has too little height for the full bar. */
+const LOW_BAR_HEIGHT = 48;
+const LOW_BAR_MARGIN = 6;
+
+function useBarSize() {
+  const { isShort } = useWindowSize();
+  return isShort
+    ? { height: LOW_BAR_HEIGHT, margin: LOW_BAR_MARGIN, hasLabels: false }
+    : { height: BAR_HEIGHT, margin: BAR_MARGIN, hasLabels: true };
+}
 
 const TAB_ICONS: Record<
   string,
   { icon: AppIconName; activeIcon?: AppIconName }
 > = {
-  index: { icon: "bookmark_border", activeIcon: "bookmark" },
+  index: { icon: "explore" },
+  lists: { icon: "bookmark_border", activeIcon: "bookmark" },
   calendar: { icon: "calendar" },
-  discover: { icon: "explore" },
   settings: { icon: "settings" },
 };
 
@@ -30,7 +41,8 @@ const TAB_ICONS: Record<
  */
 export function useFloatingTabBarInset() {
   const { bottom } = useSafeAreaInsets();
-  return BAR_HEIGHT + BAR_MARGIN * 2 + bottom;
+  const { height, margin } = useBarSize();
+  return height + margin * 2 + bottom;
 }
 
 /** A rounded tab bar that floats above the content instead of docking to the edge. */
@@ -43,6 +55,8 @@ export function FloatingTabBar({
   const { colors } = useAppTheme();
   const { bottom } = useSafeAreaInsets();
 
+  const { height, margin, hasLabels } = useBarSize();
+
   // Hide on screens that ask for it (none today, but keeps the option working).
   const focusedOptions = descriptors[state.routes[state.index].key].options;
   if (
@@ -54,12 +68,14 @@ export function FloatingTabBar({
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.wrapper, { paddingBottom: bottom + BAR_MARGIN }]}
+      style={[styles.wrapper, { paddingBottom: bottom + margin }]}
     >
       <View
         style={[
           styles.bar,
           {
+            height,
+            borderRadius: height / 2,
             backgroundColor: colors.surfaceContainer,
             borderColor: colors.outlineVariant,
             shadowColor: "#000",
@@ -119,14 +135,16 @@ export function FloatingTabBar({
                       color={focused ? colors.onSecondaryContainer : tint}
                     />
                   </View>
-                  <Text
-                    style={[
-                      styles.label,
-                      { color: tint, fontWeight: focused ? "700" : "500" },
-                    ]}
-                  >
-                    {label}
-                  </Text>
+                  {hasLabels ? (
+                    <Text
+                      style={[
+                        styles.label,
+                        { color: tint, fontWeight: focused ? "700" : "500" },
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                  ) : null}
                 </>
               )}
             </Pressable>
@@ -147,10 +165,8 @@ const styles = StyleSheet.create({
   },
   bar: {
     flexDirection: "row",
-    height: BAR_HEIGHT,
     width: "86%",
     maxWidth: 440,
-    borderRadius: BAR_HEIGHT / 2,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 8,
     elevation: 6,

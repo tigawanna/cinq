@@ -2,6 +2,7 @@ import { FALLBACK_COUNTRY } from "@cinq/tmdb";
 import { useState } from "react";
 import { FlatList, Linking, Pressable, StyleSheet, Switch, Text } from "react-native";
 import { Button, Dialog, Portal } from "react-native-paper";
+import { AppDialog } from "@/components/shared/ui/AppDialog";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { useAlertsSwitch } from "@/data-access-layer/library/alerts/queries";
@@ -73,7 +74,7 @@ function CountryDialog({ onDismiss }: { onDismiss: () => void }) {
   const options = [{ code: null, name: `Same as this phone (${countryName(phoneRegion())})` }, ...COUNTRIES];
   return (
     <Portal>
-      <Dialog visible onDismiss={onDismiss} style={[styles.dialog, { backgroundColor: colors.surfaceContainerHigh }]}>
+      <AppDialog visible onDismiss={onDismiss} style={[styles.dialog, { backgroundColor: colors.surfaceContainerHigh }]}>
         <Dialog.Title>Release dates for</Dialog.Title>
         <Dialog.ScrollArea style={styles.list}>
           <FlatList
@@ -102,7 +103,7 @@ function CountryDialog({ onDismiss }: { onDismiss: () => void }) {
         <Dialog.Actions>
           <Button onPress={onDismiss}>Cancel</Button>
         </Dialog.Actions>
-      </Dialog>
+      </AppDialog>
     </Portal>
   );
 }

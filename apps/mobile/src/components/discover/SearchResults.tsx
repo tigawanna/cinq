@@ -1,9 +1,10 @@
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
-import { FlatList, StyleSheet, View, type ListRenderItem } from "react-native";
+import { StyleSheet, View, type ListRenderItem } from "react-native";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { ErrorScreen } from "@/components/state-screens/ErrorScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
+import { GridList } from "@/components/shared/ui/GridList";
 import { Spinner } from "@/components/shared/ui/Spinner";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
 import { prefetchVisibleTitles } from "@/data-access-layer/tmdb/prefetch";
@@ -13,19 +14,17 @@ import { searchInfiniteQueryOptions } from "@/data-access-layer/tmdb/query-optio
 import { useStartAtTop } from "@/hooks/use-start-at-top";
 import { useDiscoverStore } from "@/store/discover-store";
 import type { MediaResult, MediaType } from "@cinq/tmdb";
-import type { ListOrientation } from "@/hooks/use-responsive-list-view";
+import type { ListOrientation, PosterLayout } from "@/hooks/use-responsive-list-view";
 
 interface SearchResultsProps {
   query: string;
   type: MediaType;
-  columns: number;
-  itemWidth: number;
-  gap: number;
+  layout: PosterLayout;
   orientation: ListOrientation;
 }
 
 /** Search within the current tab (movies or shows). Plain infinite query; see query-options.ts. */
-export function SearchResults({ query, type, columns, itemWidth, gap, orientation }: SearchResultsProps) {
+export function SearchResults({ query, type, layout, orientation }: SearchResultsProps) {
   const bottomInset = useFloatingTabBarInset();
   const search = useInfiniteQuery({
     ...searchInfiniteQueryOptions(query, type),
@@ -56,8 +55,8 @@ export function SearchResults({ query, type, columns, itemWidth, gap, orientatio
   }, [search.data, type]);
 
   const renderItem = useCallback<ListRenderItem<MediaResult>>(
-    ({ item }) => <MediaCard item={item} width={itemWidth} orientation={orientation} />,
-    [itemWidth, orientation],
+    ({ item }) => <MediaCard item={item} width={layout.itemWidth} orientation={orientation} />,
+    [layout.itemWidth, orientation],
   );
 
   if (search.isPending || (search.isPlaceholderData && items.length === 0)) return <LoadingScreen label={`Searching “${query}”…`} />;
@@ -66,16 +65,14 @@ export function SearchResults({ query, type, columns, itemWidth, gap, orientatio
   }
 
   return (
-    <FlatList
+    <GridList
       ref={listRef}
-      key={`search-${orientation}-${columns}`}
+      layout={layout}
       data={items}
       keyExtractor={(item) => `${item.media_type}:${item.id}`}
       renderItem={renderItem}
       {...prefetchVisibleTitles}
-      numColumns={columns}
-      columnWrapperStyle={columns > 1 ? { gap } : undefined}
-      contentContainerStyle={[items.length > 0 ? styles.content : styles.empty, { gap, paddingBottom: bottomInset }]}
+      contentContainerStyle={[items.length > 0 ? styles.content : styles.empty, { paddingBottom: bottomInset }]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       onEndReachedThreshold={1.5}

@@ -4,6 +4,7 @@ import { useSyncStatus } from "jazz-tools/expo";
 import { useState } from "react";
 import { Keyboard, StyleSheet, Switch, Text, View } from "react-native";
 import { Button, Dialog, HelperText, Portal, TextInput } from "react-native-paper";
+import { AppDialog, useAboveKeyboard } from "@/components/shared/ui/AppDialog";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { describeAuthError } from "@/data-access-layer/auth/auth-api";
 import { useAuthUser } from "@/data-access-layer/auth/use-auth-user";
@@ -123,15 +124,16 @@ function DeleteAccountDialog({ onDismiss }: { onDismiss: () => void }) {
     onDismiss();
   };
   const { colors } = useAppTheme();
+  const aboveKeyboard = useAboveKeyboard();
   const [password, setPassword] = useState("");
   const deleting = useMutation({ mutationFn: deleteAccount });
   return (
     <Portal>
-      <Dialog
+      <AppDialog
         visible
         dismissable={!deleting.isPending}
         onDismiss={close}
-        style={[styles.aboveKeyboard, { backgroundColor: colors.surfaceContainerHigh }]}
+        style={[aboveKeyboard, { backgroundColor: colors.surfaceContainerHigh }]}
       >
         <Dialog.Title>Delete your account?</Dialog.Title>
         <Dialog.Content style={styles.dialog}>
@@ -168,7 +170,7 @@ function DeleteAccountDialog({ onDismiss }: { onDismiss: () => void }) {
             Delete everything
           </Button>
         </Dialog.Actions>
-      </Dialog>
+      </AppDialog>
     </Portal>
   );
 }
@@ -178,8 +180,6 @@ const styles = StyleSheet.create({
   avatar: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
   avatarText: { fontSize: 22, fontWeight: "800" },
   accountName: { fontSize: 17, fontWeight: "700" },
-  // As in `ListNameDialog`, so the keyboard doesn't cover the buttons.
-  aboveKeyboard: { marginBottom: 240 },
   dialog: { gap: 12 },
   dialogText: { fontSize: 14, lineHeight: 20 },
 });

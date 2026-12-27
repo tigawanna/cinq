@@ -4,7 +4,8 @@ import { BackupError } from "../backup/format";
 import type { LibraryDb } from "../jazz";
 import { readLibrary, type RowsOf } from "../library";
 import { episodeKey } from "../progress/keys";
-import { mergeLibrary, writeInParts } from "../watchlist-rows";
+import { bySeason, changeSeason, readMarks, type OldEpisodeRow, type SeasonMarks, type SeasonRow } from "../progress/season-rows";
+import { mergeLibrary, writeInParts, type Transaction } from "../watchlist-rows";
 import { readActivity, readHistory, writeHistory, type TraktApi } from "./api";
 import { withTrakt } from "./connection";
 import { planImport } from "./import";
@@ -13,21 +14,27 @@ import { readTraktFiles } from "./read-export";
 /**
  * Keeps what was watched the same in Cinq and on Trakt. Lists aren't part of it.
  *
- * Each row in Jazz says what Trakt knows about it (`trakt` in the schema), so there is no copy of the
- * history to compare with. The first time both sides are added together and nothing is removed.
+ * Next to each episode and movie Jazz has what Trakt knows about it (`trakt` in the schema), so there is
+ * no copy of the history to compare with. The first time both sides are added together and nothing is removed.
  * After that a sync:
  *
  * 1. removes on Trakt what is no longer watched here,
  * 2. sends what is new here,
  * 3. and, when something changed on Trakt, adds what is new there and removes here what is gone there.
  *
- * Only rows that were `seen` on Trakt can be removed by step 3. Trakt numbers some episodes differently
+ * Only what was `seen` on Trakt can be removed by step 3. Trakt numbers some episodes differently
  * than TMDB, and what it never had can't be gone.
  */
 
-type EpisodeRow = RowsOf<typeof app.watched_episodes>[number];
+interface Episode {
+  show_id: number;
+  season: number;
+  episode: number;
+  watched_at: Date;
+  trakt: "sent" | "seen" | "removed" | null;
+}
 type MovieRow = RowsOf<typeof app.watched_movies>[number];
-type Row = ({ kind: "episode"; key: string } & EpisodeRow) | ({ kind: "movie"; key: string } & MovieRow);
+type Row = ({ kind: "episode"; key: string } & Episode) | ({ kind: "movie"; key: string } & MovieRow);
 
 const DAY = 24 * 3_600_000;
 const ROWS_PER_REQUEST = 500;
@@ -35,24 +42,67 @@ const ROWS_PER_REQUEST = 500;
 const movieKey = (id: number) => `movie:${id}`;
 
 async function readRows({ db }: LibraryDb): Promise<Row[]> {
-  const [episodes, movies] = await Promise.all([db.all(app.watched_episodes), db.all(app.watched_movies)]);
+  const [seasons, old, movies] = await Promise.all([
+    db.all(app.watched_seasons),
+    db.all(app.watched_episodes),
+    db.all(app.watched_movies),
+  ]);
+  const rows = bySeason<SeasonRow | OldEpisodeRow>([...seasons, ...old]);
+  const episodes = rows.flatMap(({ show_id, season, rows: both }): Episode[] => {
+    const { watched, removed } = readMarks(
+      both.filter((row) => "episodes" in row),
+      both.filter((row) => "episode" in row),
+    );
+    return [
+      ...[...watched].map(([episode, { watched_at, trakt }]) => ({ show_id, season, episode, watched_at: new Date(watched_at), trakt })),
+      ...[...removed].map((episode) => ({ show_id, season, episode, watched_at: new Date(0), trakt: "removed" as const })),
+    ];
+  });
   return [
     ...episodes.map((row) => ({ kind: "episode" as const, key: episodeKey(row.show_id, row.season, row.episode), ...row })),
     ...movies.map((row) => ({ kind: "movie" as const, key: movieKey(row.tmdb_id), ...row })),
   ];
 }
 
+/** Episodes go per season, and movies one by one. Taps can come in between, so look at what is there now. */
+const changeRows = (
+  db: LibraryDb,
+  rows: readonly Row[],
+  changeEpisode: (marks: SeasonMarks, row: Episode) => void,
+  changeMovie: (tx: Transaction, row: MovieRow) => void,
+) =>
+  writeInParts(db, [
+    ...bySeason(rows.filter((row) => row.kind === "episode")).map((group) => (tx: Transaction) =>
+      changeSeason(tx, group.show_id, group.season, (marks) => {
+        for (const row of group.rows) changeEpisode(marks, row);
+      }),
+    ),
+    ...rows.filter((row) => row.kind === "movie").map((row) => (tx: Transaction) => changeMovie(tx, row)),
+  ]);
+
 const setRows = (db: LibraryDb, rows: readonly Row[], trakt: "sent" | "seen") =>
-  writeInParts(db, rows.map((row) => (tx) =>
-    row.kind === "episode"
-      ? tx.update(app.watched_episodes, row.id, { trakt })
-      : tx.update(app.watched_movies, row.id, { trakt }),
-  ));
+  changeRows(
+    db,
+    rows,
+    ({ watched, removed }, { episode }) => {
+      const known = watched.get(episode);
+      if (known) known.trakt = trakt;
+      // Unmarked while it was being sent, so Trakt has it now.
+      else removed.add(episode);
+    },
+    (tx, row) => tx.update(app.watched_movies, row.id, { trakt }),
+  );
 
 const deleteRows = (db: LibraryDb, rows: readonly Row[]) =>
-  writeInParts(db, rows.map((row) => (tx) =>
-    row.kind === "episode" ? tx.delete(app.watched_episodes, row.id) : tx.delete(app.watched_movies, row.id),
-  ));
+  changeRows(
+    db,
+    rows,
+    ({ watched, removed }, { episode, trakt }) => {
+      if (trakt === "removed") removed.delete(episode);
+      else if (watched.get(episode)?.trakt === "seen") watched.delete(episode);
+    },
+    (tx, row) => tx.delete(app.watched_movies, row.id),
+  );
 
 /** Two phones can both have a row for one episode. Trakt must get it once. */
 const once = (rows: readonly Row[]) => [...new Map(rows.map((row) => [row.key, row])).values()];

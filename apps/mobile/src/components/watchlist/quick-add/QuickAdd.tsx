@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
@@ -65,10 +65,18 @@ function ListPicker({ media, anchor, onClose }: { media: MediaLike; anchor: Rect
     return () => subscription.remove();
   }, [onClose]);
 
+  // The button it points at has moved. Every tick is already saved, so nothing is lost.
+  const { width, height } = useWindowDimensions();
+  const [opened] = useState({ width, height });
+  const isResized = width !== opened.width || height !== opened.height;
+  useEffect(() => {
+    if (isResized) onClose();
+  }, [isResized, onClose]);
+
   const below = anchor.y + anchor.height / 2 < frame.height / 2;
   const top = anchor.y + anchor.height + GAP;
   const bottom = frame.height - anchor.y + GAP;
-  const left = Math.max(MARGIN, Math.min(anchor.x + anchor.width - WIDTH, frame.width - WIDTH - MARGIN));
+  const left = Math.max(insets.left + MARGIN, Math.min(anchor.x + anchor.width - WIDTH, frame.width - WIDTH - MARGIN));
   const place = below
     ? { top, maxHeight: frame.height - top - insets.bottom - MARGIN }
     : { bottom, maxHeight: frame.height - bottom - insets.top - MARGIN };

@@ -12,6 +12,7 @@ import { SegmentedSwitch } from "@/components/shared/ui/SegmentedSwitch";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { useAnnouncedSeasons, useMovies, useSeasonRuns } from "@/data-access-layer/library/progress/queries";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import { contentWidth } from "@/hooks/use-window-size";
 import { useToday } from "@/hooks/use-today";
 import { useCalendarView } from "@/store/calendar-view-store";
 import { useRegion } from "@/data-access-layer/library/settings/queries";
@@ -29,7 +30,7 @@ export function CalendarScreen() {
   const { mediaType, setMediaType } = useCalendarView();
   return (
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
-      <View style={[styles.header, { paddingTop: top + 16 }]}>
+      <View style={[contentWidth.rows, styles.header, { paddingTop: top + 16 }]}>
         <Text accessibilityRole="header" style={[styles.heading, { color: colors.onSurface }]}>
           Calendar
         </Text>
@@ -137,10 +138,10 @@ function Months({ type, rows }: { type: MediaType; rows: CalendarRow[] }) {
           title={olderCount > 0 ? "Nothing new or coming" : EMPTY[type].title}
           message={olderCount > 0 ? "Everything you saved came out a while ago." : EMPTY[type].message}
           actionLabel="Find something to watch"
-          onAction={() => router.navigate("/discover")}
+          onAction={() => router.navigate("/")}
         />
       }
-      contentContainerStyle={{ paddingBottom: bottomInset + 8 }}
+      contentContainerStyle={[contentWidth.rows, { paddingBottom: bottomInset + 8 }]}
       showsVerticalScrollIndicator={false}
       refreshControl={refreshControl}
     />

@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-nativ
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import { useWindowSize } from "@/hooks/use-window-size";
 import { ExpandingSwitch } from "@/components/shared/ui/ExpandingSwitch";
 import { DISCOVER_TABS, SEARCH_PLACEHOLDER, type DiscoverHeaderProps } from "./DiscoverHeader.types";
 import { FilterButton } from "@/components/shared/ui/FilterButton";
@@ -11,43 +12,47 @@ import { FilterButton } from "@/components/shared/ui/FilterButton";
 export function DiscoverHeader(props: DiscoverHeaderProps) {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
+  // Beside each other, also because a phone on its side has little height.
+  const { isMedium } = useWindowSize();
   const [menuOpen, setMenuOpen] = useState(false);
   const { account } = props;
 
   return (
     <View style={[styles.container, { paddingTop: top + 8, backgroundColor: colors.surface }]}>
-      <View style={[styles.search, { backgroundColor: colors.surfaceContainerHigh }]}>
-        <AppIcon name="search" color={colors.onSurfaceVariant} />
-        <TextInput
-          value={props.query}
-          onChangeText={props.onQueryChange}
-          placeholder={SEARCH_PLACEHOLDER[props.tab]}
-          placeholderTextColor={colors.onSurfaceVariant}
-          returnKeyType="search"
-          autoCorrect={false}
-          autoCapitalize="none"
-          style={[styles.searchInput, { color: colors.onSurface }]}
-        />
-        {props.query ? (
-          <Pressable onPress={props.onQueryClear} hitSlop={8} style={styles.iconButton}>
-            <AppIcon name="close" size={22} color={colors.onSurfaceVariant} />
+      <View style={[styles.bar, isMedium && styles.oneRow]}>
+        <View style={[styles.search, isMedium && styles.searchBeside, { backgroundColor: colors.surfaceContainerHigh }]}>
+          <AppIcon name="search" color={colors.onSurfaceVariant} />
+          <TextInput
+            value={props.query}
+            onChangeText={props.onQueryChange}
+            placeholder={SEARCH_PLACEHOLDER[props.tab]}
+            placeholderTextColor={colors.onSurfaceVariant}
+            returnKeyType="search"
+            autoCorrect={false}
+            autoCapitalize="none"
+            style={[styles.searchInput, { color: colors.onSurface }]}
+          />
+          {props.query ? (
+            <Pressable onPress={props.onQueryClear} hitSlop={8} style={styles.iconButton}>
+              <AppIcon name="close" size={22} color={colors.onSurfaceVariant} />
+            </Pressable>
+          ) : (
+            <Pressable onPress={props.onToggleOrientation} hitSlop={8} style={styles.iconButton}>
+              <AppIcon
+                name={props.orientation === "grid" ? "view_list" : "view_module"}
+                color={colors.onSurfaceVariant}
+              />
+            </Pressable>
+          )}
+          <Pressable onPress={() => setMenuOpen(true)} hitSlop={8} style={styles.iconButton}>
+            <AppIcon name="account_circle" size={26} color={colors.onSurfaceVariant} />
           </Pressable>
-        ) : (
-          <Pressable onPress={props.onToggleOrientation} hitSlop={8} style={styles.iconButton}>
-            <AppIcon
-              name={props.orientation === "grid" ? "view_list" : "view_module"}
-              color={colors.onSurfaceVariant}
-            />
-          </Pressable>
-        )}
-        <Pressable onPress={() => setMenuOpen(true)} hitSlop={8} style={styles.iconButton}>
-          <AppIcon name="account_circle" size={26} color={colors.onSurfaceVariant} />
-        </Pressable>
-      </View>
+        </View>
 
-      <View style={styles.switchRow}>
-        <ExpandingSwitch options={DISCOVER_TABS} value={props.tab} onChange={props.onTabChange} />
-        {props.canFilter ? <FilterButton count={props.filterCount} onPress={props.onOpenFilters} /> : null}
+        <View style={styles.switchRow}>
+          <ExpandingSwitch options={DISCOVER_TABS} value={props.tab} onChange={props.onTabChange} />
+          {props.canFilter ? <FilterButton count={props.filterCount} onPress={props.onOpenFilters} /> : null}
+        </View>
       </View>
 
       {props.summary}
@@ -91,7 +96,10 @@ export function DiscoverHeader(props: DiscoverHeaderProps) {
 
 const styles = StyleSheet.create({
   container: { paddingHorizontal: 16, paddingBottom: 8, gap: 14 },
-  switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  bar: { gap: 14 },
+  oneRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  searchBeside: { flex: 1, maxWidth: 720 },
+  switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   iconButton: { padding: 6 },
   search: {
     flexDirection: "row",

@@ -18,7 +18,7 @@ watchlist-queries.ts  what screens import: hooks and mutations
 saved-titles.ts       which lists hold a title, for the bookmark on every poster
 backup/               the export file
 trakt/                the connection to Trakt, importing from it or from its ZIP, and keeping what was watched in sync
-progress/             what was watched, TMDB's episodes and dates, and what comes next
+progress/             what was watched (one row per season), TMDB's episodes and dates, and what comes next
 alerts/               plans the notifications, and checks for new dates in the background
 ```
 
@@ -47,9 +47,12 @@ await write(db, async (tx) => {
 - More than about 50 rows: use `writeInParts`. One large transaction freezes the app on a phone, and Node doesn't show it.
 - Read before you add. Two phones can still add the same thing while they are apart, so read **all** rows for it, delete
   all of them when it goes, and let `library.ts` show them as one.
-- One row per fact. A row per watched episode survives changes from two phones; a list or a counter in one row doesn't.
-- Never delete a watched row yourself: use `progress/watched-rows.ts`. A row that Trakt has must be removed there too, and
-  is only marked until then. Reads through `library.ts` leave it out.
+- `write` runs one at a time. Never call it inside another `write`: it would wait forever.
+- One row per fact, because changes from two phones to one row replace each other. Watched episodes are the exception: one
+  row per season, with the episode numbers in an array. Why, and what it costs: "Decisions" in `PLAN.md`.
+- Change watched episodes only with `changeSeason` (`progress/season-rows.ts`). It reads the season again, joins double rows, and
+  takes the rows of older versions along. An episode that Trakt has must be removed there too, and stays in `trakt_removed`
+  until then. Movies still have a row each, which is marked the same way.
 - The default list is a list like any other, and can be deleted. It only shows up by itself while there is no other list.
   Use `pickList` for a title that has to go somewhere without the user choosing.
 - Mutations that only write to Jazz use `onDevice`: they run offline, and one after the other.

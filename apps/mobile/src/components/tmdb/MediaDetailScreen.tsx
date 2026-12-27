@@ -53,6 +53,7 @@ import { useWatchlists } from "@/data-access-layer/library/watchlist-queries";
 import type { CastMember, MediaDetails, MediaType } from "@cinq/tmdb";
 import { useCatalogueAccess } from "@/store/data-source-store";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
+import { contentWidth, useWindowSize } from "@/hooks/use-window-size";
 import {
   formatRating,
   formatRuntime,
@@ -69,9 +70,14 @@ import { ProgressSection } from "./ProgressSection";
 import { TmdbSetupScreen } from "./TmdbSetupScreen";
 
 const TOP_BAR_HEIGHT = 64;
-/** Below the status bar. The poster overlaps the lower part. */
-const BACKDROP_HEIGHT = 236;
 const POSTER_OVERLAP = 72;
+const PAGE_PADDING = 16;
+
+/** Below the status bar. The poster overlaps the lower part. */
+function backdropHeight(width: number, height: number): number {
+  // Higher in a wide window, or little of the picture is left; never most of a low one.
+  return Math.round(Math.min(Math.max(236, width * 0.36), Math.max(160, height * 0.45)));
+}
 
 function runtimeOf(details: MediaDetails): string | undefined {
   if ("runtime" in details) return formatRuntime(details.runtime);
@@ -84,7 +90,7 @@ function seasonsOf(details: MediaDetails): string | undefined {
   return `${details.number_of_seasons} season${details.number_of_seasons === 1 ? "" : "s"}`;
 }
 
-function CastRow({ cast }: { cast: CastMember[] }) {
+function CastRow({ cast, inset }: { cast: CastMember[]; inset: number }) {
   const { colors } = useAppTheme();
   if (cast.length === 0) return null;
   return (
@@ -93,7 +99,7 @@ function CastRow({ cast }: { cast: CastMember[] }) {
       data={cast.slice(0, 20)}
       keyExtractor={(member) => String(member.id)}
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.hList}
+      contentContainerStyle={[styles.hList, { paddingHorizontal: inset }]}
       renderItem={({ item }) => {
         const uri = getProfileUrl(item.profile_path, "w185");
         return (
@@ -120,7 +126,7 @@ function CastRow({ cast }: { cast: CastMember[] }) {
   );
 }
 
-function Recommendations({ type, id }: { type: MediaType; id: number }) {
+function Recommendations({ type, id, inset }: { type: MediaType; id: number; inset: number }) {
   const { colors } = useAppTheme();
   const { items, isLoading } = useRecommendations(type, id);
   if (isLoading && items.length === 0) {
@@ -132,7 +138,7 @@ function Recommendations({ type, id }: { type: MediaType; id: number }) {
   }
   if (items.length === 0) {
     return (
-      <Text style={[styles.muted, { color: colors.onSurfaceVariant }]}>No recommendations yet.</Text>
+      <Text style={[styles.muted, { paddingHorizontal: inset, color: colors.onSurfaceVariant }]}>No recommendations yet.</Text>
     );
   }
   return (
@@ -141,7 +147,7 @@ function Recommendations({ type, id }: { type: MediaType; id: number }) {
       data={items}
       keyExtractor={(item) => item.key}
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.hList}
+      contentContainerStyle={[styles.hList, { paddingHorizontal: inset }]}
       renderItem={({ item }) => <MediaCard item={item} width={124} />}
     />
   );
@@ -274,6 +280,7 @@ function FloatingHeader({
   id,
   title,
   scrollY,
+  backdrop,
   onBack,
   onShare,
 }: {
@@ -281,6 +288,8 @@ function FloatingHeader({
   id: number;
   title: string;
   scrollY: SharedValue<number>;
+  /** Height of the picture below the status bar. */
+  backdrop: number;
   onBack: () => void;
   onShare: () => void;
 }) {
@@ -289,7 +298,7 @@ function FloatingHeader({
   const alerts = useTitleAlerts(type, id);
   const isSaved = useSavedIn(type, id).length > 0;
   const barStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(scrollY.value, [BACKDROP_HEIGHT - 60, BACKDROP_HEIGHT], [0, 1], "clamp"),
+    opacity: interpolate(scrollY.value, [backdrop - 60, backdrop], [0, 1], "clamp"),
   }));
   const button = (label: string, icon: AppIconName, onPress: () => void) => (
     <Pressable
@@ -344,10 +353,10 @@ function TextSkeleton({ widths }: { widths: DimensionValue[] }) {
   );
 }
 
-function CastSkeleton() {
+function CastSkeleton({ inset }: { inset: number }) {
   const { colors } = useAppTheme();
   return (
-    <View style={[styles.castSkeleton, styles.padded]} accessibilityLabel="Loading">
+    <View style={[styles.castSkeleton, { paddingHorizontal: inset }]} accessibilityLabel="Loading">
       {[0, 1, 2, 3].map((index) => (
         <View key={index} style={[styles.castPhoto, { backgroundColor: colors.surfaceContainerHigh }]} />
       ))}
@@ -446,6 +455,10 @@ function MediaDetail({
   const { slotRef, onLayout, slotStyle, cardUri, inFlight } = slot;
   const media = details ?? preview;
   const { top } = useSafeAreaInsets();
+  const { width, height, isWide } = useWindowSize();
+  const pictureHeight = backdropHeight(width, height);
+  // The rows that scroll sideways run to the edge of the window, but start in line with the page.
+  const inset = Math.max(0, (width - contentWidth.page.maxWidth) / 2) + PAGE_PADDING;
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.value = event.contentOffset.y;
@@ -491,7 +504,7 @@ function MediaDetail({
         onScroll={onScroll}
         scrollEventThrottle={16}
       >
-        <View style={[styles.backdrop, { height: top + BACKDROP_HEIGHT, backgroundColor: colors.surfaceContainerHighest }]}>
+        <View style={[styles.backdrop, { height: top + pictureHeight, backgroundColor: colors.surfaceContainerHighest }]}>
           {poster ? (
             // Already loaded for the card: gives the backdrop its colours until it arrives.
             <Image
@@ -515,7 +528,7 @@ function MediaDetail({
           </Svg>
         </View>
 
-        <View style={styles.header}>
+        <View style={[contentWidth.page, styles.header]}>
           <Animated.View
             ref={slotRef}
             onLayout={onLayout}
@@ -554,30 +567,38 @@ function MediaDetail({
           </Animated.View>
         </View>
 
-        <Animated.View entering={FadeInDown.duration(420).delay(200)}>
-          <SaveButton media={{ ...media, media_type: type }} />
-          {/* Storing the details is work too, so it waits for the poster to land. */}
-          <ProgressSection type={type} id={id} details={inFlight ? undefined : details} />
-          {genres.length > 0 ? (
-            <View style={styles.section}>
-              <GenreChips genres={genres} />
-            </View>
-          ) : null}
-          {media.overview || pending ? (
-            <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>Overview</Text>
-              {media.overview ? (
-                <Text style={[styles.overview, { color: colors.onSurfaceVariant }]}>{media.overview}</Text>
-              ) : (
-                <TextSkeleton widths={["100%", "94%", "62%"]} />
-              )}
-            </View>
-          ) : null}
+        <Animated.View
+          entering={FadeInDown.duration(420).delay(200)}
+          // Two columns, with what you can do on the right.
+          style={[contentWidth.page, isWide && styles.columns]}
+        >
+          <View style={isWide && styles.side}>
+            <SaveButton media={{ ...media, media_type: type }} />
+            {/* Storing the details is work too, so it waits for the poster to land. */}
+            <ProgressSection type={type} id={id} details={inFlight ? undefined : details} />
+          </View>
+          <View style={isWide && styles.main}>
+            {genres.length > 0 ? (
+              <View style={styles.section}>
+                <GenreChips genres={genres} />
+              </View>
+            ) : null}
+            {media.overview || pending ? (
+              <View style={styles.section}>
+                <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>Overview</Text>
+                {media.overview ? (
+                  <Text style={[styles.overview, { color: colors.onSurfaceVariant }]}>{media.overview}</Text>
+                ) : (
+                  <TextSkeleton widths={["100%", "94%", "62%"]} />
+                )}
+              </View>
+            ) : null}
+          </View>
         </Animated.View>
 
         {/* The rest waits for the poster to land, so mounting it can't make the flight stutter. */}
         {inFlight ? null : failed ? (
-          <View style={styles.failed}>
+          <View style={[contentWidth.page, styles.failed]}>
             <Text style={[styles.overview, { color: colors.onSurfaceVariant }]}>
               Couldn&apos;t load the cast and other details.
             </Text>
@@ -587,19 +608,19 @@ function MediaDetail({
           <Animated.View entering={FadeIn.duration(300)}>
             {pending || details?.credits?.cast?.length ? (
               <View style={styles.sectionFlush}>
-                <Text style={[styles.sectionTitle, styles.padded, { color: colors.onSurface }]}>Cast</Text>
-                {details ? <CastRow cast={details.credits?.cast ?? []} /> : <CastSkeleton />}
+                <Text style={[styles.sectionTitle, { paddingHorizontal: inset, color: colors.onSurface }]}>Cast</Text>
+                {details ? <CastRow inset={inset} cast={details.credits?.cast ?? []} /> : <CastSkeleton inset={inset} />}
               </View>
             ) : null}
 
             <View style={styles.sectionFlush}>
-              <Text style={[styles.sectionTitle, styles.padded, { color: colors.onSurface }]}>More like this</Text>
-              <Recommendations type={type} id={id} />
+              <Text style={[styles.sectionTitle, { paddingHorizontal: inset, color: colors.onSurface }]}>More like this</Text>
+              <Recommendations type={type} id={id} inset={inset} />
             </View>
           </Animated.View>
         )}
       </Animated.ScrollView>
-      <FloatingHeader type={type} id={id} title={title} scrollY={scrollY} onBack={goBack} onShare={share} />
+      <FloatingHeader type={type} id={id} title={title} scrollY={scrollY} backdrop={pictureHeight} onBack={goBack} onShare={share} />
     </View>
   );
 }
@@ -614,6 +635,9 @@ const styles = StyleSheet.create({
   castSkeleton: { flexDirection: "row", gap: 12, overflow: "hidden" },
   failed: { marginTop: 24, paddingHorizontal: 16, gap: 12, alignItems: "flex-start" },
   scroll: { paddingBottom: 48 },
+  columns: { flexDirection: "row-reverse", alignItems: "flex-start" },
+  side: { width: 380 },
+  main: { flex: 1 },
   backdrop: { width: "100%" },
   floatingHeader: {
     position: "absolute",
@@ -673,11 +697,10 @@ const styles = StyleSheet.create({
   saveLabel: { fontSize: 15, fontWeight: "600" },
   section: { paddingHorizontal: 16, marginTop: 20, gap: 8 },
   sectionFlush: { marginTop: 24, gap: 10 },
-  padded: { paddingHorizontal: 16 },
   sectionTitle: { fontSize: 18, fontWeight: "600" },
   overview: { fontSize: 15, lineHeight: 22 },
-  muted: { fontSize: 14, paddingHorizontal: 16 },
-  hList: { paddingHorizontal: 16, gap: 12 },
+  muted: { fontSize: 14 },
+  hList: { gap: 12 },
   recLoading: { paddingVertical: 24, alignItems: "center" },
   castItem: { width: 84, gap: 4 },
   castPhoto: {

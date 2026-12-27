@@ -5,7 +5,8 @@ Cinema companion monorepo — track movies and shows, build watchlists, and shar
 ## Stack
 
 - **Monorepo**: pnpm workspaces + Turborepo + vite-plus (oxlint/oxfmt)
-- **Web** (`apps/web`): TanStack Start on Cloudflare Workers, TMDB proxy, favorites/watchlist stored locally in the browser (no auth yet)
+- **Web** (`apps/web`): the landing page, privacy policy, terms and data deletion page. TanStack Start, built to plain HTML
+  for Firebase Hosting. Texts are in `src/content`. For Google Play, see [store/play](store/play/README.md)
 - **Mobile** (`apps/mobile`): Expo, local first: everything you save is in Jazz on the phone. See its
   [library](apps/mobile/src/data-access-layer/library/README.md)
 - **DB** (`packages/db`): the Jazz schema and permissions, and Drizzle schemas for the servers
@@ -25,7 +26,6 @@ Cinema companion monorepo — track movies and shows, build watchlists, and shar
 ```bash
 cd cinq
 pnpm install
-cp apps/web/.dev.vars.example apps/web/.dev.vars
 cp apps/mobile/.env.example apps/mobile/.env
 ```
 
@@ -48,7 +48,7 @@ DATABASE_URL=postgresql://postgres:postgres@localhost:5432/cinq pnpm --filter we
 pnpm --filter web dev
 ```
 
-Opens at http://localhost:3072
+Opens at http://localhost:3074
 
 ### Mobile
 
@@ -71,9 +71,9 @@ Mobile calls `syncLibraryFromServer()` in `apps/mobile/src/lib/sync/library-api.
 
 ## Commands
 
-| Command                    | Description                        |
-| -------------------------- | ---------------------------------- |
-| `pnpm dev`                 | Start all dev servers              |
-| `pnpm check-types`         | Typecheck all packages             |
-| `pnpm quality`             | Lint + format check                |
-| `pnpm --filter web deploy` | Build and deploy web to Cloudflare |
+| Command            | Description                      |
+| ------------------ | -------------------------------- |
+| `pnpm dev`         | Start all dev servers            |
+| `pnpm check-types` | Typecheck all packages           |
+| `pnpm quality`     | Lint + format check              |
+| `pnpm deploy:web`  | Build and deploy web to Firebase |

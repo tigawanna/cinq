@@ -24,7 +24,7 @@ async function eraseAccount(jazz: Jazz, account: string) {
     await jazz.eraseRows(app.watched_episodes, ids(await db.all(app.watched_episodes.where(mine))));
     await jazz.eraseRows(app.watched_movies, ids(await db.all(app.watched_movies.where(mine))));
     await jazz.eraseRows(app.muted_titles, ids(await db.all(app.muted_titles.where(mine))));
-    // `eraseRows` refuses tables that a migration added. This one has no history, so emptying the
+    // `eraseRows` refuses tables that a migration added. These two have no history, so emptying a
     // row before deleting it leaves nothing.
     for (const { id } of await db.all(app.settings.where(mine))) {
       const empty = {
@@ -38,6 +38,19 @@ async function eraseAccount(jazz: Jazz, account: string) {
         .update(app.settings, id, { ...empty, changed_at: new Date(0) })
         .wait({ tier: "global" });
       await db.delete(app.settings, id).wait({ tier: "global" });
+    }
+    for (const { id } of await db.all(app.watched_seasons.where(mine))) {
+      const empty = {
+        show_id: 0,
+        season: 0,
+        episodes: [],
+        watched_at: [],
+        trakt_sent: [],
+        trakt_seen: [],
+        trakt_removed: [],
+      };
+      await db.update(app.watched_seasons, id, empty).wait({ tier: "global" });
+      await db.delete(app.watched_seasons, id).wait({ tier: "global" });
     }
     await jazz.eraseRows(app.catalogue_titles, ids(await db.all(app.catalogue_titles.where(mine))));
     await jazz.eraseRows(

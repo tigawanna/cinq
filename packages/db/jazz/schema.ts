@@ -63,6 +63,27 @@ export const schema = s.defineSchema({
     { list: s.rel("watchlists", "list_id") },
   ),
 
+  /**
+   * What was watched of a season, in one row. A season nobody started has no row.
+   * Only the newest version is kept: every tick writes the arrays again.
+   */
+  watched_seasons: s
+    .table({
+      show_id: s.int(),
+      /** 0 is the specials. */
+      season: s.int(),
+      /** The numbers of the watched episodes, in order. */
+      episodes: s.array(s.int()),
+      /** When each of them was watched: as long as `episodes`, and in the same order. */
+      watched_at: s.array(s.timestamp()),
+      /** What Trakt knows, as episode numbers. The states are those of `onTrakt`. */
+      trakt_sent: s.array(s.int()),
+      trakt_seen: s.array(s.int()),
+      trakt_removed: s.array(s.int()),
+    })
+    .history("latest"),
+
+  /** Replaced by `watched_seasons`. Phones move these rows there when they start, and nothing adds new ones. */
   watched_episodes: s.table({
     show_id: s.int(),
     season: s.int(),
@@ -173,6 +194,7 @@ export const permissions = definePermissions({
     update: (item) => anyOf(item.list.where(mine), isEditor(item.list_id)),
     delete: (item) => anyOf(item.list.where(mine), isEditor(item.list_id)),
   },
+  watched_seasons: onlyMine,
   watched_episodes: onlyMine,
   watched_movies: onlyMine,
   muted_titles: onlyMine,

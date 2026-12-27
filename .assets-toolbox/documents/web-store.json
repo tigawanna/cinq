@@ -1,0 +1,35 @@
+{
+  "projectId": "p_3404dd381328",
+  "tool": "web-store",
+  "data": {
+    "version": 1,
+    "mode": "crop",
+    "assetId": "screenshot-1280",
+    "cropSourceAssetId": "",
+    "crop": { "zoom": 1, "x": 0, "y": 0 },
+    "logoAssetId": "",
+    "brandName": "Your app",
+    "website": "your-app.example",
+    "showBrowserChrome": true,
+    "scenes": [
+      {
+        "id": "ea97c267-f614-4a01-ac5c-f44fff5ea7f9",
+        "headline": "Everything you need,\nright in your browser.",
+        "subtext": "Fast, private, and built for the way you work.",
+        "screenshotAssetId": "",
+        "background": "#0b1020",
+        "backgroundEnd": "#1d4ed8",
+        "accent": "#60a5fa",
+        "textColor": "#ffffff",
+        "layout": {
+          "brand": { "x": 0, "y": 0 },
+          "headline": { "x": 0, "y": 0 },
+          "subtext": { "x": 0, "y": 0 },
+          "card": { "x": 0, "y": 0 }
+        }
+      }
+    ],
+    "activeScene": 0
+  },
+  "updatedAt": "2026-12-26T12:39:17.090Z"
+}

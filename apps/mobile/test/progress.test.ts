@@ -291,7 +291,7 @@ describe("where you are in a show", () => {
     await watch(1, 1);
     await watchUpTo(1, 1);
     expect((await read()).watchedEpisodes).toEqual(before);
-    expect(await db.db.all(app.watched_episodes)).toHaveLength(1);
+    expect(await db.db.all(app.watched_seasons)).toMatchObject([{ episodes: [1] }]);
   });
 
   it("watching an episode saves a show that was only opened", async () => {

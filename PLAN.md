@@ -24,6 +24,7 @@ Research was done on 24 and 25 December 2026. Sources are at the end of each par
 
 Where we stopped on 25 December 2026: phases 1 and 2 are on the branch `phase-1-watch-tracking`, not merged into `main` yet.
 
+0. **Look at the season rows on the phone** (26 December): start the app with the old data, and check that progress is the same.
 1. **Use phase 1 for a while**, and fix what lands under "Rough edges".
 2. **Phase 3: run the Trakt sync with a real account.** Everything else rests on it.
 3. **Merge the branch into `main`.**
@@ -77,7 +78,7 @@ does the signing in.
 
 **Goal:** open Cinq and see what to watch next, on your own phone, with no account, also offline.
 
-- [x] Tabs: Lists, Calendar, Discover, Settings. The app opens on your lists, or on Discover while they are empty
+- [x] Tabs: Discover, Lists, Calendar, Settings. The app opens on Discover (changed on 26 December 2026)
 - [x] Shows: next episode, how many are left, tick it off from the list
 - [x] Inside a list: what is ready to watch, in theatres and coming up, with a tick and a button to remove a title
 - [x] Calendar: every season and movie you saved under the month it starts, with "Running now", "In theatres now" or
@@ -87,7 +88,7 @@ does the signing in.
 - [x] A show in a list opens on its seasons, each opening to its episodes; the one you are in starts open.
       Movies open their details
 - [x] Movies: announced, in theatres on a date, in theatres now, out on digital
-- [x] Discover: a release filter (released, next 30 days, this year, next year, all upcoming)
+- [x] Discover: a release filter (released, on digital, next 30 days, this year, next year, all upcoming). On digital is for movies only
 - [x] Discover: search by actor, and see their movies and shows together
 - [x] Alerts for saved titles, planned on the phone
 - [x] Dates are checked when the app opens. A background task helps between openings, but nothing relies on it
@@ -227,8 +228,22 @@ Before the Play Store:
   weekly all follow from grouping episodes that share a date.
 - **Next episode** is the first one you have not watched that is out. Specials (season 0) can be ticked, but
   never count. Ticking an episode with earlier ones open asks whether those were watched too.
-- **One row per fact.** Every watched episode has its own row, so changes from two phones add up instead of replacing
-  each other. What TMDB says is next to it in the `catalogue_*` tables, and can always be fetched again.
+- **Watched episodes are one row per season** (since 26 December 2026), with the episode numbers in an array. Next to it are
+  the times and what Trakt knows, because the sync needs those. Before, every episode had a row. With 12,000 episodes in
+  800 seasons, on the laptop:
+
+  |                              | A row per episode | A row per season |
+  | ---------------------------- | ----------------- | ---------------- |
+  | Rows                         | 12,000            | 800              |
+  | Size on disk (a Jazz server) | 1.6 MB            | 0.4 MB           |
+  | Reading the library          | 130 ms            | 30 ms            |
+  - Phones move their old rows by themselves, a few at a time. Jazz keeps what is deleted, so that makes such a phone faster
+    but **not smaller**: moving 12,000 rows added 1.4 MB. To get the space back: export, clear the app's data, import.
+  - **The price:** Jazz replaces an array as a whole. When two phones of one account tick episodes of the **same season**
+    while both are offline, the last one to sync wins. That can't happen without a server, and with Trakt the next sync
+    brings back what Trakt already has. Decide before accounts go live whether that is good enough.
+  - What TMDB says is next to it in the `catalogue_*` tables, and can always be fetched again.
+
 - **Watched belongs to the title**, not to a list.
 - **Today is the date on the phone.** TMDB gives a date without a time, so dates are compared as text and
   never go through a time zone. An American evening show can therefore say "today" some hours early in Nairobi.
@@ -275,12 +290,15 @@ Push becomes possible with the accounts and server of phase 2, and fits phase 5.
 | Several seasons in one request | `append_to_response=season/1,season/2`, at most 20. 21 gives a 400                |
 | Dates per country and kind     | `release_dates`: 1 premiere, 2 limited, 3 theatrical, 4 digital, 5 physical, 6 TV |
 | Upcoming titles                | discover with `primary_release_date` or `first_air_date` in the future            |
+| Movies on digital              | discover with `with_release_type=4` **and** `release_date.lte` today              |
 
 - A season's response is mostly guest stars and crew: 20 seasons were 1 MB. Cinq keeps only the episode fields.
 - Unreleased titles have no votes, so the minimum of 10 votes must go for them.
 - Sorting upcoming movies by date gives obscure titles first. Popularity is the better default.
 - Filtering by `region` and `release_date` also returns old movies that are shown again (Star Wars, 1977).
   The primary date does not.
+- `with_release_type=4` alone also gives movies without any digital date: 6 of the first 20 on 26 December 2026. With the date
+  all 20 were right. Cinq asks for any country, because TMDB knew only 471 such movies for Kenya and 12,270 for the US.
 - About 40 requests per second are allowed, and a 429 must be respected.
 
 ### Showly
@@ -314,12 +332,12 @@ Researched on 25 December 2026. **Jazz can't do it.** Phones only connect to a s
 checks the rules. That server runs on Node or Cloudflare. The native code for phones has the connecting side only, and it
 refuses an address on the local network that isn't `https`.
 
-| Way                                                                    | What it takes                                                                                                                                                                 |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **The export file, over Quick Share**                                  | Works now: Export, pick the other phone, and Import there. It adds and never removes. About 200 KB for 2,900 episodes, no internet                                            |
-| QR code and Wi-Fi                                                      | One phone shows a code with its address and a key, the other fetches the same file. A native TCP module, a QR scanner, a new build, and Wi-Fi that lets phones see each other |
-| [Nearby Connections](https://developers.google.com/nearby/connections) | Bluetooth and Wi-Fi without a router, Android only, more permissions, and only a community module for React Native                                                            |
-| Jazz on a VPS                                                          | A real sync, both ways, all the time. It is built (this phase)                                                                                                                |
+| Way                                                                    | What it takes                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **The export file, over Quick Share**                                  | Works now: Export, pick the other phone, and Import there. It adds and never removes. About 200 KB for 2,900 episodes, no internet                                                                                                            |
+| QR code and Wi-Fi                                                      | One phone shows a code with its address and a key, the other fetches the same file. A native TCP module, a QR scanner, a new build, and Wi-Fi that lets phones see each other                                                                 |
+| [Nearby Connections](https://developers.google.com/nearby/connections) | Bluetooth and Wi-Fi without a router. Google has it for Android and iOS, but the only React Native module we found is for Android and from 2020, so we would write our own. Asks for "Nearby devices", and up to Android 12 also for location |
+| Jazz on a VPS                                                          | A real sync, both ways, all the time. It is built (this phase)                                                                                                                                                                                |
 
 The second and third only **move** a library once. Keeping two phones the same that way means building our own sync.
 **Choice:** use the file now, and make it easier if testers ask for it.
@@ -487,6 +505,27 @@ lists keep working with no account.
 
 This needs a server: see phase 2, which is on hold. Its code is there, and the rules are in `packages/db/jazz/schema.ts`, tried against
 a real Jazz server in `packages/db/test/jazz-permissions.test.ts`. What is left is invites, names and screens.
+
+### A preview first, behind a flag
+
+Asked for on 26 December 2026: see how sharing looks and works before deciding on a server.
+
+- **Where:** the branch `sharing-preview`, cut from the branch with the season rows, because both change the Jazz schema and
+  its migrations have to follow each other. It isn't merged until sharing is really coming.
+- **Flag:** `EXPO_PUBLIC_SHARING=1`, for development builds only. Without it no button, screen or `cinq://join` link exists.
+  Apple refuses apps with hidden features (guideline 2.3.1), so a store build never has it on, and the code stays on
+  its branch until then.
+- **Server:** the one we have, on the laptop (`pnpm dev:mobile`). Nothing is deployed or paid for. Sharing needs the accounts of
+  phase 2, so step 9 there (a real sign-in on a phone) is tried along the way.
+
+In this order, and each part can be looked at by itself:
+
+1. The share sheet on a list: private or public, who is in it, and their role. The tables and rules exist
+2. Invites: the `list_invites` table, the route that accepts a code, and the join screen
+3. Shared lists in the Lists tab, next to your own, with who added a title
+4. Names: the `profiles` table
+
+What you watched is not part of the preview. **To decide after it:** whether sharing is worth a server, and which one.
 
 ### Who may do what
 

@@ -4,7 +4,7 @@ import { movieText, showText } from "@/components/progress/release-text";
 import { listSections, type ListRow } from "@/components/watchlist/list-sections";
 import type { MovieRelease, SeasonRun, ShowProgress } from "@/data-access-layer/library/progress/progress-rows";
 import { releaseDates } from "@/data-access-layer/tmdb/collections";
-import { DEFAULT_FEEDS, withRelease } from "@/store/discover-store";
+import { DEFAULT_FEEDS, releaseOptions, withRelease } from "@/store/discover-store";
 
 vi.mock("@react-native-async-storage/async-storage", () => ({
   default: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined },
@@ -179,6 +179,7 @@ it("lists the calendar by month, and leaves out what is long over", () => {
 
 it("turns the release filter into dates, from the day after today", () => {
   expect(releaseDates("released", TODAY)).toEqual({});
+  expect(releaseDates("digital", TODAY)).toEqual({ on_digital: true });
   expect(releaseDates("next_30_days", TODAY)).toEqual({ released_from: "2027-01-16", released_until: "2027-02-14" });
   expect(releaseDates("this_year", TODAY)).toEqual({ released_from: "2027-01-16", released_until: "2027-12-31" });
   expect(releaseDates("next_year", TODAY)).toEqual({ released_from: "2028-01-01", released_until: "2028-12-31" });
@@ -192,4 +193,8 @@ it("changes to a sort that makes sense for titles that aren't out", () => {
   const soonest = { ...upcoming, sort_by: "primary_release_date.asc" as const };
   expect(withRelease("movie", soonest, "this_year").sort_by).toBe("primary_release_date.asc");
   expect(withRelease("movie", soonest, "released").sort_by).toBe("primary_release_date.desc");
+  // Both are out now, so the sort and the votes stay.
+  expect(withRelease("movie", rated, "digital")).toEqual({ ...rated, release: "digital" });
+  expect(releaseOptions("movie", TODAY).map((option) => option.value)).toContain("digital");
+  expect(releaseOptions("tv", TODAY).map((option) => option.value)).not.toContain("digital");
 });

@@ -5,6 +5,7 @@ import { AppIcon } from "@/components/shared/icons/AppIcon";
 import type { AppIconName } from "@/components/shared/icons/app-icons";
 import { PosterWall } from "@/components/shared/ui/PosterWall";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import { contentWidth, useWindowSize } from "@/hooks/use-window-size";
 
 export interface StateLayoutProps {
   icon: AppIconName;
@@ -19,6 +20,7 @@ export interface StateLayoutProps {
 /** Shared frame for empty and error states: one poster standing out from a blank wall, copy, actions. */
 export function StateLayout({ icon, title, message, hint, tone = "primary", children }: StateLayoutProps) {
   const { colors } = useAppTheme();
+  const { isShort } = useWindowSize();
   const poster = {
     primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
     tertiary: { bg: colors.tertiaryContainer, fg: colors.onTertiaryContainer, border: colors.tertiaryContainer },
@@ -28,20 +30,23 @@ export function StateLayout({ icon, title, message, hint, tone = "primary", chil
 
   return (
     <View style={styles.container}>
-      <PosterWall height={224} fadeTop>
-        <Animated.View entering={ZoomIn.duration(280)}>
-          <View
-            style={[
-              styles.poster,
-              { backgroundColor: poster.bg, borderColor: poster.border },
-              tone === "missing" && styles.missing,
-            ]}
-          >
-            <AppIcon name={icon} size={48} color={poster.fg} />
-          </View>
-        </Animated.View>
-      </PosterWall>
-      <View style={styles.content}>
+      {/* Without room for both, the words matter. */}
+      {isShort ? null : (
+        <PosterWall height={224} fadeTop>
+          <Animated.View entering={ZoomIn.duration(280)}>
+            <View
+              style={[
+                styles.poster,
+                { backgroundColor: poster.bg, borderColor: poster.border },
+                tone === "missing" && styles.missing,
+              ]}
+            >
+              <AppIcon name={icon} size={48} color={poster.fg} />
+            </View>
+          </Animated.View>
+        </PosterWall>
+      )}
+      <View style={[contentWidth.form, styles.content]}>
         <Text accessibilityRole="header" numberOfLines={3} style={[styles.title, { color: colors.onSurface }]}>
           {title}
         </Text>
@@ -68,7 +73,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: "-10deg" }],
   },
   missing: { borderStyle: "dashed" },
-  content: { width: "100%", maxWidth: 480, alignSelf: "center", paddingHorizontal: 24, paddingTop: 12, gap: 8 },
+  content: { paddingHorizontal: 24, paddingTop: 12, gap: 8 },
   title: { fontSize: 26, lineHeight: 32, fontWeight: "800", letterSpacing: -0.4 },
   message: { fontSize: 16, lineHeight: 23 },
   hint: { fontSize: 13, lineHeight: 18 },

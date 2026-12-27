@@ -6,16 +6,17 @@
  * - expo-image gives a shared memory/disk cache and recycling keys; a Compose
  *   list hosting hundreds of posters would need every image to cross the
  *   RN <-> Compose boundary.
- * - `numColumns` + the responsive hook reflow on rotation/tablets for free.
+ * - GridList + the responsive hook reflow when the window changes, and keep your place.
  * Compose (Expo UI) is used for the chrome around it: app bar, segmented tabs,
  * search field, chips, bottom sheet, loading indicator and buttons.
  */
 import { useDebouncedValue } from "@tanstack/react-pacer/debouncer";
 import { useCallback } from "react";
-import { FlatList, RefreshControl, StyleSheet, Text, View, type ListRenderItem } from "react-native";
+import { RefreshControl, StyleSheet, Text, View, type ListRenderItem } from "react-native";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { ErrorScreen } from "@/components/state-screens/ErrorScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
+import { GridList } from "@/components/shared/ui/GridList";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { Spinner } from "@/components/shared/ui/Spinner";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
@@ -26,14 +27,12 @@ import { useDiscoverFeed } from "@/data-access-layer/tmdb/live-queries";
 import type { MediaType } from "@cinq/tmdb";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useStartAtTop } from "@/hooks/use-start-at-top";
-import type { ListOrientation } from "@/hooks/use-responsive-list-view";
+import type { ListOrientation, PosterLayout } from "@/hooks/use-responsive-list-view";
 
 interface DiscoverListProps {
   type: MediaType;
   feed: DiscoverFeed;
-  columns: number;
-  itemWidth: number;
-  gap: number;
+  layout: PosterLayout;
   orientation: ListOrientation;
   hasActiveFilters: boolean;
   onResetFilters: () => void;
@@ -42,9 +41,7 @@ interface DiscoverListProps {
 export function DiscoverList({
   type,
   feed,
-  columns,
-  itemWidth,
-  gap,
+  layout,
   orientation,
   hasActiveFilters,
   onResetFilters,
@@ -71,8 +68,8 @@ export function DiscoverList({
   const listRef = useStartAtTop<DiscoverRow>(JSON.stringify(settledFeed), !isLoading && !arePrevious);
 
   const renderItem = useCallback<ListRenderItem<DiscoverRow>>(
-    ({ item }) => <MediaCard item={item} width={itemWidth} orientation={orientation} />,
-    [itemWidth, orientation],
+    ({ item }) => <MediaCard item={item} width={layout.itemWidth} orientation={orientation} />,
+    [layout.itemWidth, orientation],
   );
 
   const onEndReached = useCallback(() => {
@@ -108,22 +105,19 @@ export function DiscoverList({
   ) : undefined;
 
   return (
-    <FlatList
+    <GridList
       ref={listRef}
-      // Changing numColumns requires a fresh FlatList.
-      key={`${orientation}-${columns}`}
+      layout={layout}
       data={items}
       keyExtractor={(item) => item.key}
       renderItem={renderItem}
       {...prefetchVisibleTitles}
-      numColumns={columns}
-      columnWrapperStyle={columns > 1 ? { gap } : undefined}
-      contentContainerStyle={[items.length > 0 ? styles.content : styles.empty, { gap, paddingBottom: bottomInset }]}
+      contentContainerStyle={[items.length > 0 ? styles.content : styles.empty, { paddingBottom: bottomInset }]}
       onEndReached={onEndReached}
       onEndReachedThreshold={1.5}
       removeClippedSubviews
       windowSize={11}
-      initialNumToRender={orientation === "grid" ? columns * 4 : 8}
+      initialNumToRender={orientation === "grid" ? layout.columns * 4 : 8}
       showsVerticalScrollIndicator={false}
       keyboardDismissMode="on-drag"
       refreshControl={

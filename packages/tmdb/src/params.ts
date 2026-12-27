@@ -6,6 +6,8 @@ export type TmdbParams = Record<string, string | number | undefined>;
 export const MAX_PAGE = 500;
 export const MAX_QUERY_LENGTH = 200;
 export const DEFAULT_MIN_VOTES = 10;
+/** TMDB's number for this kind of release date. */
+const DIGITAL_RELEASE = 4;
 /** TMDB adds at most 20 parts to one response. */
 export const MAX_SEASONS_PER_REQUEST = 20;
 
@@ -67,6 +69,11 @@ export function discoverParams(
           sort_by: query.sort_by ?? "primary_release_date.desc",
           "primary_release_date.gte": from,
           "primary_release_date.lte": latest,
+          // The kind alone also gives movies without any digital date. Only the two together are right.
+          ...(query.on_digital && {
+            with_release_type: DIGITAL_RELEASE,
+            "release_date.lte": todayUtc(now),
+          }),
           include_video: "false",
         }
       : {

@@ -12,6 +12,7 @@ import type { AppearanceMode } from "@/data-access-layer/library/settings/settin
 import { ACCENTS, type AccentId } from "@/hooks/theme/brand";
 import { isDynamicPalette, supportsSeedPalettes } from "@/hooks/theme/material-palette";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import { contentWidth } from "@/hooks/use-window-size";
 import { AccountSection } from "./AccountSection";
 import { BackupSection } from "./BackupSection";
 import { DataSourceSection } from "./DataSourceSection";
@@ -81,7 +82,7 @@ export function SettingsScreen() {
   return (
     <ScrollView
       style={{ backgroundColor: colors.surface }}
-      contentContainerStyle={[styles.content, { paddingTop: top + 16, paddingBottom: bottomInset + 8 }]}
+      contentContainerStyle={[contentWidth.rows, styles.content, { paddingTop: top + 16, paddingBottom: bottomInset + 8 }]}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >

@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, SectionList, StyleSheet, Text, View } from "react-native";
 import { Button, Dialog, Portal } from "react-native-paper";
+import { AppDialog } from "@/components/shared/ui/AppDialog";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
@@ -19,6 +20,7 @@ import {
 import type { SeasonProgress } from "@/data-access-layer/library/progress/progress-rows";
 import { useLibraryDb } from "@/data-access-layer/library/provider";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
+import { contentWidth } from "@/hooks/use-window-size";
 import { useToday } from "@/hooks/use-today";
 import { formatDate } from "@/lib/calendar-date";
 import { EpisodeRow } from "./EpisodeRow";
@@ -101,7 +103,7 @@ export function ShowScreen({ id, title }: { id: number; title: string }) {
         // The season's name stays in view while you scroll through its episodes.
         stickySectionHeadersEnabled
         initialNumToRender={16}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: bottom + 24 }}
+        contentContainerStyle={[contentWidth.rows, { flexGrow: 1, paddingBottom: bottom + 24 }]}
         refreshControl={refreshControl}
         ListHeaderComponent={
           seasons.length > 0 ? (
@@ -136,7 +138,7 @@ export function ShowScreen({ id, title }: { id: number; title: string }) {
       {question}
       {clearing ? (
         <Portal>
-          <Dialog visible onDismiss={() => setClearing(null)} style={{ backgroundColor: colors.surfaceContainerHigh }}>
+          <AppDialog visible onDismiss={() => setClearing(null)} style={{ backgroundColor: colors.surfaceContainerHigh }}>
             <Dialog.Title>Clear {clearing.name}?</Dialog.Title>
             <Dialog.Content>
               <Text style={[styles.dialogText, { color: colors.onSurfaceVariant }]}>
@@ -154,7 +156,7 @@ export function ShowScreen({ id, title }: { id: number; title: string }) {
                 Clear
               </Button>
             </Dialog.Actions>
-          </Dialog>
+          </AppDialog>
         </Portal>
       ) : null}
     </View>

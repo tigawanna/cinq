@@ -1,0 +1,18 @@
+rules_version = '2';
+
+// Only the website's waitlist is in Firestore. The app keeps everything on the phone.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Anyone can add an email address once. Nobody can read, change or remove one from a browser:
+    // look at the list in the Firebase console.
+    match /waitlist/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['email', 'createdAt'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
+        && request.resource.data.createdAt == request.time
+        // The id comes from the address, so the same one can't be added twice.
+        && id == hashing.sha256(request.resource.data.email).toHexString().lower();
+    }
+  }
+}

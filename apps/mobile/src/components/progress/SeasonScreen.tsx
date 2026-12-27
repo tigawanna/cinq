@@ -14,6 +14,7 @@ import {
 } from "@/data-access-layer/library/progress/queries";
 import { useLibraryDb } from "@/data-access-layer/library/provider";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
+import { contentWidth } from "@/hooks/use-window-size";
 import { useToday } from "@/hooks/use-today";
 import { EpisodeRow, isOut } from "./EpisodeRow";
 import { useEpisodeTicks } from "./use-episode-ticks";
@@ -45,7 +46,7 @@ export function SeasonScreen({ showId, season }: { showId: number; season: numbe
       <FlatList
         data={episodes}
         keyExtractor={(row) => row.key}
-        contentContainerStyle={{ paddingBottom: bottom + 24 }}
+        contentContainerStyle={[contentWidth.rows, { paddingBottom: bottom + 24 }]}
         initialNumToRender={14}
         renderItem={({ item }) => <EpisodeRow row={item} today={today} onTick={tick} />}
         ListHeaderComponent={

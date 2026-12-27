@@ -1,8 +1,15 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useState } from "react";
-import { useWindowDimensions } from "react-native";
+import { cardHeight } from "@/components/tmdb/card-height";
+import type { GridLayout } from "@/components/shared/ui/GridList";
+import { useWindowSize } from "./use-window-size";
 
 export type ListOrientation = "grid" | "list";
+
+/** A list of poster cards. */
+export interface PosterLayout extends GridLayout {
+  itemWidth: number;
+}
 
 interface Options {
   /** Storage key for the persisted grid/list choice. */
@@ -32,7 +39,7 @@ export function useResponsiveListView({
   initial = "grid",
 }: Options) {
   const storageKey = `listview_${key}`;
-  const { width } = useWindowDimensions();
+  const { width, fontScale, isWide } = useWindowSize();
   const [orientation, setOrientationState] = useState<ListOrientation>(initial);
   const [isLoadingOrientation, setIsLoadingOrientation] = useState(true);
 
@@ -62,7 +69,7 @@ export function useResponsiveListView({
   const available = width - horizontalPadding;
   const gridColumns = Math.max(2, Math.min(maxColumns, Math.floor((available + gap) / (minItemWidth + gap))));
   // List mode: one column on phones, two on wide screens.
-  const columns = orientation === "grid" ? gridColumns : width >= 900 ? 2 : 1;
+  const columns = orientation === "grid" ? gridColumns : isWide ? 2 : 1;
   const itemWidth = (available - gap * (columns - 1)) / columns;
 
   return {
@@ -71,9 +78,8 @@ export function useResponsiveListView({
     toggleOrientation: () => setOrientation(orientation === "grid" ? "list" : "grid"),
     columns,
     itemWidth,
+    itemHeight: cardHeight(orientation, itemWidth, fontScale),
     gap,
-    screenWidth: width,
-    isTablet: width >= 768,
     isLoadingOrientation,
   };
 }

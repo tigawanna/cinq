@@ -15,6 +15,7 @@ import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { composeIcons } from "@/components/shared/icons/app-icons";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import { useWindowSize } from "@/hooks/use-window-size";
 import { ExpandingSwitch } from "@/components/shared/ui/ExpandingSwitch";
 import { DISCOVER_TABS, SEARCH_PLACEHOLDER, type AccountMenuState, type DiscoverHeaderProps } from "./DiscoverHeader.types";
 import { FilterButton } from "@/components/shared/ui/FilterButton";
@@ -86,6 +87,8 @@ function AccountMenu({ account }: { account: AccountMenuState }) {
 export function DiscoverHeader(props: DiscoverHeaderProps) {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
+  // Beside each other, also because a phone on its side has little height.
+  const { isMedium } = useWindowSize();
   const searchRef = useRef<TextFieldRef>(null);
 
   // The native field keeps its own text, so it has to be told.
@@ -99,51 +102,53 @@ export function DiscoverHeader(props: DiscoverHeaderProps) {
 
   return (
     <View style={[styles.container, { paddingTop: top + 8, backgroundColor: colors.surface }]}>
-      <AppHost matchContents={{ vertical: true }} style={{ width: "100%" }}>
-        <Row
-          modifiers={[fillMaxWidth(), clip(Shapes.RoundedCorner(28)), background(colors.surfaceContainerHigh)]}
-          verticalAlignment="center"
-        >
-          <TextField
-            ref={searchRef}
-            singleLine
-            onValueChange={props.onQueryChange}
-            keyboardOptions={{ imeAction: "search", capitalization: "none" }}
-            colors={{
-              focusedContainerColor: "transparent",
-              unfocusedContainerColor: "transparent",
-              focusedIndicatorColor: "transparent",
-              unfocusedIndicatorColor: "transparent",
-            }}
-            modifiers={[weight(1)]}
+      <View style={[styles.bar, isMedium && styles.oneRow]}>
+        <AppHost matchContents={{ vertical: true }} style={isMedium ? styles.searchBeside : styles.searchAbove}>
+          <Row
+            modifiers={[fillMaxWidth(), clip(Shapes.RoundedCorner(28)), background(colors.surfaceContainerHigh)]}
+            verticalAlignment="center"
           >
-            <TextField.Placeholder>
-              <Text color={colors.onSurfaceVariant}>{SEARCH_PLACEHOLDER[props.tab]}</Text>
-            </TextField.Placeholder>
-            <TextField.LeadingIcon>
-              <Icon source={composeIcons.search} size={24} tint={colors.onSurfaceVariant} />
-            </TextField.LeadingIcon>
-          </TextField>
-          {props.query ? (
-            <IconButton onClick={props.onQueryClear}>
-              <Icon source={composeIcons.close} size={22} contentDescription="Clear search" />
-            </IconButton>
-          ) : (
-            <IconButton onClick={props.onToggleOrientation}>
-              <Icon
-                source={props.orientation === "grid" ? composeIcons.view_list : composeIcons.view_module}
-                size={24}
-                contentDescription={props.orientation === "grid" ? "Show as list" : "Show as grid"}
-              />
-            </IconButton>
-          )}
-          <AccountMenu account={props.account} />
-        </Row>
-      </AppHost>
+            <TextField
+              ref={searchRef}
+              singleLine
+              onValueChange={props.onQueryChange}
+              keyboardOptions={{ imeAction: "search", capitalization: "none" }}
+              colors={{
+                focusedContainerColor: "transparent",
+                unfocusedContainerColor: "transparent",
+                focusedIndicatorColor: "transparent",
+                unfocusedIndicatorColor: "transparent",
+              }}
+              modifiers={[weight(1)]}
+            >
+              <TextField.Placeholder>
+                <Text color={colors.onSurfaceVariant}>{SEARCH_PLACEHOLDER[props.tab]}</Text>
+              </TextField.Placeholder>
+              <TextField.LeadingIcon>
+                <Icon source={composeIcons.search} size={24} tint={colors.onSurfaceVariant} />
+              </TextField.LeadingIcon>
+            </TextField>
+            {props.query ? (
+              <IconButton onClick={props.onQueryClear}>
+                <Icon source={composeIcons.close} size={22} contentDescription="Clear search" />
+              </IconButton>
+            ) : (
+              <IconButton onClick={props.onToggleOrientation}>
+                <Icon
+                  source={props.orientation === "grid" ? composeIcons.view_list : composeIcons.view_module}
+                  size={24}
+                  contentDescription={props.orientation === "grid" ? "Show as list" : "Show as grid"}
+                />
+              </IconButton>
+            )}
+            <AccountMenu account={props.account} />
+          </Row>
+        </AppHost>
 
-      <View style={styles.switchRow}>
-        <ExpandingSwitch options={DISCOVER_TABS} value={props.tab} onChange={props.onTabChange} />
-        {props.canFilter ? <FilterButton count={props.filterCount} onPress={props.onOpenFilters} /> : null}
+        <View style={styles.switchRow}>
+          <ExpandingSwitch options={DISCOVER_TABS} value={props.tab} onChange={props.onTabChange} />
+          {props.canFilter ? <FilterButton count={props.filterCount} onPress={props.onOpenFilters} /> : null}
+        </View>
       </View>
 
       {props.summary}
@@ -153,5 +158,9 @@ export function DiscoverHeader(props: DiscoverHeaderProps) {
 
 const styles = StyleSheet.create({
   container: { paddingHorizontal: 16, paddingBottom: 8, gap: 14 },
-  switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  bar: { gap: 14 },
+  oneRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  searchAbove: { width: "100%" },
+  searchBeside: { flex: 1, maxWidth: 720 },
+  switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
 });

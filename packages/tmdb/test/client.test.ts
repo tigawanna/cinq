@@ -132,6 +132,19 @@ describe("discover dates", () => {
     expect(shows["first_air_date.lte"]).toBeUndefined();
   });
 
+  it("finds movies that are on digital by now, and ignores that for shows", () => {
+    const movies = discoverParams("movie", { on_digital: true }, now);
+    expect(movies).toMatchObject({ with_release_type: 4, "release_date.lte": "2026-12-24" });
+    expect(movies["primary_release_date.lte"]).toBe("2026-12-24");
+    for (const params of [
+      discoverParams("movie", {}, now),
+      discoverParams("tv", { on_digital: true }, now),
+    ]) {
+      expect(params).not.toHaveProperty("with_release_type");
+      expect(params).not.toHaveProperty("release_date.lte");
+    }
+  });
+
   it("rejects dates that aren't dates", () => {
     expect(() => discoverParams("tv", { released_from: "next year" }, now)).toThrow(TmdbError);
   });

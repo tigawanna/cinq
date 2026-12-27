@@ -174,8 +174,10 @@ describe("adding it to Cinq", () => {
     await expect(stopped).rejects.toThrow("stopped");
     const left = (await planned()).data;
     expect(left.items).toHaveLength(0);
-    expect(left.watched_episodes.length).toBeLessThan(1400);
-    expect(left.watched_episodes.length).toBeGreaterThan(1300);
+    // A part is 50 seasons of 10 episodes, or fewer: what was written is written whole.
+    expect(left.watched_episodes.length).toBeLessThan(2300);
+    expect(left.watched_episodes.length).toBeGreaterThan(0);
+    expect(left.watched_episodes.length % 10).toBe(0);
 
     const progress: number[] = [];
     await mergeLibrary({

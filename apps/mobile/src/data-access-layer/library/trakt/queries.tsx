@@ -1,10 +1,11 @@
 import { app } from "@cinq/db/jazz";
 import { mutationOptions } from "@tanstack/react-query";
 import { useAll } from "jazz-tools/expo";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { AppState } from "react-native";
 import { useTrakt } from "@/store/trakt-store";
 import type { LibraryDb } from "../jazz";
+import type { SeasonRow } from "../progress/season-rows";
 import { useLibraryDb } from "../provider";
 import { onDevice } from "../watchlist-queries";
 import { mergeLibrary } from "../watchlist-rows";
@@ -44,11 +45,21 @@ export function TraktSync() {
   return useTrakt((s) => s.isConnected && s.isInSync) ? <Syncing /> : null;
 }
 
+/** Watched episodes that Trakt doesn't have, and those that it still has to remove. */
+function countWaiting(seasons: readonly SeasonRow[]): [number, number] {
+  let [added, removed] = [0, 0];
+  for (const { episodes, trakt_sent, trakt_seen, trakt_removed } of seasons) {
+    added += episodes.length - trakt_sent.length - trakt_seen.length;
+    removed += trakt_removed.length;
+  }
+  return [added, removed];
+}
+
 function Syncing() {
   const db = useLibraryDb();
-  const newEpisodes = useAll(app.watched_episodes.where({ trakt: null })).data?.length ?? 0;
+  const seasons = useAll(app.watched_seasons).data;
+  const [newEpisodes, oldEpisodes] = useMemo(() => countWaiting(seasons ?? []), [seasons]);
   const newMovies = useAll(app.watched_movies.where({ trakt: null })).data?.length ?? 0;
-  const oldEpisodes = useAll(app.watched_episodes.where({ trakt: "removed" })).data?.length ?? 0;
   const oldMovies = useAll(app.watched_movies.where({ trakt: "removed" })).data?.length ?? 0;
   const waiting = [newEpisodes, newMovies, oldEpisodes, oldMovies].join();
 

@@ -59,13 +59,24 @@ export function toListsAndItems(rows: RowsOf<ReturnType<typeof ownLists>>): Pick
   return { lists: [...lists.values()], items: [...items.values()].sort((a, b) => b.added_at - a.added_at) };
 }
 
-export function toWatchedEpisodes(rows: RowsOf<typeof app.watched_episodes>): Library["watchedEpisodes"] {
+/** `old` are the rows of older versions that haven't been moved yet, see `progress/old-episodes.ts`. */
+export function toWatchedEpisodes(
+  rows: RowsOf<typeof app.watched_seasons>,
+  old: RowsOf<typeof app.watched_episodes>,
+): Library["watchedEpisodes"] {
   const shows = new Map<number, Map<string, WatchedEpisode>>();
-  for (const { show_id, season, episode, watched_at, trakt } of rows) {
-    if (trakt === "removed") continue;
-    const show = shows.get(show_id) ?? new Map<string, WatchedEpisode>();
-    show.set(episodeKey(show_id, season, episode), { show_id, season, episode, watched_at: watched_at.getTime() });
-    shows.set(show_id, show);
+  const add = (row: WatchedEpisode) => {
+    const show = shows.get(row.show_id) ?? new Map<string, WatchedEpisode>();
+    const key = episodeKey(row.show_id, row.season, row.episode);
+    // In two rows: the last time counts, as in `readMarks`.
+    if (row.watched_at >= (show.get(key)?.watched_at ?? 0)) show.set(key, row);
+    shows.set(row.show_id, show);
+  };
+  for (const { show_id, season, episodes, watched_at } of rows) {
+    episodes.forEach((episode, index) => add({ show_id, season, episode, watched_at: watched_at[index]?.getTime() ?? 0 }));
+  }
+  for (const { show_id, season, episode, watched_at, trakt } of old) {
+    if (trakt !== "removed") add({ show_id, season, episode, watched_at: watched_at.getTime() });
   }
   return shows;
 }
@@ -100,8 +111,9 @@ export function toSeasons(rows: readonly CatalogueSeason[]): Library["seasons"] 
 
 /** Everything at once, outside React. Screens get it from `useLibrary`. */
 export async function readLibrary({ db, account }: LibraryDb): Promise<Library> {
-  const [lists, episodes, movies, muted, titles, seasons] = await Promise.all([
+  const [lists, watchedSeasons, oldEpisodes, movies, muted, titles, seasons] = await Promise.all([
     db.all(ownLists(account)),
+    db.all(app.watched_seasons),
     db.all(app.watched_episodes),
     db.all(app.watched_movies),
     db.all(app.muted_titles),
@@ -110,7 +122,7 @@ export async function readLibrary({ db, account }: LibraryDb): Promise<Library> 
   ]);
   return {
     ...toListsAndItems(lists),
-    watchedEpisodes: toWatchedEpisodes(episodes),
+    watchedEpisodes: toWatchedEpisodes(watchedSeasons, oldEpisodes),
     watchedMovies: toWatchedMovies(movies),
     muted: toMuted(muted),
     titles: toTitles(titles),

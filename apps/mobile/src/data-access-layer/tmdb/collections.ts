@@ -142,16 +142,18 @@ export interface DiscoverFeed {
   release: ReleaseWindow;
 }
 
-/** Released titles, or a stretch of time ahead. Turned into dates only when a page is fetched. */
-export type ReleaseWindow = "released" | "next_30_days" | "this_year" | "next_year" | "all_upcoming";
+/** Released titles, movies that are on digital, or a stretch of time ahead. Turned into dates only when a page is fetched. */
+export type ReleaseWindow = "released" | "digital" | "next_30_days" | "this_year" | "next_year" | "all_upcoming";
 
 export function releaseDates(
   window: ReleaseWindow,
   today: string,
-): Pick<DiscoverQuery, "released_from" | "released_until"> {
+): Pick<DiscoverQuery, "released_from" | "released_until" | "on_digital"> {
   const year = Number(today.slice(0, 4));
   const tomorrow = addDays(today, 1);
   switch (window) {
+    case "digital":
+      return { on_digital: true };
     case "next_30_days":
       return { released_from: tomorrow, released_until: addDays(today, 30) };
     case "this_year":

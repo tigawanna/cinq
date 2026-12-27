@@ -91,6 +91,17 @@ it("deletes everything of one person, and nothing of others", async () => {
     await db
       .insert(app.watched_episodes, { show_id: 1, season: 1, episode: 1, watched_at: now })
       .wait(saved);
+    await db
+      .insert(app.watched_seasons, {
+        show_id: 1,
+        season: 1,
+        episodes: [1],
+        watched_at: [now],
+        trakt_sent: [],
+        trakt_seen: [],
+        trakt_removed: [],
+      })
+      .wait(saved);
     await db.insert(app.settings, { accent: "teal", changed_at: now }).wait(saved);
   }
   const remove = (headers: Record<string, string>) =>
@@ -98,7 +109,13 @@ it("deletes everything of one person, and nothing of others", async () => {
   expect((await remove({})).status).toBe(401);
   expect((await remove({ Authorization: `Bearer ${token}` })).status).toBe(200);
 
-  const tables = [app.watchlists, app.watchlist_items, app.watched_episodes, app.settings];
+  const tables = [
+    app.watchlists,
+    app.watchlist_items,
+    app.watched_episodes,
+    app.watched_seasons,
+    app.settings,
+  ];
   const count = async (who: typeof eve) =>
     Promise.all(
       tables.map(
@@ -106,6 +123,6 @@ it("deletes everything of one person, and nothing of others", async () => {
           (await who.db.all(table as typeof app.settings, { tier: "remote" })).length,
       ),
     );
-  expect(await count(await phone(token))).toEqual([0, 0, 0, 0]);
-  expect(await count(dan)).toEqual([1, 1, 1, 1]);
+  expect(await count(await phone(token))).toEqual([0, 0, 0, 0, 0]);
+  expect(await count(dan)).toEqual([1, 1, 1, 1, 1]);
 });

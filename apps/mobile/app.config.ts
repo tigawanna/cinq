@@ -137,7 +137,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: EAS_SLUG,
     scheme: SCHEME,
     version: "1.0.0",
-    orientation: "portrait",
+    // Follows the window: Google Play asks for it on foldables and tablets, and Android 16 ignores a lock there anyway.
+    orientation: "default",
     icon: "./assets/images/icon.png",
     userInterfaceStyle: "automatic",
     ios: {

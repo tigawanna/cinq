@@ -1,7 +1,8 @@
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
+import { CARD_LINES, cardHeight, LIST_POSTER_HEIGHT } from "./card-height";
 import { memo, useId, useRef, type Ref } from "react";
-import { Pressable, StyleSheet, Text, View, type HostInstance } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View, type HostInstance } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { launchPoster, measureView, usePosterFlights } from "@/components/shared/transitions/poster-flight";
 import { BookmarkButton } from "@/components/watchlist/quick-add/BookmarkButton";
@@ -96,6 +97,8 @@ export const MediaCard = memo(function MediaCard({
   onOpen,
 }: MediaCardProps) {
   const { colors } = useAppTheme();
+  const { fontScale } = useWindowDimensions();
+  const height = cardHeight(orientation, width, fontScale);
   const posterUri = getPosterUrl(
     item.poster_path,
     orientation === "list" ? "w185" : width > 180 ? "w500" : "w342",
@@ -120,7 +123,7 @@ export const MediaCard = memo(function MediaCard({
         onPress={open}
         onPressIn={prefetch}
         android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
-        style={[styles.listCard, { width, backgroundColor: colors.surfaceContainerLow }]}
+        style={[styles.listCard, { width, height, backgroundColor: colors.surfaceContainerLow }]}
         accessibilityRole="button"
         accessibilityLabel={title}
       >
@@ -156,7 +159,7 @@ export const MediaCard = memo(function MediaCard({
       onPress={open}
       onPressIn={prefetch}
       android_ripple={{ color: withAlpha(colors.onSurface, 0.12), foreground: true }}
-      style={[styles.gridCard, { width }]}
+      style={[styles.gridCard, { width, height }]}
       accessibilityRole="button"
       accessibilityLabel={title}
     >
@@ -198,7 +201,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   gridPoster: { borderRadius: 16 },
-  gridTitle: { fontSize: 14, fontWeight: "600", marginTop: 4, lineHeight: 18 },
+  gridTitle: { fontSize: 14, fontWeight: "600", marginTop: 4, lineHeight: CARD_LINES.gridTitle },
   ratingPill: {
     position: "absolute",
     top: 8,
@@ -220,11 +223,11 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     overflow: "hidden",
   },
-  listPoster: { width: 84, height: 126, borderRadius: 12 },
+  listPoster: { width: 84, height: LIST_POSTER_HEIGHT, borderRadius: 12 },
   listBody: { flex: 1, gap: 6, paddingVertical: 2 },
-  listTitle: { fontSize: 16, fontWeight: "600", lineHeight: 21 },
+  listTitle: { fontSize: 16, fontWeight: "600", lineHeight: CARD_LINES.listTitle },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  meta: { fontSize: 12.5 },
+  meta: { fontSize: 12.5, lineHeight: CARD_LINES.meta },
   rating: { flexDirection: "row", alignItems: "center", gap: 2 },
-  overview: { fontSize: 13, lineHeight: 18 },
+  overview: { fontSize: 13, lineHeight: CARD_LINES.overview },
 });
