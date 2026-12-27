@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ReleaseAlerts } from "@/components/alerts/ReleaseAlerts";
+import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
 import { PosterFlights } from "@/components/shared/transitions/PosterFlights";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
@@ -102,20 +103,23 @@ export default function ContainerLayout() {
         <OnMount run={onOpened} />
         {atRest ? (
           <>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="list/[id]" />
-              <Stack.Screen name="show/[id]" />
-              <Stack.Screen name="trakt" />
-              <Stack.Screen name="season/[showId]/[season]" options={SEASON_OPTIONS} />
-              <Stack.Screen name="[type]/[id]" options={DETAIL_OPTIONS} />
-              <Stack.Screen name="(auth)" options={{ presentation: "modal" }} />
-            </Stack>
-            <PosterFlights />
-            <QuickAdd />
+            <OnboardingGate>
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="list/[id]" />
+                <Stack.Screen name="show/[id]" />
+                <Stack.Screen name="trakt" />
+                <Stack.Screen name="season/[showId]/[season]" options={SEASON_OPTIONS} />
+                <Stack.Screen name="[type]/[id]" options={DETAIL_OPTIONS} />
+                <Stack.Screen name="(auth)" options={{ presentation: "modal" }} />
+              </Stack>
+              <PosterFlights />
+              <QuickAdd />
+              <ReleaseAlerts />
+            </OnboardingGate>
+            {/* These also run during the introduction, where an import from Trakt can start. */}
             <OldEpisodesMover />
             <CatalogueRefresher />
-            <ReleaseAlerts />
             <TraktSync />
             <OnMount run={onMounted} />
           </>

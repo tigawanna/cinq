@@ -12,24 +12,27 @@ Trakt already keeps. Until we know how Cinq earns money, as much as possible sta
 
 | Phase | What                                                              | State                                                |
 | ----- | ----------------------------------------------------------------- | ---------------------------------------------------- |
-| 1     | The basics: lists, show progress, calendar, release dates, alerts | built, and tried on the phone with Jazz              |
+| 1     | The basics: lists, show progress, calendar, release dates, alerts | built. **Now: the first release on Google Play**     |
 | 2     | Your account: the same Cinq on all your phones                    | built, **on hold** until there is a server           |
 | 3     | Trakt: import, and the only sync                                  | built. The sync still has to run with a real account |
 | 4     | Rating, kept in Trakt too                                         | researched, next                                     |
 | 5     | Sharing and community                                             | permissions built and tested, needs a server         |
 
-Research was done on 24 and 25 December 2026. Sources are at the end of each part.
+Research was done from 24 to 27 December 2026. Sources are at the end of each part.
 
 ## Start here
 
-Where we stopped on 25 December 2026: phases 1 and 2 are on the branch `phase-1-watch-tracking`, not merged into `main` yet.
+Where we stopped on 27 December 2026. The branch `phase-1-watch-tracking` is wider than its name: it holds phases 1, 2 (on
+hold) and 3, the website, and what Google Play asks for. Nothing of it is in `main` yet.
 
-0. **Look at the season rows on the phone** (26 December): start the app with the old data, and check that progress is the same.
-1. **Use phase 1 for a while**, and fix what lands under "Rough edges".
-2. **Phase 3: run the Trakt sync with a real account.** Everything else rests on it.
-3. **Merge the branch into `main`.**
-4. **Phase 4: ratings**, which also go to Trakt.
-5. **Ask Trakt for Production access** before more than 16 people are invited.
+1. **First release on Google Play:** what is open under "Before the Play Store" in phase 1.
+2. **Look at the season rows on the phone:** start the app with the old data, and check that progress is the same.
+3. **Phase 3: run the Trakt sync with a real account.** It is the only sync, so everything else rests on it.
+4. **Merge the branch into `main`.** From then on a branch for each phase, named after it.
+5. **Use Cinq for a while**, and fix what lands under "Rough edges".
+6. **Ask Trakt for Production access** before more than 16 people are invited.
+7. **Phase 4: ratings**, which also go to Trakt.
+8. **Phase 5: the sharing preview**, and then our own Jazz server. See "Our own server, later".
 
 Phase 2 waits. Don't deploy `apps/api` or set `EXPO_PUBLIC_API_URL`: without that address the app doesn't offer accounts.
 
@@ -50,8 +53,32 @@ The hardening round in [TODO.md](TODO.md) comes after the first beta.
   requests for 2,900 episodes, and adds or removes the difference on the phone.
 - A free Trakt account holds [100,000 watched, 10,000 ratings, a watchlist of 250 and 5 lists of
   250](https://forums.trakt.tv/t/updating-trakt-limits-for-2026/101592). Read the real numbers from `GET /users/settings`.
-- **When a server comes back**, on a VPS or on Cloudflare, it only gets what Trakt can't do, such as shared and public lists.
-  Watched titles and ratings stay in Trakt, so nothing is stored online twice.
+- **When a server comes back** it is for what Trakt can't do: see below.
+
+### Our own server, later
+
+Decided on 27 December 2026. Jazz only keeps things on the phone now, and that is on purpose: it leaves room to grow. Later
+we **host the Jazz server ourselves**, for shared and public lists, and so that people can see what you are watching if you
+let them. Where is open: a VPS, Fly.io, or Cloudflare for $5 a month, which other projects could use too. The free Cloudflare
+plan would be tight. Trakt stays for your own history.
+
+What we keep to until then, so that nothing has to be rebuilt:
+
+- **Every table has its rules from the start**, in `packages/db/jazz/schema.ts`, also while nobody else can read it.
+- **What you did and what TMDB says stay in separate tables** (`catalogue_*`). The second can always be fetched again, so it
+  never has to be shared.
+- **Nothing assumes a server, and nothing assumes there will never be one.** Without an account a phone opens a session
+  without a server. An account starts with `mergeLibrary`, as an import does.
+- **What only one phone needs stays out of Jazz:** the TMDB key, the Trakt connection, planned alerts, the introduction.
+- **Give the server an address of our own domain from day one.** Jazz ties accounts to that address, so with the address
+  of a provider, moving to another one would leave everybody with an empty store.
+
+To solve before what you watched can be shared or synced:
+
+- The row of a season also holds when you watched, and what Trakt knows (`trakt_sent`, `trakt_seen`, `trakt_removed`). A read
+  rule is for the whole row, so friends would get those too. Move the Trakt columns out, or share a small row of its own.
+- Two phones with one account would both send to Trakt. Only one of them may sync.
+- Jazz replaces the episode numbers of a season as a whole. See "Decisions" in phase 1.
 
 ## What Jazz does for us
 
@@ -93,6 +120,11 @@ does the signing in.
 - [x] Alerts for saved titles, planned on the phone
 - [x] Dates are checked when the app opens. A background task helps between openings, but nothing relies on it
 - [x] The export file also carries what you watched
+- [x] What you watched is one row per season, with the episode numbers in it (26 December)
+- [x] An introduction at the first start: what Cinq does, the TMDB key, Trakt, alerts. Each can be skipped, and it goes on where
+      it was when Android closes the app. Who already has a key or a saved title never sees it (27 December)
+- [x] Every screen size, and turning the phone. On an unfolded phone or a tablet two screens fit side by side: lists and
+      their titles, seasons and their episodes, shows and movies in the calendar (27 December)
 
 ### Move to Jazz
 
@@ -191,7 +223,8 @@ Decided on 24 December 2026. EAS builds are few and have to wait their turn, so 
 
 1. **Try things out: GitHub Actions.** Push to the `preview` branch. `.github/workflows/phone-apk.yml` checks the types
    and tests, then builds "Cinq (Preview)" for arm64 phones. We expect 20 to 30 minutes.
-   - The branch `development` builds "Cinq (Dev)" the same way. That one needs `pnpm dev` running on the laptop.
+   - The branch `development` builds "Cinq (Dev)" the same way. That one needs `pnpm dev` running on the laptop, and also runs
+     on the emulators (x86_64).
    - It runs only for those two branches and only when the owner pushes. Pull requests never start it.
    - The repository is public, so anyone signed in to GitHub can download the APK for the 7 days it is kept.
    - Get it with `gh run download --name cinq-preview`, then `adb install -r cinq-preview-*.apk`. Every build has the
@@ -206,10 +239,15 @@ A new secret or build folder must be added to both files. To see what EAS would 
 
 Builds without a server address and Firebase hide signing in. What turns it on is in phase 2, under "Dennis".
 
-Before the Play Store:
+Before the Play Store (the answers for its forms are in [store/play](store/play/README.md)):
 
-- [ ] Declare or remove the advertising ID permission, which Firebase Analytics adds
-- [ ] Remove "show over other apps" (`SYSTEM_ALERT_WINDOW`): Cinq has no use for it
+- [x] Take out the advertising ID permission, which Firebase Analytics adds. In Play Console the answer is "no"
+- [x] Take out "show over other apps" (`SYSTEM_ALERT_WINDOW`): Cinq has no use for it
+- [x] Link the privacy policy in the app
+- [ ] Try the introduction and the two panes on the emulators, also folding halfway
+- [ ] Screenshots of a tablet and a foldable. The ones of a phone are there
+- [ ] Give Google's reviewer a TMDB key, or the app looks empty
+- [ ] `pnpm build:store`, and upload the AAB to closed testing
 
 ### Decisions
 
@@ -244,6 +282,9 @@ Before the Play Store:
     brings back what Trakt already has. Decide before accounts go live whether that is good enough.
   - What TMDB says is next to it in the `catalogue_*` tables, and can always be fetched again.
 
+- **Two panes are equally wide**, from 670 dp. That includes the inner screen of the foldables we know, and puts the fold
+  between the panes without native code. `PaneWidth` tells what is inside how wide it is. A phone that stands half open gets
+  no layout of its own.
 - **Watched belongs to the title**, not to a list.
 - **Today is the date on the phone.** TMDB gives a date without a time, so dates are compared as text and
   never go through a time zone. An American evening show can therefore say "today" some hours early in Nairobi.
@@ -503,7 +544,7 @@ Sources: [Letterboxd API](https://letterboxd.com/api-beta/),
 **Goal:** a tester shares a list with a friend, and both add, watch and rate titles in it, online or offline. Private
 lists keep working with no account.
 
-This needs a server: see phase 2, which is on hold. Its code is there, and the rules are in `packages/db/jazz/schema.ts`, tried against
+This needs a server: see "Our own server, later" and phase 2, which is on hold. Its code is there, and the rules are in `packages/db/jazz/schema.ts`, tried against
 a real Jazz server in `packages/db/test/jazz-permissions.test.ts`. What is left is invites, names and screens.
 
 ### A preview first, behind a flag
@@ -553,7 +594,7 @@ What you watched, rated and muted is visible to nobody else, unless you share it
    - [ ] What happened in the list, from `app.$history`
    - [ ] Say so when the server refused a change (`db.onMutationError`)
 4. **Watched and rated, together.** A row that says "share this with that list", which the read rules of
-   `watched_*` and `ratings` look at. No second copy of what you watched
+   `watched_*` and `ratings` look at. First solve what is under "Our own server, later"
 5. **Try it** with 5 to 10 people
 
 ### Queue

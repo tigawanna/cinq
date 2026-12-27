@@ -4,7 +4,7 @@ What Play Console asks for, and where it is. Rules checked on 26 December 2026.
 
 | Play Console asks for                                | Answer                                                                                                    |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Privacy policy                                       | `/privacy` on the website. **It must also be linked in the app**, which is still to do in Settings, About |
+| Privacy policy                                       | `/privacy` on the website. Also linked in the app, in Settings, About |
 | Data deletion (in the Data safety form)              | `/data-deletion`. Required once the app offers accounts, good to have now                                 |
 | Icon, 512 x 512                                      | [icon-512.png](icon-512.png)                                                                              |
 | Feature graphic, 1024 x 500, no alpha                | [feature-graphic.png](feature-graphic.png)                                                                |
@@ -33,7 +33,7 @@ Must say the same as the privacy policy.
 | What was watched         | to Trakt, if the person asks it | App functionality  | Trakt                 |
 
 - Encrypted on the way: yes. People can ask for deletion: yes.
-- Firebase Analytics adds the advertising ID permission. Declare it, or take it out of the app and out of the privacy policy.
+- Advertising ID: **no**. Firebase Analytics adds the permission, and `app.config.ts` takes it out again.
 
 ## Store text
 

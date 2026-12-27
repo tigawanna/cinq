@@ -27,6 +27,7 @@ export function PosterWall({
   // An odd number, so that one is in the middle. The tilt lowers the left side: rows above fill that.
   const columns = Math.max(5, Math.ceil(width / COLUMN / 2) * 2 + 1);
   const rowsAbove = columns > 5 ? Math.ceil((width * 0.09) / ROW) : 0;
+  const rows = Math.max(3, Math.ceil((height + 48) / ROW) + 1);
   const tones = [colors.surfaceContainerHigh, colors.surfaceContainer, colors.surfaceContainerHighest];
   return (
     <View
@@ -37,7 +38,7 @@ export function PosterWall({
       <View style={[styles.wall, { top: -48 - rowsAbove * ROW }]}>
         {Array.from({ length: columns }, (_, column) => (
           <View key={column} style={[styles.column, { marginTop: column % 2 ? -64 : 0 }]}>
-            {Array.from({ length: 3 + rowsAbove }, (_, row) => (
+            {Array.from({ length: rows + rowsAbove }, (_, row) => (
               <View
                 key={row}
                 style={[styles.poster, { backgroundColor: tones[(column + row * 2) % tones.length] }]}

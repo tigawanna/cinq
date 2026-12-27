@@ -12,7 +12,7 @@ import { SegmentedSwitch } from "@/components/shared/ui/SegmentedSwitch";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { useAnnouncedSeasons, useMovies, useSeasonRuns } from "@/data-access-layer/library/progress/queries";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
-import { contentWidth } from "@/hooks/use-window-size";
+import { contentWidth, useWindowSize } from "@/hooks/use-window-size";
 import { useToday } from "@/hooks/use-today";
 import { useCalendarView } from "@/store/calendar-view-store";
 import { useRegion } from "@/data-access-layer/library/settings/queries";
@@ -23,31 +23,48 @@ const TYPES = [
   { value: "movie", label: "Movies" },
 ] as const;
 
-/** The Calendar tab: when everything in your lists comes out, month by month. */
+/** The Calendar tab: when everything in your lists comes out, month by month. With room for both, shows and movies side by side. */
 export function CalendarScreen() {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
   const { mediaType, setMediaType } = useCalendarView();
+  const { isTwoPane } = useWindowSize();
   return (
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
-      <View style={[contentWidth.rows, styles.header, { paddingTop: top + 16 }]}>
+      <View style={[!isTwoPane && contentWidth.rows, styles.header, { paddingTop: top + 16 }]}>
         <Text accessibilityRole="header" style={[styles.heading, { color: colors.onSurface }]}>
           Calendar
         </Text>
-        <SegmentedSwitch
-          size="medium"
-          options={TYPES}
-          value={mediaType}
-          onChange={setMediaType}
-          style={styles.types}
-        />
+        {isTwoPane ? null : (
+          <SegmentedSwitch
+            size="medium"
+            options={TYPES}
+            value={mediaType}
+            onChange={setMediaType}
+            style={styles.types}
+          />
+        )}
       </View>
-      {mediaType === "tv" ? <Shows /> : <Movies />}
+      <View style={styles.panes}>
+        {TYPES.map(({ value, label }) =>
+          isTwoPane || value === mediaType ? (
+            <View key={value} style={styles.container}>
+              {isTwoPane ? (
+                <Text accessibilityRole="header" style={[styles.paneTitle, { color: colors.onSurfaceVariant }]}>
+                  {label}
+                </Text>
+              ) : null}
+              {/* Only one of the two says what is wrong or offers alerts. */}
+              {value === "tv" ? <Shows hasNotices /> : <Movies hasNotices={!isTwoPane} />}
+            </View>
+          ) : null,
+        )}
+      </View>
     </View>
   );
 }
 
-function Shows() {
+function Shows({ hasNotices }: { hasNotices: boolean }) {
   const today = useToday();
   const runs = useSeasonRuns();
   const announced = useAnnouncedSeasons();
@@ -55,10 +72,10 @@ function Shows() {
     () => [...runs.map((run) => seasonRow(run, today)), ...announced.map(announcedRow)],
     [runs, announced, today],
   );
-  return <Months type="tv" rows={rows} />;
+  return <Months type="tv" rows={rows} hasNotices={hasNotices} />;
 }
 
-function Movies() {
+function Movies({ hasNotices }: { hasNotices: boolean }) {
   const today = useToday();
   const region = useRegion();
   const movies = useMovies();
@@ -66,7 +83,7 @@ function Movies() {
     () => movies.map((movie) => movieRow(movie, today, region)).filter((row) => row !== null),
     [movies, today, region],
   );
-  return <Months type="movie" rows={rows} />;
+  return <Months type="movie" rows={rows} hasNotices={hasNotices} />;
 }
 
 const EMPTY: Record<MediaType, { title: string; message: string }> = {
@@ -80,7 +97,7 @@ const EMPTY: Record<MediaType, { title: string; message: string }> = {
   },
 };
 
-function Months({ type, rows }: { type: MediaType; rows: CalendarRow[] }) {
+function Months({ type, rows, hasNotices }: { type: MediaType; rows: CalendarRow[]; hasNotices: boolean }) {
   const { colors } = useAppTheme();
   const router = useRouter();
   const today = useToday();
@@ -119,7 +136,7 @@ function Months({ type, rows }: { type: MediaType; rows: CalendarRow[] }) {
       stickySectionHeadersEnabled={false}
       ListHeaderComponent={
         <>
-          <Notices failed={failed} />
+          {hasNotices ? <Notices failed={failed} /> : null}
           {olderCount > 0 ? (
             <View style={styles.older}>
               <ActionButton
@@ -150,6 +167,8 @@ function Months({ type, rows }: { type: MediaType; rows: CalendarRow[] }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  panes: { flex: 1, flexDirection: "row" },
+  paneTitle: { fontSize: 15, fontWeight: "700", paddingHorizontal: 20, paddingTop: 4 },
   header: {
     flexDirection: "row",
     alignItems: "center",

@@ -455,7 +455,9 @@ function MediaDetail({
   const { slotRef, onLayout, slotStyle, cardUri, inFlight } = slot;
   const media = details ?? preview;
   const { top } = useSafeAreaInsets();
-  const { width, height, isWide } = useWindowSize();
+  const { width, height, isTwoPane } = useWindowSize();
+  // Equal halves on an unfolded phone, so that no text runs across the fold.
+  const sideWidth = width < 1000 ? width / 2 : 380;
   const pictureHeight = backdropHeight(width, height);
   // The rows that scroll sideways run to the edge of the window, but start in line with the page.
   const inset = Math.max(0, (width - contentWidth.page.maxWidth) / 2) + PAGE_PADDING;
@@ -570,14 +572,14 @@ function MediaDetail({
         <Animated.View
           entering={FadeInDown.duration(420).delay(200)}
           // Two columns, with what you can do on the right.
-          style={[contentWidth.page, isWide && styles.columns]}
+          style={[contentWidth.page, isTwoPane && styles.columns]}
         >
-          <View style={isWide && styles.side}>
+          <View style={isTwoPane && { width: sideWidth }}>
             <SaveButton media={{ ...media, media_type: type }} />
             {/* Storing the details is work too, so it waits for the poster to land. */}
             <ProgressSection type={type} id={id} details={inFlight ? undefined : details} />
           </View>
-          <View style={isWide && styles.main}>
+          <View style={isTwoPane && styles.main}>
             {genres.length > 0 ? (
               <View style={styles.section}>
                 <GenreChips genres={genres} />
@@ -636,7 +638,6 @@ const styles = StyleSheet.create({
   failed: { marginTop: 24, paddingHorizontal: 16, gap: 12, alignItems: "flex-start" },
   scroll: { paddingBottom: 48 },
   columns: { flexDirection: "row-reverse", alignItems: "flex-start" },
-  side: { width: 380 },
   main: { flex: 1 },
   backdrop: { width: "100%" },
   floatingHeader: {

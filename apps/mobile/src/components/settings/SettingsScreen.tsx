@@ -1,4 +1,5 @@
 import Constants from "expo-constants";
+import * as WebBrowser from "expo-web-browser";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
@@ -11,13 +12,16 @@ import { useChangeSettings } from "@/data-access-layer/library/settings/queries"
 import type { AppearanceMode } from "@/data-access-layer/library/settings/settings-rows";
 import { ACCENTS, type AccentId } from "@/hooks/theme/brand";
 import { isDynamicPalette, supportsSeedPalettes } from "@/hooks/theme/material-palette";
-import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { contentWidth } from "@/hooks/use-window-size";
 import { AccountSection } from "./AccountSection";
 import { BackupSection } from "./BackupSection";
 import { DataSourceSection } from "./DataSourceSection";
 import { ReleasesSection } from "./ReleasesSection";
 import { Divider, Row, Section, settingsStyles } from "./settings-ui";
+
+/** Google Play asks for it in the app as well as in the store. */
+const PRIVACY_POLICY = "https://cinq.tigawanna.vip/privacy";
 
 const APPEARANCE_OPTIONS = [
   { value: "system", label: "Auto", icon: "brightness_auto" },
@@ -143,6 +147,19 @@ export function SettingsScreen() {
 
       <Section title="About">
         <Row icon="info" title="Cinq" subtitle={`Version ${version}`} />
+        <Divider />
+        <Pressable
+          onPress={() => void WebBrowser.openBrowserAsync(PRIVACY_POLICY)}
+          accessibilityRole="link"
+          android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
+        >
+          <Row
+            icon="lock"
+            title="Privacy policy"
+            subtitle="What stays on your phone, and what doesn't"
+            trailing={<AppIcon name="chevron_right" size={24} color={colors.onSurfaceVariant} />}
+          />
+        </Pressable>
         <Divider />
         <Row
           icon="movie"

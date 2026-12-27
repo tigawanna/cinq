@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, SectionList, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, SectionList, StyleSheet, Text, View } from "react-native";
 import { Button, Dialog, Portal } from "react-native-paper";
 import { AppDialog } from "@/components/shared/ui/AppDialog";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,7 +20,7 @@ import {
 import type { SeasonProgress } from "@/data-access-layer/library/progress/progress-rows";
 import { useLibraryDb } from "@/data-access-layer/library/provider";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
-import { contentWidth } from "@/hooks/use-window-size";
+import { contentWidth, useWindowSize } from "@/hooks/use-window-size";
 import { useToday } from "@/hooks/use-today";
 import { formatDate } from "@/lib/calendar-date";
 import { EpisodeRow } from "./EpisodeRow";
@@ -30,7 +30,12 @@ import { TickButton } from "./TickButton";
 import { useCatalogueRefresh } from "./use-catalogue-refresh";
 import { useEpisodeTicks } from "./use-episode-ticks";
 
-/** A show from one of your lists: its seasons, each opening to its episodes. */
+const NONE: ReadonlySet<number> = new Set();
+
+/**
+ * A show from one of your lists: its seasons, each opening to its episodes. On an unfolded phone or a
+ * tablet the episodes of one season are next to the seasons instead.
+ */
 export function ShowScreen({ id, title }: { id: number; title: string }) {
   const { colors } = useAppTheme();
   const { top, bottom } = useSafeAreaInsets();
@@ -51,12 +56,21 @@ export function ShowScreen({ id, title }: { id: number; title: string }) {
   if (startSeason === null && progress?.season != null) setStartSeason(progress.season);
   const [chosen, setChosen] = useState<ReadonlySet<number> | null>(null);
   const open = useMemo(() => chosen ?? new Set(startSeason === null ? [] : [startSeason]), [chosen, startSeason]);
-  const sections = useMemo(() => seasonSections(seasons, episodes, open), [seasons, episodes, open]);
+  const { isTwoPane } = useWindowSize();
+  /** The season next to the others. The same one is open after folding the phone. */
+  const [picked, setPicked] = useState<number | null>(null);
+  const pickedSeason =
+    seasons.find(({ season }) => season === (picked ?? startSeason)) ?? (isTwoPane ? seasons[0] : undefined);
+  const sections = useMemo(
+    () => seasonSections(seasons, episodes, isTwoPane ? NONE : open),
+    [seasons, episodes, isTwoPane, open],
+  );
 
   const toggle = (season: number) => {
     const next = new Set(open);
-    if (!next.delete(season)) next.add(season);
-    setChosen(next);
+    if (!isTwoPane && next.delete(season)) return setChosen(next);
+    setChosen(next.add(season));
+    setPicked(season);
   };
   const areAllOpen = seasons.length > 0 && open.size === seasons.length;
 
@@ -84,56 +98,79 @@ export function ShowScreen({ id, title }: { id: number; title: string }) {
         <ActionButton label="Details" variant="text" onPress={() => openTitle({ id, media_type: "tv" })} />
       </View>
 
-      <SectionList
-        sections={sections}
-        keyExtractor={(row) => row.key}
-        renderItem={({ item }) => <EpisodeRow row={item} today={today} onTick={tick} />}
-        renderSectionHeader={({ section }) => (
-          <SeasonHeader
-            season={section.season}
-            isOpen={section.isOpen}
-            today={today}
-            onToggle={() => toggle(section.season.season)}
-            onTick={(isDone) => tickSeason(section.season, isDone)}
-          />
-        )}
-        renderSectionFooter={({ section }) =>
-          section.isOpen && section.data.length === 0 ? <NoEpisodes showId={id} season={section.season} /> : null
-        }
-        // The season's name stays in view while you scroll through its episodes.
-        stickySectionHeadersEnabled
-        initialNumToRender={16}
-        contentContainerStyle={[contentWidth.rows, { flexGrow: 1, paddingBottom: bottom + 24 }]}
-        refreshControl={refreshControl}
-        ListHeaderComponent={
-          seasons.length > 0 ? (
-            <View style={styles.header}>
-              <NextEpisode id={id} next={null} />
-              {couldNotLoadEarlier ? (
-                <Text accessibilityLiveRegion="polite" style={[styles.error, { color: colors.error }]}>
-                  Couldn&apos;t load the earlier seasons, so nothing was marked. Try again when you&apos;re online.
-                </Text>
-              ) : null}
-              {seasons.length > 1 ? (
-                <View style={styles.openAll}>
-                  <ActionButton
-                    label={areAllOpen ? "Close all" : "Open all"}
-                    variant="text"
-                    onPress={() => setChosen(new Set(areAllOpen ? [] : seasons.map((season) => season.season)))}
-                  />
+      <View style={styles.panes}>
+        <View style={styles.pane}>
+          <SectionList
+            sections={sections}
+            keyExtractor={(row) => row.key}
+            renderItem={({ item }) => <EpisodeRow row={item} today={today} onTick={tick} />}
+            renderSectionHeader={({ section }) => (
+              <SeasonHeader
+                season={section.season}
+                isOpen={section.isOpen}
+                isPicked={isTwoPane ? section.season === pickedSeason : undefined}
+                today={today}
+                onToggle={() => toggle(section.season.season)}
+                onTick={(isDone) => tickSeason(section.season, isDone)}
+              />
+            )}
+            renderSectionFooter={({ section }) =>
+              section.isOpen && section.data.length === 0 ? <NoEpisodes showId={id} season={section.season} /> : null
+            }
+            // The season's name stays in view while you scroll through its episodes.
+            stickySectionHeadersEnabled
+            initialNumToRender={16}
+            contentContainerStyle={[contentWidth.rows, { flexGrow: 1, paddingBottom: bottom + 24 }]}
+            refreshControl={refreshControl}
+            ListHeaderComponent={
+              seasons.length > 0 ? (
+                <View style={styles.header}>
+                  <NextEpisode id={id} next={null} />
+                  {couldNotLoadEarlier ? (
+                    <Text accessibilityLiveRegion="polite" style={[styles.error, { color: colors.error }]}>
+                      Couldn&apos;t load the earlier seasons, so nothing was marked. Try again when you&apos;re online.
+                    </Text>
+                  ) : null}
+                  {seasons.length > 1 && !isTwoPane ? (
+                    <View style={styles.openAll}>
+                      <ActionButton
+                        label={areAllOpen ? "Close all" : "Open all"}
+                        variant="text"
+                        onPress={() => setChosen(new Set(areAllOpen ? [] : seasons.map((season) => season.season)))}
+                      />
+                    </View>
+                  ) : null}
                 </View>
-              ) : null}
-            </View>
-          ) : undefined
-        }
-        ListEmptyComponent={
-          <EmptyScreen
-            icon="tv"
-            title="No seasons yet"
-            message="They come from TMDB. Check your connection, then pull down to try again."
+              ) : undefined
+            }
+            ListEmptyComponent={
+              <EmptyScreen
+                icon="tv"
+                title="No seasons yet"
+                message="They come from TMDB. Check your connection, then pull down to try again."
+              />
+            }
           />
-        }
-      />
+        </View>
+        {isTwoPane && pickedSeason ? (
+          <FlatList
+            // Another season starts at its top.
+            key={pickedSeason.season}
+            style={styles.pane}
+            data={episodes.filter((episode) => episode.season === pickedSeason.season)}
+            keyExtractor={(row) => row.key}
+            renderItem={({ item }) => <EpisodeRow row={item} today={today} onTick={tick} />}
+            initialNumToRender={16}
+            contentContainerStyle={{ paddingBottom: bottom + 24 }}
+            ListHeaderComponent={
+              <Text accessibilityRole="header" style={[styles.pickedName, { color: colors.onSurface }]}>
+                {pickedSeason.name}
+              </Text>
+            }
+            ListEmptyComponent={<NoEpisodes showId={id} season={pickedSeason} />}
+          />
+        ) : null}
+      </View>
 
       {question}
       {clearing ? (
@@ -166,12 +203,15 @@ export function ShowScreen({ id, title }: { id: number; title: string }) {
 function SeasonHeader({
   season,
   isOpen,
+  isPicked,
   today,
   onToggle,
   onTick,
 }: {
   season: SeasonProgress;
   isOpen: boolean;
+  /** Whether its episodes are next to it. Undefined when they open below it. */
+  isPicked: boolean | undefined;
   today: string;
   onToggle: () => void;
   onTick: (isDone: boolean) => void;
@@ -189,12 +229,16 @@ function SeasonHeader({
       <Pressable
         onPress={onToggle}
         accessibilityRole="button"
-        accessibilityState={{ expanded: isOpen }}
+        accessibilityState={isPicked === undefined ? { expanded: isOpen } : { selected: isPicked }}
         accessibilityLabel={`${season.name}, ${detail}`}
         android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
-        style={[styles.seasonButton, { backgroundColor: colors.surfaceContainerLow }]}
+        style={[styles.seasonButton, { backgroundColor: isPicked ? colors.secondaryContainer : colors.surfaceContainerLow }]}
       >
-        <AppIcon name={isOpen ? "expand_less" : "expand_more"} size={24} color={colors.onSurfaceVariant} />
+        <AppIcon
+          name={isPicked !== undefined ? "chevron_right" : isOpen ? "expand_less" : "expand_more"}
+          size={24}
+          color={colors.onSurfaceVariant}
+        />
         <View style={styles.seasonText}>
           <Text numberOfLines={1} style={[styles.seasonName, { color: colors.onSurface }]}>
             {season.name}
@@ -241,6 +285,9 @@ function NoEpisodes({ showId, season }: { showId: number; season: SeasonProgress
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  panes: { flex: 1, flexDirection: "row" },
+  pane: { flex: 1 },
+  pickedName: { fontSize: 17, fontWeight: "700", paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
   topBar: { flexDirection: "row", alignItems: "center", paddingLeft: 4, paddingRight: 8 },
   topBarButton: { width: 48, height: 64, alignItems: "center", justifyContent: "center" },
   title: { flex: 1, fontSize: 20, fontWeight: "700", paddingHorizontal: 4 },

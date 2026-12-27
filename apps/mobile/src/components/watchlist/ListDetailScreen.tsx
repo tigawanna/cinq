@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from "react-native";
 import { Button, Dialog, Portal } from "react-native-paper";
 import { GridList } from "@/components/shared/ui/GridList";
+import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
 import { AppDialog } from "@/components/shared/ui/AppDialog";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Notices } from "@/components/progress/Notices";
@@ -65,7 +66,14 @@ function toCard(item: WatchlistItem): Card {
 const SHOWING = { all: "Movies & shows", movie: "Movies", tv: "Shows" } as const;
 
 /** One watchlist: search it, filter and sort it, rename or delete it. */
-export function ListDetailScreen({ id }: { id: string }) {
+export function ListDetailScreen({
+  id,
+  isPane = false,
+}: {
+  id: string;
+  /** Next to the lists, in the Lists tab: nothing to go back to, and the tab bar floats over it. */
+  isPane?: boolean;
+}) {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
   const router = useRouter();
@@ -76,12 +84,16 @@ export function ListDetailScreen({ id }: { id: string }) {
   const remove = useMutation(deleteWatchlistMutation(db));
   const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
 
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/lists"));
+  const goBack = () => {
+    if (isPane) return;
+    if (router.canGoBack()) router.back();
+    else router.replace("/lists");
+  };
   const inGrid = layout.orientation === "grid";
 
   let body: React.ReactNode = null;
   if (layout.isLoadingOrientation) body = <LoadingScreen />;
-  else if (list) body = <ListTitles list={list} layout={layout} />;
+  else if (list) body = <ListTitles list={list} layout={layout} isPane={isPane} />;
   else if (remove.isIdle) {
     body = (
       <EmptyScreen
@@ -97,16 +109,18 @@ export function ListDetailScreen({ id }: { id: string }) {
   return (
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
       <View style={[styles.topBar, { paddingTop: top }]}>
-        <Pressable
-          onPress={goBack}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          android_ripple={{ color: withAlpha(colors.onSurface, 0.12), borderless: true, radius: 24 }}
-          style={styles.topBarButton}
-        >
-          <AppIcon name="arrow_back" size={24} color={colors.onSurface} />
-        </Pressable>
-        <View style={styles.heading}>
+        {isPane ? null : (
+          <Pressable
+            onPress={goBack}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            android_ripple={{ color: withAlpha(colors.onSurface, 0.12), borderless: true, radius: 24 }}
+            style={styles.topBarButton}
+          >
+            <AppIcon name="arrow_back" size={24} color={colors.onSurface} />
+          </Pressable>
+        )}
+        <View style={[styles.heading, isPane && styles.paneHeading]}>
           {list ? (
             <>
               {/* Never cut off: this is the one place to read a long name in full. */}
@@ -187,12 +201,16 @@ export function ListDetailScreen({ id }: { id: string }) {
 function ListTitles({
   list,
   layout,
+  isPane,
 }: {
   list: WatchlistSummary;
   layout: ReturnType<typeof useResponsiveListView>;
+  isPane: boolean;
 }) {
   const { colors } = useAppTheme();
-  const { bottom } = useSafeAreaInsets();
+  const insets = useSafeAreaInsets();
+  const tabBarInset = useFloatingTabBarInset();
+  const bottom = isPane ? tabBarInset : insets.bottom;
   const router = useRouter();
   const db = useLibraryDb();
   const today = useToday();
@@ -442,6 +460,7 @@ const styles = StyleSheet.create({
   menu: { height: 56, justifyContent: "center" },
   topBarButton: { width: 48, height: 56, alignItems: "center", justifyContent: "center" },
   heading: { flex: 1, minHeight: 56, justifyContent: "center", paddingHorizontal: 4, paddingVertical: 6 },
+  paneHeading: { paddingLeft: 16 },
   title: { fontSize: 20, fontWeight: "700", letterSpacing: -0.2, lineHeight: 25 },
   facts: { fontSize: 13, lineHeight: 17 },
   controls: { flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 },

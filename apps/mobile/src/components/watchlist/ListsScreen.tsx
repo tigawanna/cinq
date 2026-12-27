@@ -1,11 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useIsFocused, useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
 import { GridList } from "@/components/shared/ui/GridList";
+import { PaneWidth } from "@/components/shared/ui/PaneWidth";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { useLibraryDb } from "@/data-access-layer/library/provider";
 import type { ReadyCount } from "@/data-access-layer/library/progress/progress-rows";
@@ -16,14 +17,57 @@ import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { contentWidth, useWindowSize } from "@/hooks/use-window-size";
 import { formatAgoInline } from "@/lib/format-ago";
 import { countTitles } from "./list-view-options";
+import { ListDetailScreen } from "./ListDetailScreen";
 import { ListNameDialog } from "./ListNameDialog";
 import { PosterStack } from "./PosterStack";
 
 const GAP = 10;
 const PADDING = 12;
 
-/** The Lists tab: every watchlist on this phone. */
+const openList = (id: string) => ({ pathname: "/list/[id]", params: { id } }) as const;
+
+/** The Lists tab: every watchlist on this phone. On an unfolded phone or a tablet, with an open list next to them. */
 export function ListsScreen() {
+  const { colors } = useAppTheme();
+  const router = useRouter();
+  const lists = useWatchlists();
+  const isFocused = useIsFocused();
+  const { width, isTwoPane } = useWindowSize();
+  /** The list somebody opened in the second pane. Until then it shows the first one. */
+  const [chosen, setChosen] = useState<string | null>(null);
+  const open = lists.find((list) => list.id === chosen) ?? lists[0];
+  const hasPane = isTwoPane && open !== undefined && !isUntouched(lists);
+  const listWidth = hasPane ? width / 2 : width;
+
+  // Folding the phone goes on with the list you were in.
+  const hadPane = useRef(hasPane);
+  useEffect(() => {
+    if (hadPane.current && !isTwoPane && isFocused && chosen !== null && open?.id === chosen) router.push(openList(chosen));
+    hadPane.current = hasPane;
+  }, [hasPane, isTwoPane, isFocused, chosen, open?.id, router]);
+
+  return (
+    <View style={[styles.panes, { backgroundColor: colors.surface }]}>
+      <PaneWidth width={listWidth}>
+        <Lists
+          openId={hasPane ? open.id : null}
+          onOpen={(id) => (hasPane ? setChosen(id) : router.push(openList(id)))}
+        />
+      </PaneWidth>
+      {hasPane ? (
+        <PaneWidth width={listWidth}>
+          <ListDetailScreen key={open.id} id={open.id} isPane />
+        </PaneWidth>
+      ) : null}
+    </View>
+  );
+}
+
+/** Only the default list, with nothing in it yet. */
+const isUntouched = (lists: WatchlistSummary[]) =>
+  lists.length === 1 && lists[0]?.id === DEFAULT_LIST_ID && lists[0].count === 0;
+
+function Lists({ openId, onOpen }: { openId: string | null; onOpen: (id: string) => void }) {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
   const router = useRouter();
@@ -38,8 +82,7 @@ export function ListsScreen() {
   // The posters, or the text once that is larger.
   const cardHeight = 26 + Math.ceil(Math.max(78, 66 * fontScale));
   const [naming, setNaming] = useState(false);
-  // Only the default list, with nothing in it yet.
-  const untouched = lists.length === 1 && lists[0]?.id === DEFAULT_LIST_ID && lists[0].count === 0;
+  const untouched = isUntouched(lists);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
@@ -71,9 +114,18 @@ export function ListsScreen() {
         <GridList
           layout={{ columns, itemHeight: cardHeight, gap: GAP }}
           data={lists}
-          extraData={readyCounts}
+          extraData={[readyCounts, openId]}
           keyExtractor={(list) => list.id}
-          renderItem={({ item }) => <ListCard list={item} width={itemWidth} height={cardHeight} ready={readyCounts.get(item.id)} />}
+          renderItem={({ item }) => (
+            <ListCard
+              list={item}
+              width={itemWidth}
+              height={cardHeight}
+              ready={readyCounts.get(item.id)}
+              isOpen={item.id === openId}
+              onOpen={() => onOpen(item.id)}
+            />
+          )}
           contentContainerStyle={[contentWidth.page, styles.content, { paddingBottom: bottomInset }]}
           showsVerticalScrollIndicator={false}
         />
@@ -106,22 +158,27 @@ function ListCard({
   width,
   height,
   ready,
+  isOpen,
+  onOpen,
 }: {
   list: WatchlistSummary;
   width: number;
   height: number;
   ready: ReadyCount | undefined;
+  /** Shown in the pane next to it. */
+  isOpen: boolean;
+  onOpen: () => void;
 }) {
   const { colors } = useAppTheme();
-  const router = useRouter();
   const nowText = readyText(ready);
   return (
     <Pressable
-      onPress={() => router.push({ pathname: "/list/[id]", params: { id: list.id } })}
+      onPress={onOpen}
       accessibilityRole="button"
+      accessibilityState={{ selected: isOpen }}
       accessibilityLabel={[list.name, countTitles(list.count), nowText].filter(Boolean).join(", ")}
       android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
-      style={[styles.card, { width, height, backgroundColor: colors.surfaceContainerLow }]}
+      style={[styles.card, { width, height, backgroundColor: isOpen ? colors.secondaryContainer : colors.surfaceContainerLow }]}
     >
       <PosterStack posters={list.posters} />
       <View style={styles.cardText}>
@@ -144,6 +201,7 @@ function ListCard({
 }
 
 const styles = StyleSheet.create({
+  panes: { flex: 1, flexDirection: "row" },
   container: { flex: 1 },
   header: {
     flexDirection: "row",

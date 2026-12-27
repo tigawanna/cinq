@@ -36,8 +36,9 @@ jobs:
       EXPO_NO_GIT_STATUS: "true"
       # Our server, https. Settings > Secrets and variables > Actions > Variables.
       EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
-      # Nearly every phone since 2017. All four types take about four times as long to compile.
-      ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a
+      # arm64: nearly every phone since 2017. Each type more takes about as long again to compile, so only the
+      # development app also has x86_64, for the emulators on the laptop.
+      ORG_GRADLE_PROJECT_reactNativeArchitectures: ${{ github.ref_name == 'development' && 'arm64-v8a,x86_64' || 'arm64-v8a' }}
     steps:
       - uses: actions/checkout@v7
         with:

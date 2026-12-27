@@ -10,7 +10,7 @@ export type LegalDocument = {
 };
 
 const email = `[${site.contactEmail}](mailto:${site.contactEmail})`;
-const updated = "26 December 2026";
+const updated = "27 December 2026";
 
 /** Google Play needs this page, in Play Console and linked in the app. It must match the Data safety form. */
 export const privacy: LegalDocument = {
@@ -50,7 +50,7 @@ export const privacy: LegalDocument = {
           "TMDB, for movie and show data and images. Cinq sends your TMDB key, what you search for, and which titles it needs. See [TMDB's privacy policy](https://www.themoviedb.org/privacy-policy).",
           "Trakt, only if you connect your account. Cinq reads your lists and history when you import them. If you turn on “Keep in sync”, it also sends what you mark as watched or not watched. See [Trakt's privacy policy](https://trakt.tv/privacy).",
           "Google Firebase Crashlytics, for crash reports: what went wrong in the code, your phone model, Android version, app version, and a random ID for this installation. We use them to fix crashes.",
-          "Google Analytics for Firebase, for how the app is used: which screens are opened, phone model, app version, language, country, and a random ID for this installation. The address of a screen contains the number of the title or list that is open. It may use your phone's advertising ID. We use it to see what is worth improving, not for ads. See [Google's privacy policy](https://policies.google.com/privacy).",
+          "Google Analytics for Firebase, for how the app is used: which screens are opened, phone model, app version, language, country, and a random ID for this installation. The address of a screen contains the number of the title or list that is open. We use it to see what is worth improving, not for ads. See [Google's privacy policy](https://policies.google.com/privacy).",
           "Expo, to check for updates of the app: app version, Android version, and a random ID for this installation. See [Expo's privacy policy](https://expo.dev/privacy).",
         ],
         "All of these connections are encrypted (HTTPS).",

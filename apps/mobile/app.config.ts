@@ -153,6 +153,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       },
       googleServicesFile: useFirebase ? GOOGLE_SERVICES_FILE : undefined,
       package: appId,
+      // Cinq has no ads and never draws over other apps. Libraries ask for these. React Native's own
+      // tools use the second one, so the development app keeps it.
+      blockedPermissions: [
+        "com.google.android.gms.permission.AD_ID",
+        ...(variant === "development" ? [] : ["android.permission.SYSTEM_ALERT_WINDOW"]),
+      ],
     },
     web: {
       output: "static",
