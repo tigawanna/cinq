@@ -1,6 +1,7 @@
 import { LegendList, type LegendListProps, type LegendListRef } from "@legendapp/list/react-native";
 import { useCallback, useImperativeHandle, useMemo, useRef, type ReactElement, type Ref } from "react";
 import { View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import type { PlaceholderShape } from "./PlaceholderCards";
 import { TurnCover } from "./TurnCover";
 import { useKeepPlace } from "./use-keep-place";
 
@@ -9,6 +10,8 @@ export interface GridLayout {
   /** All items are equally high. */
   itemHeight: number;
   gap: number;
+  /** What stands in for the items during a turn. By default plain cards, two in a row where that fits. */
+  placeholder?: PlaceholderShape;
 }
 
 export type GridListRef = Pick<LegendListRef, "scrollToOffset">;
@@ -40,6 +43,9 @@ interface GridListProps<Item>
   ref?: Ref<GridListRef>;
 }
 
+/** Two of these and their gap fit from 840 dp on, where lists get their second column. */
+const HALF_WIDE = 402;
+
 const REST = { itemVisiblePercentThreshold: 10, minimumViewTime: 700 };
 
 /**
@@ -48,7 +54,7 @@ const REST = { itemVisiblePercentThreshold: 10, minimumViewTime: 700 };
  * every poster again, from grey.
  */
 export function GridList<Item>({
-  layout: { columns, itemHeight, gap },
+  layout: { columns, itemHeight, gap, placeholder },
   startKey,
   renderItem,
   onRest,
@@ -113,7 +119,7 @@ export function GridList<Item>({
           ListFooterComponent ? <View style={{ paddingHorizontal: side }}>{ListFooterComponent}</View> : undefined
         }
       />
-      <TurnCover />
+      <TurnCover shape={placeholder ?? { minWidth: HALF_WIDE, gap, height: itemHeight }} />
     </View>
   );
 }

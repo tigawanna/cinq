@@ -1,47 +1,30 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useTheme } from "react-native-paper";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import { navigationPlace, NAVIGATION_WIDTH } from "./navigation-place";
+import { PlaceholderCards, type PlaceholderShape } from "./PlaceholderCards";
 
-/** Long enough for the list to have its new columns, at the place where it was. */
-const HOLD = 100;
-const FADE = 300;
+/** Long enough for the list to be at the place where it was. */
+const HOLD = 50;
+const FADE = 200;
 /** What rounding may make of a width that is still the same. */
 const TOLERANCE = 2;
-
-const IsCoveredContext = createContext(false);
-
-/**
- * Hides everything in it while the phone is turned or unfolded: the tabs, which may go from the bottom to the
- * side, and the page beside them. A list in it needs no cover of its own.
- */
-export function CoveredWhileTurning({ children }: { children: ReactNode }) {
-  return (
-    // Not merged with what is around it, or the raised tab bar could be drawn above the cover.
-    <View style={styles.page} collapsable={false}>
-      <IsCoveredContext value>{children}</IsCoveredContext>
-      <Cover />
-    </View>
-  );
-}
-
-/** The same for only a list, on a page without a cover. */
-export function TurnCover() {
-  return useContext(IsCoveredContext) ? null : <Cover />;
-}
+/** Longer than any window is high. */
+const FAR = 3000;
 
 /**
- * Lies over what is around it, and hides it while the phone is turned or unfolded.
+ * Lies over a list, and shows empty cards instead of it while the phone is turned or unfolded.
  *
  * Android gives everything its new width at once, and only then tells the app, which needs some frames for the
  * new columns. Until then the old rows are stretched. No code of ours runs in that time, so the cover comes
  * from layout alone: it fills the room that is there now and wasn't at the last width we know. Then it stays
  * until the list is ready, and fades away.
  */
-function Cover() {
+export function TurnCover({ shape }: { shape: PlaceholderShape }) {
   const { colors } = useTheme();
-  // Changes together with the page, which can be later than our own `onLayout`.
-  const { width: windowWidth } = useWindowDimensions();
+  // Changes together with the list, which can be later than our own `onLayout`.
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const [width, setWidth] = useState<number | null>(null);
   const [isTurning, setIsTurning] = useState(false);
   const opacity = useSharedValue(1);
@@ -59,12 +42,19 @@ function Cover() {
     if (!isTurning) opacity.set(1);
   }, [isTurning, opacity]);
 
+  // What a turn makes of the width, less the tabs that come beside the list.
+  const long = Math.max(windowWidth, windowHeight);
+  const short = Math.min(windowWidth, windowHeight);
+  const turnedWidth = (width ?? 0) + long - short - NAVIGATION_WIDTH[navigationPlace(long, short)];
+
   const fade = useAnimatedStyle(() => ({ opacity: opacity.get() }));
   const color = { backgroundColor: colors.surface };
 
   return (
     <Animated.View
       pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       style={[StyleSheet.absoluteFill, styles.frame, fade]}
       onLayout={({ nativeEvent }) => {
         const now = nativeEvent.layout.width;
@@ -75,21 +65,31 @@ function Cover() {
         setWidth(now);
       }}
     >
-      {isTurning ? <View style={[StyleSheet.absoluteFill, color]} /> : null}
+      {isTurning ? (
+        <View style={[StyleSheet.absoluteFill, color]}>
+          <PlaceholderCards shape={shape} />
+        </View>
+      ) : null}
       {width === null ? null : (
         <>
-          {/* Wider than it was: what is left of the row. */}
+          {/* Wider than it was: what is left of the row. How wide isn't known here, so it is what a turn gives. */}
           <View style={styles.row}>
             <View style={{ width: width + TOLERANCE, flexShrink: 0 }} />
             <View style={styles.rest}>
-              <View style={[styles.wider, color]} />
+              <View style={[styles.wider, color, { left: -(width + TOLERANCE) }]}>
+                <PlaceholderCards shape={shape} style={{ width: turnedWidth }} />
+              </View>
             </View>
           </View>
           {/* Narrower: a square as wide as the list no longer fills a column of the old width. */}
           <View style={[styles.column, { height: width - TOLERANCE }]}>
             <View style={styles.square} />
             <View style={styles.rest}>
-              <View style={[styles.narrower, color]} />
+              <View style={[styles.narrower, color]}>
+                <View style={[styles.fromTop, { height: width - TOLERANCE + FAR }]}>
+                  <PlaceholderCards shape={shape} />
+                </View>
+              </View>
             </View>
           </View>
         </>
@@ -100,12 +100,13 @@ function Cover() {
 
 // The rest is only the difference, so the cover in it is many times as large. The frame cuts it off.
 const styles = StyleSheet.create({
-  page: { flex: 1 },
   frame: { overflow: "hidden" },
   row: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, flexDirection: "row" },
   column: { position: "absolute", top: 0, left: 0, right: 0 },
   rest: { flex: 1 },
   square: { width: "100%", aspectRatio: 1, flexShrink: 0 },
-  wider: { position: "absolute", top: 0, bottom: 0, right: 0, width: "5000%" },
-  narrower: { position: "absolute", left: 0, right: 0, bottom: 0, height: "5000%" },
+  wider: { position: "absolute", top: 0, bottom: 0, width: "5000%", overflow: "hidden" },
+  narrower: { position: "absolute", left: 0, right: 0, bottom: -FAR, height: "10000%", overflow: "hidden" },
+  /** The old width is where the column ends, so this starts at the top of the list. */
+  fromTop: { position: "absolute", left: 0, right: 0, bottom: 0 },
 });

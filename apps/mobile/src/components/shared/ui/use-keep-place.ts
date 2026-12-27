@@ -22,6 +22,7 @@ export function useKeepPlace(listRef: RefObject<LegendListRef | null>, columns: 
   const place = useRef<Place | null>(null);
   const settledAt = useRef(0);
   const isWaiting = useRef(false);
+  const isHidden = useRef(false);
 
   const restore = useCallback(() => {
     const index = place.current ? listRef.current?.getState().indexByKey(place.current.key) : undefined;
@@ -38,6 +39,24 @@ export function useKeepPlace(listRef: RefObject<LegendListRef | null>, columns: 
     restore();
   }, [columns, rowLength, restore]);
 
+  // In a hidden tab the list has no size, and loses its place when the phone is turned meanwhile. React stops the
+  // effects of a hidden tab, and starts them again when it is opened.
+  const restoreLatest = useRef(restore);
+  useLayoutEffect(() => {
+    restoreLatest.current = restore;
+  }, [restore]);
+  useLayoutEffect(() => {
+    if (isHidden.current) {
+      isHidden.current = false;
+      settledAt.current = Date.now() + SETTLE_TIME;
+      isWaiting.current = true;
+      restoreLatest.current();
+    }
+    return () => {
+      isHidden.current = true;
+    };
+  }, []);
+
   /** Near the end of a list that became longer, the place is only there now. */
   const onContentSizeChange = useCallback(() => {
     if (!isWaiting.current) return;
@@ -46,7 +65,7 @@ export function useKeepPlace(listRef: RefObject<LegendListRef | null>, columns: 
   }, [restore]);
 
   const report = useCallback(() => {
-    if (Date.now() < settledAt.current) return;
+    if (isHidden.current || Date.now() < settledAt.current) return;
     const list = listRef.current;
     const first = list?.anchorVisibleContent({ hold: false });
     // Nothing is out of view at the start, and there the start is what to keep.

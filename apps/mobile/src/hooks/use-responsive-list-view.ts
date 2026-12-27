@@ -86,6 +86,8 @@ export function useResponsiveListView({
     columns,
     posterSize: posterSizeFor(itemWidth),
     itemHeight: cardHeight(orientation, itemWidth, fontScale),
+    placeholder:
+      orientation === "grid" ? { minWidth: minItemWidth, gap, textHeight: cardHeight("grid", 0, fontScale) } : undefined,
     gap,
     isLoadingOrientation,
   };

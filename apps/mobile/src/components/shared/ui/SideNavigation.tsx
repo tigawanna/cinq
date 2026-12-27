@@ -4,20 +4,26 @@ import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { Glasses } from "@/components/shared/icons/Glasses";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { NAVIGATION_WIDTH } from "./navigation-place";
-import { getTabItems, type TabBarProps } from "./tab-items";
+import { getTabItems, type TabLayoutProps } from "./tab-items";
 
 /**
  * The tabs at the side, for a window that is wide but low: a tablet on its side, a Chromebook. It is always
  * there, because a drawer would hide four tabs behind a button while there is room for them.
  */
-export function SideNavigation({ hasNames, ...props }: TabBarProps & { hasNames: boolean }) {
+export function SideNavigation({
+  state,
+  navigation,
+  hasNames,
+}: Pick<TabLayoutProps, "state" | "navigation"> & { hasNames: boolean }) {
   const { colors } = useAppTheme();
   const { top, bottom } = useSafeAreaInsets();
+  const items = getTabItems(state, (name) => navigation.navigate(name));
   const ripple = { color: withAlpha(colors.onSurface, 0.12), foreground: true };
 
   return (
     <View
       style={{
+        flex: 1,
         width: NAVIGATION_WIDTH[hasNames ? "sidebar" : "strip"],
         paddingTop: top,
         backgroundColor: colors.surfaceContainerLow,
@@ -32,7 +38,7 @@ export function SideNavigation({ hasNames, ...props }: TabBarProps & { hasNames:
           {hasNames ? <Text style={[styles.name, { color: colors.onSurface }]}>Cinq</Text> : null}
         </View>
         <View accessibilityRole="tablist" style={styles.tabs}>
-          {getTabItems(props).map(({ key, label, icon, focused, pressable }) => {
+          {items.map(({ key, label, icon, focused, pressable }) => {
             const iconColor = focused ? colors.onSecondaryContainer : colors.onSurfaceVariant;
             // Only there for the current tab: Android loses the round corners of a view that gets its colour later.
             const marker = focused ? (

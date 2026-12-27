@@ -2,35 +2,39 @@ import type { Tabs } from "expo-router";
 import type { ComponentProps } from "react";
 import type { AppIconName } from "@/components/shared/icons/app-icons";
 
+type TabsProps = ComponentProps<typeof Tabs>;
 /** expo-router does not re-export its tab bar props, so take them from `Tabs`. */
-export type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
+export type TabBarProps = Parameters<NonNullable<TabsProps["tabBar"]>>[0];
+/** What the `layout` of `Tabs` gets. */
+export type TabLayoutProps = Parameters<NonNullable<TabsProps["layout"]>>[0];
 
-const TAB_ICONS: Record<string, { icon: AppIconName; activeIcon?: AppIconName }> = {
-  index: { icon: "explore" },
-  lists: { icon: "bookmark_border", activeIcon: "bookmark" },
-  calendar: { icon: "calendar" },
-  settings: { icon: "settings" },
-};
+/** The name is that of the file in app/(container)/(tabs). */
+export const TABS: { name: string; label: string; icon: AppIconName; activeIcon?: AppIconName }[] = [
+  { name: "index", label: "Discover", icon: "explore" },
+  { name: "lists", label: "Lists", icon: "bookmark_border", activeIcon: "bookmark" },
+  { name: "calendar", label: "Calendar", icon: "calendar" },
+  { name: "settings", label: "Settings", icon: "settings" },
+];
 
-/** The tabs, the same for the bar at the bottom and the one at the side. */
-export function getTabItems({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
-  return state.routes.map((route, index) => {
-    const { options } = descriptors[route.key];
-    const focused = state.index === index;
-    const label = typeof options.title === "string" ? options.title : route.name;
-    const { icon, activeIcon = icon } = TAB_ICONS[route.name] ?? { icon: "movie" as const };
+/**
+ * The tabs, the same for the bar at the bottom and the one at the side. Not from the navigator's state: at the
+ * side that has only the tabs that were opened before.
+ */
+export function getTabItems(
+  state: { index: number; routes: readonly { name: string }[] },
+  open: (name: string) => void,
+) {
+  const current = state.routes[state.index]?.name;
+  return TABS.map(({ name, label, icon, activeIcon = icon }) => {
+    const focused = name === current;
     return {
-      key: route.key,
+      key: name,
       label,
       icon: focused ? activeIcon : icon,
       focused,
       pressable: {
         onPress: () => {
-          const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-          if (!focused && !event.defaultPrevented) navigateToTab(route.key);
-        },
-        onLongPress: () => {
-          emitter.emit({ type: "tabLongPress", target: route.key });
+          if (!focused) open(name);
         },
         accessibilityRole: "tab" as const,
         accessibilityState: { selected: focused },

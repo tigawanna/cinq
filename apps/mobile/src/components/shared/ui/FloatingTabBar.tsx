@@ -37,7 +37,11 @@ export function useFloatingTabBarInset() {
  * scroll further, see `useTabBarScroll`.
  */
 export function FloatingTabBar(props: TabBarProps) {
-  const { state, descriptors } = props;
+  const { state, descriptors, navigateToTab } = props;
+  const items = getTabItems(state, (name) => {
+    const route = state.routes.find((tab) => tab.name === name);
+    if (route) navigateToTab(route.key);
+  });
   const { colors } = useAppTheme();
   const { bottom } = useSafeAreaInsets();
 
@@ -46,7 +50,9 @@ export function FloatingTabBar(props: TabBarProps) {
   // Its height, the space below it and its shadow.
   const wayOut = height + margin + bottom + 16;
   const away = useAnimatedStyle(() => ({ transform: [{ translateY: tabBarAway.get() * wayOut }] }));
-  useEffect(() => setTabBarAway(false), [state.index]);
+  const place = useContext(NavigationContext);
+  // Also when it takes over from the tabs at the side.
+  useEffect(() => setTabBarAway(false), [state.index, place]);
 
   // Hide on screens that ask for it (none today, but keeps the option working).
   const focusedOptions = descriptors[state.routes[state.index].key].options;
@@ -73,7 +79,7 @@ export function FloatingTabBar(props: TabBarProps) {
           },
         ]}
       >
-        {getTabItems(props).map(({ key, label, icon, focused, pressable }) => {
+        {items.map(({ key, label, icon, focused, pressable }) => {
           const tint = focused ? colors.onSurface : colors.onSurfaceVariant;
           return (
             <Pressable key={key} {...pressable} style={styles.tab}>
