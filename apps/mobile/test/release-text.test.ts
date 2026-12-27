@@ -179,6 +179,11 @@ it("lists the calendar by month, and leaves out what is long over", () => {
 
 it("turns the release filter into dates, from the day after today", () => {
   expect(releaseDates("released", TODAY)).toEqual({});
+  expect(releaseDates("theatres", TODAY)).toEqual({
+    in_theatres: true,
+    released_from: "2026-11-16",
+    released_until: TODAY,
+  });
   expect(releaseDates("digital", TODAY)).toEqual({ on_digital: true });
   expect(releaseDates("next_30_days", TODAY)).toEqual({ released_from: "2027-01-16", released_until: "2027-02-14" });
   expect(releaseDates("this_year", TODAY)).toEqual({ released_from: "2027-01-16", released_until: "2027-12-31" });
@@ -195,6 +200,9 @@ it("changes to a sort that makes sense for titles that aren't out", () => {
   expect(withRelease("movie", soonest, "released").sort_by).toBe("primary_release_date.desc");
   // Both are out now, so the sort and the votes stay.
   expect(withRelease("movie", rated, "digital")).toEqual({ ...rated, release: "digital" });
-  expect(releaseOptions("movie", TODAY).map((option) => option.value)).toContain("digital");
+  expect(releaseOptions("movie", TODAY).map((option) => option.value)).toEqual(
+    expect.arrayContaining(["theatres", "digital"]),
+  );
   expect(releaseOptions("tv", TODAY).map((option) => option.value)).not.toContain("digital");
+  expect(releaseOptions("tv", TODAY).map((option) => option.value)).not.toContain("theatres");
 });

@@ -145,6 +145,18 @@ describe("discover dates", () => {
     }
   });
 
+  it("finds movies that came to theatres lately, and ignores that for shows", () => {
+    const query = { in_theatres: true, released_from: "2026-10-25", released_until: "2026-12-24" };
+    expect(discoverParams("movie", query, now)).toMatchObject({
+      with_release_type: "2|3",
+      "release_date.gte": "2026-10-25",
+      "release_date.lte": "2026-12-24",
+      "primary_release_date.gte": "2026-10-25",
+      "vote_count.gte": 10,
+    });
+    expect(discoverParams("tv", query, now)).not.toHaveProperty("with_release_type");
+  });
+
   it("rejects dates that aren't dates", () => {
     expect(() => discoverParams("tv", { released_from: "next year" }, now)).toThrow(TmdbError);
   });

@@ -11,7 +11,7 @@ export interface GridLayout {
 
 type GridListProps<Item> = Omit<
   FlatListProps<Item>,
-  "numColumns" | "columnWrapperStyle" | "getItemLayout" | "initialScrollIndex" | "data"
+  "numColumns" | "columnWrapperStyle" | "getItemLayout" | "initialScrollIndex" | "removeClippedSubviews" | "data"
 > & {
   data: Item[];
   layout: GridLayout;
@@ -68,6 +68,8 @@ function Grid<Item>({
       getItemLayout={(_, row) => ({ index: row, length: rowLength, offset: rowLength * row + gap })}
       initialScrollIndex={firstRow > 0 ? firstRow : undefined}
       viewabilityConfigCallbackPairs={viewability}
+      // On by default on Android. After a change of display it once left Discover empty, with its rows there.
+      removeClippedSubviews={false}
     />
   );
 }

@@ -8,6 +8,8 @@ export const MAX_QUERY_LENGTH = 200;
 export const DEFAULT_MIN_VOTES = 10;
 /** TMDB's number for this kind of release date. */
 const DIGITAL_RELEASE = 4;
+/** Limited or everywhere. TMDB reads the bar as "or". */
+const THEATRICAL_RELEASE = "2|3";
 /** TMDB adds at most 20 parts to one response. */
 export const MAX_SEASONS_PER_REQUEST = 20;
 
@@ -62,7 +64,8 @@ export function discoverParams(
     region: query.region,
     with_genres: query.with_genres,
     with_original_language: query.with_original_language,
-    "vote_count.gte": query["vote_count.gte"] ?? (hasRange ? 0 : DEFAULT_MIN_VOTES),
+    "vote_count.gte":
+      query["vote_count.gte"] ?? (hasRange && !query.in_theatres ? 0 : DEFAULT_MIN_VOTES),
     include_adult: "false",
     ...(type === "movie"
       ? {
@@ -73,6 +76,12 @@ export function discoverParams(
           ...(query.on_digital && {
             with_release_type: DIGITAL_RELEASE,
             "release_date.lte": todayUtc(now),
+          }),
+          // The primary dates keep out old movies that are shown again.
+          ...(query.in_theatres && {
+            with_release_type: THEATRICAL_RELEASE,
+            "release_date.gte": from,
+            "release_date.lte": latest,
           }),
           include_video: "false",
         }

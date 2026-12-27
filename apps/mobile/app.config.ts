@@ -157,6 +157,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       // tools use the second one, so the development app keeps it.
       blockedPermissions: [
         "com.google.android.gms.permission.AD_ID",
+        "android.permission.ACCESS_ADSERVICES_AD_ID",
+        "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
         ...(variant === "development" ? [] : ["android.permission.SYSTEM_ALERT_WINDOW"]),
       ],
     },

@@ -10,6 +10,7 @@
  * Collections are created ONCE, here, at module scope. Never create one in a
  * component or hook.
  */
+import { DAYS_IN_THEATRES } from "@/data-access-layer/library/progress/progress-rows";
 import { queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/tanstack/query/queryclient";
 import { BasicIndex, createCollection } from "@tanstack/db";
@@ -142,16 +143,18 @@ export interface DiscoverFeed {
   release: ReleaseWindow;
 }
 
-/** Released titles, movies that are on digital, or a stretch of time ahead. Turned into dates only when a page is fetched. */
-export type ReleaseWindow = "released" | "digital" | "next_30_days" | "this_year" | "next_year" | "all_upcoming";
+/** Released titles, movies that are in theatres or on digital, or a stretch of time ahead. Turned into dates only when a page is fetched. */
+export type ReleaseWindow = "released" | "theatres" | "digital" | "next_30_days" | "this_year" | "next_year" | "all_upcoming";
 
 export function releaseDates(
   window: ReleaseWindow,
   today: string,
-): Pick<DiscoverQuery, "released_from" | "released_until" | "on_digital"> {
+): Pick<DiscoverQuery, "released_from" | "released_until" | "on_digital" | "in_theatres"> {
   const year = Number(today.slice(0, 4));
   const tomorrow = addDays(today, 1);
   switch (window) {
+    case "theatres":
+      return { in_theatres: true, released_from: addDays(today, -DAYS_IN_THEATRES), released_until: today };
     case "digital":
       return { on_digital: true };
     case "next_30_days":

@@ -9,6 +9,8 @@ What Play Console asks for, and where it is. Rules checked on 26 December 2026.
 | Icon, 512 x 512                                      | [icon-512.png](icon-512.png)                                                                              |
 | Feature graphic, 1024 x 500, no alpha                | [feature-graphic.png](feature-graphic.png)                                                                |
 | Phone screenshots, 2 to 8. At least 4 to be promoted | `phone-*.png`, 1080 x 1920                                                                                |
+| Tablet and Chromebook screenshots, at least 4        | `tablet-*.png`, 1920 x 1080 |
+| Foldable screenshots, 3 to 8                         | `foldable-*.png`: 1 and 5 are 1:1, 2 and 4 are 4:3, 3 and 6 are 10:16. Google wants one of each |
 | Ads                                                  | No                                                                                                        |
 | Sign-in details for the reviewer                     | No account, but the app needs a TMDB key. **Give the reviewer one, or the app looks empty**               |
 | Target audience                                      | 13 and older                                                                                              |
@@ -16,8 +18,10 @@ What Play Console asks for, and where it is. Rules checked on 26 December 2026.
 
 Terms of use (`/terms`) are not required.
 
-The images come from the project "cinq" in Assets Toolbox, Screenshot Studio. Change them there and export again. Google
-asks for no "best", "new", "free" or "install now" in them.
+The icon, feature graphic and phone images come from the project "cinq" in Assets Toolbox, Screenshot Studio. Change them
+there and export again. The tablet and foldable ones are plain screenshots of the emulators Resizable and Pixel 9 Pro
+Fold, in the dark theme and the Cinq colour, with `adb shell wm size` for the exact shape. Google asks for no "best",
+"new", "free" or "install now" in them.
 
 ## Data safety form
 
@@ -33,7 +37,7 @@ Must say the same as the privacy policy.
 | What was watched         | to Trakt, if the person asks it | App functionality  | Trakt                 |
 
 - Encrypted on the way: yes. People can ask for deletion: yes.
-- Advertising ID: **no**. Firebase Analytics adds the permission, and `app.config.ts` takes it out again.
+- Advertising ID: **no**. Firebase Analytics adds the permissions, and `app.config.ts` takes them out again.
 
 ## Store text
 
@@ -49,7 +53,7 @@ Must say the same as the privacy policy.
 > • Tick episodes off from the list
 > • A calendar of upcoming seasons and movies, month by month
 > • Release alerts, with a mute for each title
-> • Discover by genre, year, actor and release, also for movies that are out on digital
+> • Discover by genre, year, actor and release, and see what is in theatres or out on digital
 > • Import your lists and history from Trakt, and keep what you watched in sync
 >
 > There is no account to make. Your lists are on your phone, work offline, and can be exported to a file.

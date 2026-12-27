@@ -115,14 +115,15 @@ does the signing in.
 - [x] A show in a list opens on its seasons, each opening to its episodes; the one you are in starts open.
       Movies open their details
 - [x] Movies: announced, in theatres on a date, in theatres now, out on digital
-- [x] Discover: a release filter (released, on digital, next 30 days, this year, next year, all upcoming). On digital is for movies only
+- [x] Discover: a release filter (released, in theatres, on digital, next 30 days, this year, next year, all upcoming). In theatres and on digital are for movies only.
+      In theatres means a theatrical date in the last 60 days, as in the lists
 - [x] Discover: search by actor, and see their movies and shows together
 - [x] Alerts for saved titles, planned on the phone
 - [x] Dates are checked when the app opens. A background task helps between openings, but nothing relies on it
 - [x] The export file also carries what you watched
 - [x] What you watched is one row per season, with the episode numbers in it (26 December)
-- [x] An introduction at the first start: what Cinq does, the TMDB key, Trakt, alerts. Each can be skipped, and it goes on where
-      it was when Android closes the app. Who already has a key or a saved title never sees it (27 December)
+- [x] An introduction at the first start: Discover, progress, the calendar and that Cinq needs no account, then the TMDB key,
+      Trakt and alerts. Each can be skipped, and it goes on where it was when Android closes the app. Who already has a key or a saved title never sees it (27 December)
 - [x] Every screen size, and turning the phone. On an unfolded phone or a tablet two screens fit side by side: lists and
       their titles, seasons and their episodes, shows and movies in the calendar (27 December)
 
@@ -244,8 +245,11 @@ Before the Play Store (the answers for its forms are in [store/play](store/play/
 - [x] Take out the advertising ID permission, which Firebase Analytics adds. In Play Console the answer is "no"
 - [x] Take out "show over other apps" (`SYSTEM_ALERT_WINDOW`): Cinq has no use for it
 - [x] Link the privacy policy in the app
-- [ ] Try the introduction and the two panes on the emulators, also folding halfway
-- [ ] Screenshots of a tablet and a foldable. The ones of a phone are there
+- [x] Try the introduction and the two panes on the emulators. Folding keeps the step, typed text, list and season.
+      Not tried: a screen that is half open
+- [ ] Watch for an empty Discover after the display changes. Seen once on the emulator and not again in some 25 tries.
+      `GridList` no longer lets Android clip rows, the likely cause
+- [x] Screenshots of a phone, a tablet and a foldable, in `store/play`
 - [ ] Give Google's reviewer a TMDB key, or the app looks empty
 - [ ] `pnpm build:store`, and upload the AAB to closed testing
 
@@ -589,6 +593,7 @@ What you watched, rated and muted is visible to nobody else, unless you share it
 3. **Screens**
    - [ ] Your lists and shared ones together. `LibraryProvider` only reads your own, so shared lists use `useAll` on their
          own screen
+   - [ ] Show the "sharing" screen of the introduction. It is built and hidden: add it to `FEATURE_STEPS`
    - [ ] Share sheet, join screen (`cinq://join/{code}`), members, leave a list
    - [ ] Who added a title, from `$createdBy`
    - [ ] What happened in the list, from `app.$history`

@@ -108,7 +108,7 @@ export function ListDetailScreen({
 
   return (
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
-      <View style={[styles.topBar, { paddingTop: top }]}>
+      <View style={[styles.topBar, isPane && !inGrid && contentWidth.rows, { paddingTop: top }]}>
         {isPane ? null : (
           <Pressable
             onPress={goBack}

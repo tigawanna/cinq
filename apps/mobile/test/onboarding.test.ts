@@ -45,3 +45,8 @@ it("remembers the step when Android closes the app, and that it was finished", a
   vi.resetModules();
   expect((await start()).useOnboarding.getState().isDone).toBe(true);
 });
+
+it("doesn't promise sharing yet", async () => {
+  const { ONBOARDING_STEPS } = await start();
+  expect(ONBOARDING_STEPS).not.toContain("sharing");
+});

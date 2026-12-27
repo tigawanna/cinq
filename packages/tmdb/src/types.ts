@@ -96,6 +96,8 @@ export interface DiscoverQuery<T extends MediaType = MediaType> extends CommonQu
   released_until?: string;
   /** Movies only: out on digital by now, in any country, or in `region` if that is given. */
   on_digital?: boolean;
+  /** Movies only: those with a date in theatres between `released_from` and `released_until`. */
+  in_theatres?: boolean;
 }
 
 export interface EpisodesQuery extends LanguageQuery {

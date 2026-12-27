@@ -3,8 +3,6 @@ import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, T
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TraktSections } from "@/components/settings/TraktSections";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
-import type { AppIconName } from "@/components/shared/icons/app-icons";
-import { Glasses } from "@/components/shared/icons/Glasses";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { PaneWidth } from "@/components/shared/ui/PaneWidth";
 import { PosterWall } from "@/components/shared/ui/PosterWall";
@@ -14,18 +12,20 @@ import { useLibrary } from "@/data-access-layer/library/provider";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { useWindowSize } from "@/hooks/use-window-size";
 import { useCatalogueAccess } from "@/store/data-source-store";
-import { ONBOARDING_STEPS, useOnboarding, type OnboardingStep } from "@/store/onboarding-store";
+import { FEATURE_STEPS, ONBOARDING_STEPS, useOnboarding, type OnboardingScreenName } from "@/store/onboarding-store";
 import { useTrakt } from "@/store/trakt-store";
+import { OnboardingArt } from "./OnboardingArt";
 
-const ART_HEIGHT = 240;
+const BAR_HEIGHT = 56;
 
-/** What Cinq is for, and the three things worth setting up. Only the first start shows it. */
+/** What Cinq does, and the three things worth setting up. Only the first start shows it. */
 export function OnboardingScreen() {
   const { colors } = useAppTheme();
   const { top, bottom } = useSafeAreaInsets();
   const { width, height, isTwoPane, isShort } = useWindowSize();
   const { step, goTo, finish } = useOnboarding();
   const index = ONBOARDING_STEPS.indexOf(step);
+  const isFeature = FEATURE_STEPS.some((feature) => feature === step);
   const previous = ONBOARDING_STEPS[index - 1];
   const next = () => {
     const following = ONBOARDING_STEPS[index + 1];
@@ -44,37 +44,27 @@ export function OnboardingScreen() {
 
   const paneWidth = isTwoPane ? width / 2 : width;
   // The forms need the room more than the artwork does.
-  const hasArt = isTwoPane || (!isShort && step === "welcome");
+  const hasArt = isTwoPane || (!isShort && (isFeature || step === "alerts"));
   return (
     // One tree for both shapes, so that opening or folding the phone keeps what was typed.
     <View style={[styles.screen, { flexDirection: isTwoPane ? "row" : "column", backgroundColor: colors.surface }]}>
       <View style={{ width: paneWidth }}>
         {hasArt ? (
           <PaneWidth width={paneWidth}>
-            <PosterWall height={isTwoPane ? height : ART_HEIGHT + top}>
-              <Glasses width={176} color={colors.primary} />
+            <PosterWall height={isTwoPane ? height : Math.round(height * 0.44)}>
+              <OnboardingArt step={step} />
             </PosterWall>
           </PaneWidth>
         ) : null}
       </View>
-      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
-        <View style={[styles.top, { paddingTop: hasArt && !isTwoPane ? 0 : top }]}>
-          {previous ? (
-            <Pressable
-              onPress={() => goTo(previous)}
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-              android_ripple={{ color: withAlpha(colors.onSurface, 0.12), borderless: true, radius: 24 }}
-              style={styles.back}
-            >
-              <AppIcon name="arrow_back" size={24} color={colors.onSurface} />
-            </Pressable>
-          ) : null}
-        </View>
+      <KeyboardAvoidingView
+        behavior="padding"
+        style={[styles.flex, { paddingTop: hasArt && !isTwoPane ? 0 : top + BAR_HEIGHT }]}
+      >
         <ScrollView
           // Every step starts at its own top.
           key={step}
-          contentContainerStyle={[styles.content, { paddingBottom: bottom + 24 }]}
+          contentContainerStyle={[styles.content, isTwoPane && styles.centred, { paddingBottom: bottom + 24 }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -82,16 +72,69 @@ export function OnboardingScreen() {
           <Dots index={index} />
         </ScrollView>
       </KeyboardAvoidingView>
+      {/* Over the artwork, so that it is at the top on every step. */}
+      <View style={[styles.top, { width: paneWidth, paddingTop: top }]}>
+        {previous ? (
+          <Pressable
+            onPress={() => goTo(previous)}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            android_ripple={{ color: withAlpha(colors.onSurface, 0.12), borderless: true, radius: 24 }}
+            style={styles.back}
+          >
+            <AppIcon name="arrow_back" size={24} color={colors.onSurface} />
+          </Pressable>
+        ) : (
+          <View style={styles.back} />
+        )}
+        {isFeature ? <ActionButton label="Skip" variant="text" onPress={() => goTo("tmdb")} /> : null}
+      </View>
     </View>
   );
 }
 
-function Step({ step, onNext }: { step: OnboardingStep; onNext: () => void }) {
-  if (step === "welcome") return <Welcome onNext={onNext} />;
+function Step({ step, onNext }: { step: OnboardingScreenName; onNext: () => void }) {
   if (step === "tmdb") return <Tmdb onNext={onNext} />;
   if (step === "trakt") return <Trakt onNext={onNext} />;
-  return <Alerts onNext={onNext} />;
+  if (step === "alerts") return <Alerts onNext={onNext} />;
+  const { title, text } = FEATURES[step];
+  return (
+    <>
+      <Heading title={title}>{text}</Heading>
+      <View style={styles.actions}>
+        <ActionButton label={step === "welcome" ? "Take a look" : "Next"} onPress={onNext} />
+      </View>
+    </>
+  );
 }
+
+const FEATURES: Record<Exclude<OnboardingScreenName, "tmdb" | "trakt" | "alerts">, { title: string; text: string }> = {
+  welcome: {
+    title: "Always know what to watch next",
+    text: "Your movies and shows in one place, in as many lists as you like.",
+  },
+  discover: {
+    title: "See what's out, and where",
+    text: "What's in theatres for the big screen, what's on digital for the couch, and what comes out next. All in one feed.",
+  },
+  progress: {
+    title: "Pick up where you left off",
+    text: "Tick an episode, and the next one is waiting. Every list shows what's ready to watch right now.",
+  },
+  calendar: {
+    title: "Something to look forward to",
+    text: "Save a title and it lands in your calendar. One glance shows the new seasons and movies coming your way, month by month.",
+  },
+  yours: {
+    title: "Yours, with or without us",
+    text: "No account and no subscription. Your lists are on your phone, work offline and can be saved to a file. Movie data comes from TMDB, with a free key you make in the next step.",
+  },
+  // Not shown yet, see `OnboardingScreenName`.
+  sharing: {
+    title: "Better with friends",
+    text: "Share a list, add titles together, and see what your friends are watching.",
+  },
+};
 
 function Heading({ title, children }: { title: string; children: ReactNode }) {
   const { colors } = useAppTheme();
@@ -102,37 +145,6 @@ function Heading({ title, children }: { title: string; children: ReactNode }) {
       </Text>
       <Text style={[styles.body, { color: colors.onSurfaceVariant }]}>{children}</Text>
     </View>
-  );
-}
-
-const BENEFITS: { icon: AppIconName; title: string; text: string }[] = [
-  { icon: "bookmark", title: "Save what you want to watch", text: "Movies and shows, in as many lists as you like." },
-  { icon: "task_alt", title: "Pick up where you left off", text: "Tick an episode, and the next one is waiting." },
-  { icon: "calendar", title: "See what's coming", text: "New seasons and movies, month by month." },
-];
-
-function Welcome({ onNext }: { onNext: () => void }) {
-  const { colors } = useAppTheme();
-  return (
-    <>
-      <Heading title="Always know what to watch next">Your movies and shows in one place, with no subscription.</Heading>
-      <View style={styles.benefits}>
-        {BENEFITS.map(({ icon, title, text }) => (
-          <View key={title} style={styles.benefit}>
-            <View style={[styles.benefitIcon, { backgroundColor: colors.secondaryContainer }]}>
-              <AppIcon name={icon} size={22} color={colors.onSecondaryContainer} />
-            </View>
-            <View style={styles.flex}>
-              <Text style={[styles.benefitTitle, { color: colors.onSurface }]}>{title}</Text>
-              <Text style={[styles.benefitText, { color: colors.onSurfaceVariant }]}>{text}</Text>
-            </View>
-          </View>
-        ))}
-      </View>
-      <View style={styles.actions}>
-        <ActionButton label="Get started" onPress={onNext} />
-      </View>
-    </>
   );
 }
 
@@ -164,7 +176,7 @@ function Tmdb({ onNext }: { onNext: () => void }) {
         {KEY_STEPS.map((text, index) => (
           <View key={text} style={styles.keyStep}>
             <Text style={[styles.keyNumber, { color: colors.primary }]}>{index + 1}</Text>
-            <Text style={[styles.benefitText, styles.flex, { color: colors.onSurface }]}>{text}</Text>
+            <Text style={[styles.stepText, styles.flex, { color: colors.onSurface }]}>{text}</Text>
           </View>
         ))}
       </View>
@@ -237,11 +249,15 @@ function Dots({ index }: { index: number }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   flex: { flex: 1 },
-  top: { minHeight: 8, paddingHorizontal: 8 },
-  back: { width: 48, height: 56, alignItems: "center", justifyContent: "center" },
+  top: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 8,
+  },
+  back: { width: 48, height: BAR_HEIGHT, alignItems: "center", justifyContent: "center" },
   content: {
     flexGrow: 1,
-    justifyContent: "center",
     width: "100%",
     maxWidth: 520,
     alignSelf: "center",
@@ -249,14 +265,11 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     gap: 20,
   },
+  centred: { justifyContent: "center" },
   heading: { gap: 8 },
   title: { fontSize: 28, lineHeight: 34, fontWeight: "800", letterSpacing: -0.4 },
   body: { fontSize: 16, lineHeight: 23 },
-  benefits: { gap: 16 },
-  benefit: { flexDirection: "row", alignItems: "center", gap: 14 },
-  benefitIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  benefitTitle: { fontSize: 16, lineHeight: 22, fontWeight: "600" },
-  benefitText: { fontSize: 14, lineHeight: 20 },
+  stepText: { fontSize: 14, lineHeight: 20 },
   keySteps: { gap: 10 },
   keyStep: { flexDirection: "row", gap: 12 },
   keyNumber: { width: 16, fontSize: 15, lineHeight: 20, fontWeight: "800" },

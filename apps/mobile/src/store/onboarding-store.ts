@@ -2,8 +2,17 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-export const ONBOARDING_STEPS = ["welcome", "tmdb", "trakt", "alerts"] as const;
+/** What Cinq does. Can be skipped in one go. */
+export const FEATURE_STEPS = ["welcome", "discover", "progress", "calendar", "yours"] as const;
+/** What is worth setting up. */
+const SETUP_STEPS = ["tmdb", "trakt", "alerts"] as const;
+export const ONBOARDING_STEPS = [...FEATURE_STEPS, ...SETUP_STEPS] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
+/**
+ * Everything there is a screen for. "sharing" is ready but not in the steps, so nobody sees it: add it to
+ * `FEATURE_STEPS` once lists can be shared (phase 5 in PLAN.md).
+ */
+export type OnboardingScreenName = OnboardingStep | "sharing";
 
 interface OnboardingState {
   /** Where someone is in the introduction. Saved, because fetching a key means leaving the app. */

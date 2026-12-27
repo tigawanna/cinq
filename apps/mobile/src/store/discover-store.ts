@@ -50,7 +50,7 @@ export const UPCOMING_SORT_OPTIONS: Record<MediaType, { value: DiscoverSortBy; l
 };
 
 /** Whether these titles are out already. The other windows are ahead. */
-export const isOutNow = (release: ReleaseWindow) => release === "released" || release === "digital";
+export const isOutNow = (release: ReleaseWindow) => release === "released" || release === "theatres" || release === "digital";
 
 export const sortOptions = (type: MediaType, release: ReleaseWindow) =>
   (isOutNow(release) ? SORT_OPTIONS : UPCOMING_SORT_OPTIONS)[type];
@@ -60,7 +60,12 @@ export function releaseOptions(type: MediaType, today: string): { value: Release
   return [
     { value: "released", label: "Out now" },
     // TMDB has these dates for movies only.
-    ...(type === "movie" ? [{ value: "digital" as const, label: "On digital" }] : []),
+    ...(type === "movie"
+      ? [
+          { value: "theatres" as const, label: "In theatres" },
+          { value: "digital" as const, label: "On digital" },
+        ]
+      : []),
     { value: "next_30_days", label: "Next 30 days" },
     { value: "this_year", label: `Later in ${year}` },
     { value: "next_year", label: `In ${year + 1}` },

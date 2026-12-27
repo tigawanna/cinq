@@ -115,7 +115,6 @@ export function DiscoverList({
       contentContainerStyle={[items.length > 0 ? styles.content : styles.empty, { paddingBottom: bottomInset }]}
       onEndReached={onEndReached}
       onEndReachedThreshold={1.5}
-      removeClippedSubviews
       windowSize={11}
       initialNumToRender={orientation === "grid" ? layout.columns * 4 : 8}
       showsVerticalScrollIndicator={false}

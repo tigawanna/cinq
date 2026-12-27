@@ -126,6 +126,13 @@ export const discoverQuery = commonQuery.extend({
       .enum(["true", "false"], { error: "on_digital must be true or false" })
       .transform((value) => value === "true"),
   ).meta({ description: "Movies only: out on digital by now, in any country or in region." }),
+  in_theatres: optionalText(
+    z
+      .enum(["true", "false"], { error: "in_theatres must be true or false" })
+      .transform((value) => value === "true"),
+  ).meta({
+    description: "Movies only: with a date in theatres between released_from and released_until.",
+  }),
 });
 
 /* ---------- /search ---------- */
