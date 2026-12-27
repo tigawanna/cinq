@@ -128,6 +128,7 @@ does the signing in.
       their titles, seasons and their episodes, shows and movies in the calendar (27 December)
 - [x] Turning or unfolding keeps the posters and your place in the list. See "Turning the screen" (27 December)
 - [x] The tab bar goes away while you scroll down and comes back when you scroll up (27 December)
+- [x] In a wide window the tabs are at the side: a strip on a tablet on its side, a sidebar with names on a Chromebook (27 December)
 
 ### Move to Jazz
 
@@ -292,6 +293,10 @@ Before the Play Store (the answers for its forms are in [store/play](store/play/
 - **Two panes are equally wide**, from 670 dp. That includes the inner screen of the foldables we know, and puts the fold
   between the panes without native code. `PaneWidth` tells what is inside how wide it is. A phone that stands half open gets
   no layout of its own.
+- **Tabs at the side** (`navigation-place.ts`): a strip from 840 dp, a sidebar with names from 1200 dp, and only in a window
+  that is at least 1.3 times as wide as it is high. An unfolded phone is nearly square and keeps the bar at the bottom,
+  or the two panes would no longer meet at the fold. No drawer: that hides four tabs while there is room for them. Pages
+  above the tabs, such as a title, have the whole window.
 - **Turning the screen** (27 December 2026, measured on an Android 14 tablet of 800x1280). Android gives the rows their new
   width at once, and only then tells the app, which needs 1 to 4 frames to draw other columns. In between the old rows are stretched.
   - The grid is a **Legend List** (`GridList`). A FlatList starts over with another number of columns: 0.6 s of grey cards.

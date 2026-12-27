@@ -1,18 +1,12 @@
-import type { Tabs } from "expo-router";
-import { useEffect, type ComponentProps } from "react";
+import { useContext, useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
-import type { AppIconName } from "@/components/shared/icons/app-icons";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
-import { useWindowSize } from "@/hooks/use-window-size";
+import { NavigationContext, useWindowSize } from "@/hooks/use-window-size";
 import { setTabBarAway, tabBarAway } from "./tab-bar-scroll";
-
-/** expo-router does not re-export its tab bar props, so take them from `Tabs`. */
-type BottomTabBarProps = Parameters<
-  NonNullable<ComponentProps<typeof Tabs>["tabBar"]>
->[0];
+import { getTabItems, type TabBarProps } from "./tab-items";
 
 const BAR_HEIGHT = 72;
 const BAR_MARGIN = 12;
@@ -27,36 +21,23 @@ function useBarSize() {
     : { height: BAR_HEIGHT, margin: BAR_MARGIN, hasLabels: true };
 }
 
-const TAB_ICONS: Record<
-  string,
-  { icon: AppIconName; activeIcon?: AppIconName }
-> = {
-  index: { icon: "explore" },
-  lists: { icon: "bookmark_border", activeIcon: "bookmark" },
-  calendar: { icon: "calendar" },
-  settings: { icon: "settings" },
-};
-
 /**
  * Space a scrolling tab screen must leave at the bottom so its last row can
- * scroll clear of the floating bar.
+ * scroll clear of the floating bar. With the tabs at the side that is only a margin.
  */
 export function useFloatingTabBarInset() {
   const { bottom } = useSafeAreaInsets();
   const { height, margin } = useBarSize();
-  return height + margin * 2 + bottom;
+  const place = useContext(NavigationContext);
+  return place === "bottom" ? height + margin * 2 + bottom : bottom + BAR_MARGIN;
 }
 
 /**
  * A rounded tab bar that floats above the content instead of docking to the edge. It makes room while you
  * scroll further, see `useTabBarScroll`.
  */
-export function FloatingTabBar({
-  state,
-  descriptors,
-  emitter,
-  navigateToTab,
-}: BottomTabBarProps) {
+export function FloatingTabBar(props: TabBarProps) {
+  const { state, descriptors } = props;
   const { colors } = useAppTheme();
   const { bottom } = useSafeAreaInsets();
 
@@ -92,35 +73,10 @@ export function FloatingTabBar({
           },
         ]}
       >
-        {state.routes.map((route, index) => {
-          const { options } = descriptors[route.key];
-          const focused = state.index === index;
-          const label =
-            typeof options.title === "string" ? options.title : route.name;
-          const icons = TAB_ICONS[route.name] ?? { icon: "movie" as const };
+        {getTabItems(props).map(({ key, label, icon, focused, pressable }) => {
           const tint = focused ? colors.onSurface : colors.onSurfaceVariant;
-
-          const onPress = () => {
-            const event = emitter.emit({
-              type: "tabPress",
-              target: route.key,
-              canPreventDefault: true,
-            });
-            if (!focused && !event.defaultPrevented) navigateToTab(route.key);
-          };
-
           return (
-            <Pressable
-              key={route.key}
-              onPress={onPress}
-              onLongPress={() =>
-                emitter.emit({ type: "tabLongPress", target: route.key })
-              }
-              style={styles.tab}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={label}
-            >
+            <Pressable key={key} {...pressable} style={styles.tab}>
               {({ pressed }) => (
                 <>
                   <View
@@ -136,11 +92,7 @@ export function FloatingTabBar({
                     ]}
                   >
                     <AppIcon
-                      name={
-                        focused && icons.activeIcon
-                          ? icons.activeIcon
-                          : icons.icon
-                      }
+                      name={icon}
                       size={24}
                       color={focused ? colors.onSecondaryContainer : tint}
                     />
