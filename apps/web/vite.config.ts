@@ -3,8 +3,8 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 
-/** Where the site lives. Set VITE_SITE_URL when it gets its own domain. */
-const siteUrl = process.env.VITE_SITE_URL || "https://cinq-8ecc6.web.app";
+/** Where the site lives. VITE_SITE_URL replaces it, for example for a preview. */
+const siteUrl = process.env.VITE_SITE_URL || "https://cinq.tigawanna.vip";
 
 /** Firebase serves `privacy.html` at `/privacy` (cleanUrls in firebase.json). */
 const page = (path: string) => ({ path, prerender: { enabled: true, autoSubfolderIndex: false } });

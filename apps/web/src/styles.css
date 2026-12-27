@@ -1,6 +1,7 @@
 @import "tailwindcss";
 /* Has the width axis too: headings are as wide as the glasses. */
 @import "@fontsource-variable/archivo/wdth.css";
+@import "@tigawanna/credit/styles.css";
 
 /* The red, ink and text colours of the app (apps/mobile, hooks/theme/brand.ts). The curtain is only for the website. */
 @theme {
@@ -30,6 +31,18 @@
   --line: #3d3948;
   --ghost: #571720;
   --backdrop: #740f19;
+}
+
+/* What the credit badge in the footer reads. */
+:root {
+  --card: var(--ground);
+  --card-foreground: var(--text);
+  --foreground: var(--text);
+  --muted: var(--stage);
+  --muted-foreground: var(--mist);
+  --border: var(--line);
+  --primary: var(--text);
+  --primary-foreground: var(--ground);
 }
 
 /* Lights up. */

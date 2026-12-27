@@ -1,6 +1,8 @@
 import { Glasses } from "@/components/Glasses";
 import { credits, site, testing } from "@/content/site";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { TigawannaCredit } from "@tigawanna/credit";
+import { creditProfile } from "@tigawanna/credit/html";
 
 /** See lib/lights.ts. */
 function LightsToggle() {
@@ -43,6 +45,17 @@ export function SiteHeader() {
   );
 }
 
+/** 404.html has no scripts (see routes/__root.tsx), so the badge could not open there. It gets a link. */
+function MadeBy() {
+  const isStatic = useRouterState({ select: (state) => state.location.pathname === "/404" });
+  if (!isStatic) return <TigawannaCredit position="inline" />;
+  return (
+    <a href={creditProfile.links.website} className="text-sm">
+      Built with ❤️ by {creditProfile.brand}
+    </a>
+  );
+}
+
 export function SiteFooter() {
   return (
     <footer className="border-t border-line bg-ground">
@@ -65,6 +78,9 @@ export function SiteFooter() {
           <Link to="/data-deletion">Delete your data</Link>
           <a href={`mailto:${site.contactEmail}`}>Contact</a>
         </nav>
+      </div>
+      <div className="wrap flex justify-center pb-10">
+        <MadeBy />
       </div>
     </footer>
   );
