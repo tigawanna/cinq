@@ -15,7 +15,6 @@ import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { composeIcons } from "@/components/shared/icons/app-icons";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
-import { useWindowSize } from "@/hooks/use-window-size";
 import { ExpandingSwitch } from "@/components/shared/ui/ExpandingSwitch";
 import { DISCOVER_TABS, SEARCH_PLACEHOLDER, type AccountMenuState, type DiscoverHeaderProps } from "./DiscoverHeader.types";
 import { FilterButton } from "@/components/shared/ui/FilterButton";
@@ -88,8 +87,6 @@ function AccountMenu({ account }: { account: AccountMenuState }) {
 export function DiscoverHeader(props: DiscoverHeaderProps) {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
-  // Beside each other, also because a phone on its side has little height.
-  const { isMedium } = useWindowSize();
   const searchRef = useRef<TextFieldRef>(null);
 
   // The native field keeps its own text, so it has to be told.
@@ -103,8 +100,8 @@ export function DiscoverHeader(props: DiscoverHeaderProps) {
 
   return (
     <View style={[styles.container, { paddingTop: top + 8, backgroundColor: colors.surface }]}>
-      <View style={[styles.bar, isMedium && styles.oneRow]}>
-        <AppHost matchContents={{ vertical: true }} style={isMedium ? styles.searchBeside : styles.searchAbove}>
+      <View style={styles.bar}>
+        <AppHost matchContents={{ vertical: true }} style={styles.search}>
           <Row
             modifiers={[fillMaxWidth(), clip(Shapes.RoundedCorner(28)), background(colors.surfaceContainerHigh)]}
             verticalAlignment="center"
@@ -157,11 +154,14 @@ export function DiscoverHeader(props: DiscoverHeaderProps) {
   );
 }
 
+/** Narrower than this it gets a row of its own. */
+const SEARCH_WIDTH = 280;
+
 const styles = StyleSheet.create({
   container: { paddingHorizontal: 16, paddingBottom: 8, gap: 14 },
-  bar: { gap: 14 },
-  oneRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  searchAbove: { width: "100%" },
-  searchBeside: { flex: 1, maxWidth: 720 },
-  switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  // Beside each other where both fit, also because a phone on its side has little height. By layout alone, so that
+  // it is right at once after a turn.
+  bar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 14 },
+  search: { flexGrow: 1000, flexShrink: 1, flexBasis: SEARCH_WIDTH, maxWidth: 960 },
+  switchRow: { flexGrow: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
 });

@@ -6,6 +6,7 @@ import { Button, Snackbar } from "react-native-paper";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ProgressBar } from "@/components/progress/ProgressBar";
+import { BottomRoom } from "@/components/shared/ui/BottomRoom";
 import { OverflowMenu } from "@/components/shared/ui/OverflowMenu";
 import { tabEntering } from "@/components/shared/ui/tab-transition";
 import { UndoBar, type Undoable } from "@/components/shared/ui/UndoBar";
@@ -104,7 +105,7 @@ export function MatchLines() {
           <Animated.View key={index} entering={tabEntering(!movedBack, reduceMotion)} style={styles.flex}>
             <MatchLine line={line} listId={list.id} onPick={(media, isSaved) => pick(list, media, isSaved)} />
           </Animated.View>
-          <View style={[contentWidth.rows, styles.footer, { paddingBottom: bottom }]}>
+          <View style={[contentWidth.rows, styles.footer]}>
             <Button disabled={index === 0} onPress={() => move(goBack, null)}>
               {t("paste.previous")}
             </Button>
@@ -112,6 +113,7 @@ export function MatchLines() {
               {line.outcome === "added" ? t("common.next") : t("paste.skip")}
             </Button>
           </View>
+          <BottomRoom />
         </>
       ) : (
         <AllMatched list={list} />

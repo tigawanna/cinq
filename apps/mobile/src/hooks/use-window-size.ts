@@ -8,7 +8,7 @@ const WIDE = 840;
 /** From here on things that are stacked on a phone fit beside each other ("medium"). */
 const MEDIUM = 600;
 /** A phone on its side, or half a split screen. */
-const SHORT = 480;
+export const SHORT = 480;
 /**
  * From here on two screens fit side by side. Lower than Material's 840, so that it includes the inner screen
  * of every foldable we know. Both halves are equally wide, which puts the fold between them.

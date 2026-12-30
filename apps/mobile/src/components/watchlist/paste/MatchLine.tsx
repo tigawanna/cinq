@@ -12,7 +12,7 @@ import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { toApiError } from "@/data-access-layer/tmdb/live-queries";
 import { searchInfiniteQueryOptions } from "@/data-access-layer/tmdb/query-options";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
-import { contentWidth, useWindowSize } from "@/hooks/use-window-size";
+import { contentWidth } from "@/hooks/use-window-size";
 import { t } from "@/locales/text";
 import { getReleaseYear, type MediaLike } from "@/types/unified-media";
 import { MatchRow } from "./MatchRow";
@@ -35,7 +35,6 @@ type OnPick = (media: MediaLike, isSaved: boolean) => void;
 /** One line: what it says as a search that you can change, and the titles it could be. */
 export function MatchLine({ line, listId, onPick }: { line: PastedLine; listId: string; onPick: OnPick }) {
   const { colors } = useAppTheme();
-  const { isMedium, isShort } = useWindowSize();
   const [query, setQuery] = useState(line.title);
   const [type, setType] = useState(line.type);
   const [settled] = useDebouncedValue(query, { wait: 350 });
@@ -43,7 +42,7 @@ export function MatchLine({ line, listId, onPick }: { line: PastedLine; listId: 
 
   return (
     <View style={styles.flex}>
-      <View style={[contentWidth.rows, styles.controls, (isMedium || isShort) && styles.oneRow]}>
+      <View style={[contentWidth.rows, styles.controls]}>
         <View style={styles.searchBlock}>
           <View style={[styles.search, { backgroundColor: colors.surfaceContainerHigh }]}>
             <AppIcon name="search" size={22} color={colors.onSurfaceVariant} />
@@ -79,7 +78,7 @@ export function MatchLine({ line, listId, onPick }: { line: PastedLine; listId: 
           options={TYPES}
           value={type}
           onChange={setType}
-          style={(isMedium || isShort) && styles.switchBeside}
+          style={styles.switch}
         />
       </View>
       {search === "" ? null : (
@@ -158,10 +157,10 @@ function Matches({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  controls: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 12 },
-  oneRow: { flexDirection: "row", alignItems: "flex-start" },
-  switchBeside: { width: 240 },
-  searchBlock: { flexGrow: 1, flexShrink: 1, gap: 6 },
+  controls: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 12, flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start" },
+  // Below each other unless both fit. By layout alone, so that it is right at once after a turn.
+  switch: { flexGrow: 1, flexShrink: 1, flexBasis: 240 },
+  searchBlock: { flexGrow: 1000, flexShrink: 1, flexBasis: 280, gap: 6 },
   search: { height: 52, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 26, paddingHorizontal: 16 },
   input: { flex: 1, fontSize: 17, fontWeight: "600", paddingVertical: 0 },
   original: { fontSize: 13, lineHeight: 18, paddingHorizontal: 16 },

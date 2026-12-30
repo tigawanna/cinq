@@ -1,7 +1,6 @@
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
@@ -79,21 +78,10 @@ function AccentSwatches() {
   );
 }
 
-/**
- * The room for the status bar, which is lower on a phone on its side. The app hears of that some frames after a
- * turn, and then the whole list would hop. So it keeps the most it had.
- */
-function useSteadyTop() {
-  const { top } = useSafeAreaInsets();
-  const [most, setMost] = useState(top);
-  if (top > most) setMost(top);
-  return Math.max(top, most);
-}
-
 /** Settings tab: account, movie data source, releases, watchlist backup, share text, light/dark, wallpaper colours and accent colour. */
 export function SettingsScreen() {
   const { colors } = useAppTheme();
-  const top = useSteadyTop();
+  const { top } = useSafeAreaInsets();
   const bottomInset = useTabBarInset();
   const onScroll = useTabBarScroll(bottomInset);
   const router = useRouter();

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useTheme } from "react-native-paper";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import { useTurnedInsets } from "@/store/window-insets-store";
 import { navigationPlace, NAVIGATION_WIDTH } from "./navigation-place";
 import { PlaceholderCards, type PlaceholderShape } from "./PlaceholderCards";
 
@@ -25,6 +26,7 @@ export function TurnCover({ shape }: { shape: PlaceholderShape }) {
   const { colors } = useTheme();
   // Changes together with the list, which can be later than our own `onLayout`.
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const turned = useTurnedInsets();
   const [width, setWidth] = useState<number | null>(null);
   const [isTurning, setIsTurning] = useState(false);
   const opacity = useSharedValue(1);
@@ -42,10 +44,11 @@ export function TurnCover({ shape }: { shape: PlaceholderShape }) {
     if (!isTurning) opacity.set(1);
   }, [isTurning, opacity]);
 
-  // What a turn makes of the width, less the tabs that come beside the list.
+  // What a turn makes of the width, less the tabs and the free sides that come beside the list.
   const long = Math.max(windowWidth, windowHeight);
   const short = Math.min(windowWidth, windowHeight);
-  const turnedWidth = (width ?? 0) + long - short - NAVIGATION_WIDTH[navigationPlace(long, short)];
+  const sides = turned ? turned.left + turned.right : 0;
+  const turnedWidth = (width ?? 0) + long - short - NAVIGATION_WIDTH[navigationPlace(long, short)] - sides;
 
   const fade = useAnimatedStyle(() => ({ opacity: opacity.get() }));
   const color = { backgroundColor: colors.surface };

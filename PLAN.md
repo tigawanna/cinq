@@ -313,8 +313,17 @@ Before the Play Store (the answers for its forms are in [store/play](store/play/
   - `NavigationFrame` moves the tabs between the bottom and the side, also by layout alone, or they flicker.
   - `SafeSides` keeps the camera and the buttons free on a phone on its side, by layout alone too. As a padding it stayed
     for some frames after turning upright, and squeezed every screen without a cover, such as Settings (30 December).
-  - Settings has no cover, because nothing in it moves after a turn: the pill of `SegmentedSwitch` has its width in percent
-    instead of measured, and the room for the status bar stays the same on both sides (30 December).
+  - Only Discover's posters need a cover. The other screens are right in the first frame, because they never wait for a size
+    from the app (31 December, measured mid-turn on a 360x800 phone with three buttons):
+    - `window-insets-store` remembers what the camera and the bars take each way. So the very first turn can still hop once.
+    - `SafeSides` gives every screen the same room at the top both ways.
+    - `TurnHeight` is a view that is lower on its side by layout alone: the tab bar, the picture of a title, empty screens.
+      `BottomRoom` is that for the system's buttons, below a footer.
+    - Use `flexWrap` or percent for the rest, not `useWindowSize`: the header of Discover, the panes of Lists, `SegmentedSwitch`.
+    - Take the size from `useSafeAreaFrame` when you use it with the insets. `useWindowDimensions` changes some frames
+      earlier, and the tab bar jumped because it mixed the two. A simulator with made-up insets did not show that: record
+      a real phone with three buttons, frame by frame.
+    - Not done: the introduction, which you see once.
   - `activityEnabled` on the tabs: those not in view are drawn later. Without it the empty cards stayed for 0.35 to 0.68 s.
     React also stops the effects of a hidden tab. `useKeepPlace` counts on that to find the place again when a tab opens.
   - Tried and dropped: scaling the cards from their old size to the new one. It started too late, so the end showed first.

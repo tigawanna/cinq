@@ -2,8 +2,8 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { Keyboard, KeyboardAvoidingView, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { Button } from "react-native-paper";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
+import { BottomRoom } from "@/components/shared/ui/BottomRoom";
 import { BouncyRow } from "@/components/shared/ui/BouncyRow";
 import { RNChip } from "@/components/shared/ui/RNChip";
 import { useLibraryDb } from "@/data-access-layer/library/provider";
@@ -22,7 +22,6 @@ const EXAMPLE = "Dune (2021)\nSpirited Away\nBreaking Bad: TV";
 /** The first step: the text, and the list that its titles go to. */
 export function PasteForm({ listId }: { listId?: string }) {
   const { colors } = useAppTheme();
-  const { bottom } = useSafeAreaInsets();
   const db = useLibraryDb();
   const lists = useWatchlists();
   const { mutateAsync: create } = useMutation(createWatchlistMutation(db));
@@ -91,7 +90,7 @@ export function PasteForm({ listId }: { listId?: string }) {
         </View>
       </ScrollView>
 
-      <View style={[contentWidth.rows, styles.footer, { paddingBottom: bottom + 12 }]}>
+      <View style={[contentWidth.rows, styles.footer]}>
         <Button
           mode="contained"
           disabled={lines.length === 0 || !target}
@@ -107,6 +106,7 @@ export function PasteForm({ listId }: { listId?: string }) {
           {lines.length === 0 ? t("paste.start") : t("paste.startWith", { titles: countTitles(lines.length) })}
         </Button>
       </View>
+      <BottomRoom />
 
       {naming ? (
         <ListNameDialog
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
   // To the edges of the screen, past the padding.
   chipRow: { marginHorizontal: -20 },
   chips: { flexDirection: "row", gap: 8, paddingHorizontal: 20 },
-  footer: { paddingHorizontal: 20, paddingTop: 8 },
+  footer: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
   button: { borderRadius: 28 },
   buttonContent: { height: 56 },
   buttonLabel: { fontSize: 16, lineHeight: 22 },

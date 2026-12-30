@@ -40,6 +40,7 @@ import {
 } from "@/components/shared/transitions/poster-flight";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { Spinner } from "@/components/shared/ui/Spinner";
+import { TurnHeight } from "@/components/shared/ui/TurnHeight";
 import { ErrorScreen } from "@/components/state-screens/ErrorScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { useQuickAdd } from "@/components/watchlist/quick-add/quick-add-store";
@@ -476,6 +477,8 @@ function MediaDetail({
   // Equal halves on an unfolded phone, so that no text runs across the fold.
   const sideWidth = width < 1000 ? width / 2 : 380;
   const pictureHeight = backdropHeight(width, height);
+  const turnedPicture = backdropHeight(height, width);
+  const isUpright = height >= width;
   // The rows that scroll sideways run to the edge of the window, but start in line with the page.
   const inset = Math.max(0, (width - contentWidth.page.maxWidth) / 2) + PAGE_PADDING;
   const [sharing, setSharing] = useState(false);
@@ -526,7 +529,11 @@ function MediaDetail({
         onScroll={onScroll}
         scrollEventThrottle={16}
       >
-        <View style={[styles.backdrop, { height: top + pictureHeight, backgroundColor: colors.surfaceContainerHighest }]}>
+        <TurnHeight
+          upright={top + (isUpright ? pictureHeight : turnedPicture)}
+          side={top + (isUpright ? turnedPicture : pictureHeight)}
+          style={{ backgroundColor: colors.surfaceContainerHighest }}
+        >
           {poster ? (
             // Already loaded for the card: gives the backdrop its colours until it arrives.
             <Image
@@ -549,7 +556,7 @@ function MediaDetail({
             </Defs>
             <Rect width="100%" height="100%" fill="url(#backdrop-fade)" />
           </Svg>
-        </View>
+        </TurnHeight>
 
         <View style={[contentWidth.page, styles.header]}>
           <Animated.View
@@ -677,7 +684,6 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: 48 },
   columns: { flexDirection: "row-reverse", alignItems: "flex-start" },
   main: { flex: 1 },
-  backdrop: { width: "100%" },
   floatingHeader: {
     position: "absolute",
     top: 0,
