@@ -23,6 +23,7 @@ import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { contentWidth, useWindowSize } from "@/hooks/use-window-size";
 import { useToday } from "@/hooks/use-today";
 import { formatDate } from "@/lib/calendar-date";
+import { t } from "@/locales/text";
 import { EpisodeRow } from "./EpisodeRow";
 import { countEpisodes } from "./release-text";
 import { seasonSections } from "./season-sections";
@@ -86,7 +87,7 @@ export function ShowScreen({ id, title }: { id: number; title: string }) {
         <Pressable
           onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t("common.back")}
           android_ripple={{ color: withAlpha(colors.onSurface, 0.12), borderless: true, radius: 24 }}
           style={styles.topBarButton}
         >
@@ -95,7 +96,7 @@ export function ShowScreen({ id, title }: { id: number; title: string }) {
         <Text numberOfLines={1} accessibilityRole="header" style={[styles.title, { color: colors.onSurface }]}>
           {progress?.title ?? title}
         </Text>
-        <ActionButton label="Details" variant="text" onPress={() => openTitle({ id, media_type: "tv" })} />
+        <ActionButton label={t("progress.details")} variant="text" onPress={() => openTitle({ id, media_type: "tv" })} />
       </View>
 
       <View style={styles.panes}>
@@ -128,13 +129,13 @@ export function ShowScreen({ id, title }: { id: number; title: string }) {
                   <NextEpisode id={id} next={null} />
                   {couldNotLoadEarlier ? (
                     <Text accessibilityLiveRegion="polite" style={[styles.error, { color: colors.error }]}>
-                      Couldn&apos;t load the earlier seasons, so nothing was marked. Try again when you&apos;re online.
+                      {t("progress.couldntLoadEarlier")}
                     </Text>
                   ) : null}
                   {seasons.length > 1 && !isTwoPane ? (
                     <View style={styles.openAll}>
                       <ActionButton
-                        label={areAllOpen ? "Close all" : "Open all"}
+                        label={areAllOpen ? t("progress.closeAll") : t("progress.openAll")}
                         variant="text"
                         onPress={() => setChosen(new Set(areAllOpen ? [] : seasons.map((season) => season.season)))}
                       />
@@ -146,8 +147,8 @@ export function ShowScreen({ id, title }: { id: number; title: string }) {
             ListEmptyComponent={
               <EmptyScreen
                 icon="tv"
-                title="No seasons yet"
-                message="They come from TMDB. Check your connection, then pull down to try again."
+                title={t("progress.noSeasonsYet")}
+                message={t("progress.noSeasonsHint")}
               />
             }
           />
@@ -176,21 +177,21 @@ export function ShowScreen({ id, title }: { id: number; title: string }) {
       {clearing ? (
         <Portal>
           <AppDialog visible onDismiss={() => setClearing(null)} style={{ backgroundColor: colors.surfaceContainerHigh }}>
-            <Dialog.Title>Clear {clearing.name}?</Dialog.Title>
+            <Dialog.Title>{t("progress.clearSeason", { season: clearing.name })}</Dialog.Title>
             <Dialog.Content>
               <Text style={[styles.dialogText, { color: colors.onSurfaceVariant }]}>
-                Its episodes are marked as not watched.
+                {t("progress.clearSeasonHint")}
               </Text>
             </Dialog.Content>
             <Dialog.Actions>
-              <Button onPress={() => setClearing(null)}>Cancel</Button>
+              <Button onPress={() => setClearing(null)}>{t("common.cancel")}</Button>
               <Button
                 onPress={() => {
                   setSeasonWatched({ showId: id, season: clearing.season, today, watched: false });
                   setClearing(null);
                 }}
               >
-                Clear
+                {t("progress.clear")}
               </Button>
             </Dialog.Actions>
           </AppDialog>
@@ -218,10 +219,11 @@ function SeasonHeader({
 }) {
   const { colors } = useAppTheme();
   const isDone = season.aired > 0 && season.watched >= season.aired;
-  let detail = season.episode_count > 0 ? countEpisodes(season.episode_count) : "No episodes yet";
-  if (season.watched > 0) detail = `${season.watched} of ${detail} watched`;
+  let detail = season.episode_count > 0 ? countEpisodes(season.episode_count) : t("progress.noEpisodesYet");
+  if (season.watched > 0) detail = t("progress.watchedOf", { watched: season.watched, episodes: detail });
   else if (season.air_date) {
-    detail = `${detail} · ${season.air_date > today ? "from " : ""}${formatDate(season.air_date, today)}`;
+    const date = formatDate(season.air_date, today);
+    detail = `${detail} · ${season.air_date > today ? t("progress.fromDate", { date }) : date}`;
   }
   return (
     // Solid, because it sticks on top of the episodes.
@@ -248,7 +250,7 @@ function SeasonHeader({
           </Text>
         </View>
         {season.aired > 0 ? (
-          <TickButton isOn={isDone} label={`All of ${season.name} watched`} onPress={() => onTick(isDone)} />
+          <TickButton isOn={isDone} label={t("progress.allOfWatched", { season: season.name })} onPress={() => onTick(isDone)} />
         ) : null}
       </Pressable>
     </View>
@@ -267,8 +269,8 @@ function NoEpisodes({ showId, season }: { showId: number; season: SeasonProgress
   if (isError) {
     return (
       <View style={styles.noEpisodes}>
-        <Text style={[styles.detail, { color: colors.onSurfaceVariant }]}>Couldn&apos;t load the episodes.</Text>
-        <ActionButton label="Retry" variant="text" onPress={() => load({ showId, season: season.season })} />
+        <Text style={[styles.detail, { color: colors.onSurfaceVariant }]}>{t("progress.couldntLoadEpisodes")}</Text>
+        <ActionButton label={t("common.retry")} variant="text" onPress={() => load({ showId, season: season.season })} />
       </View>
     );
   }
@@ -277,7 +279,7 @@ function NoEpisodes({ showId, season }: { showId: number; season: SeasonProgress
       {mustLoad ? (
         <Spinner size="small" />
       ) : (
-        <Text style={[styles.detail, { color: colors.onSurfaceVariant }]}>TMDB doesn&apos;t list any episodes yet.</Text>
+        <Text style={[styles.detail, { color: colors.onSurfaceVariant }]}>{t("progress.noEpisodesListed")}</Text>
       )}
     </View>
   );

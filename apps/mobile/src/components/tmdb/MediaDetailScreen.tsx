@@ -48,13 +48,14 @@ import { findTitlePreview } from "@/data-access-layer/tmdb/preview";
 import { genresQueryOptions } from "@/data-access-layer/tmdb/query-options";
 import { useTitleAlerts } from "@/data-access-layer/library/alerts/queries";
 import { savedTitle } from "@/data-access-layer/library/library";
-import { useLibrary } from "@/data-access-layer/library/provider";
+import { useLibrary, useSettings } from "@/data-access-layer/library/provider";
 import { useSavedIn } from "@/data-access-layer/library/saved-titles";
 import { useWatchlists } from "@/data-access-layer/library/watchlist-queries";
 import type { CastMember, MediaDetails, MediaType } from "@cinq/tmdb";
 import { useCatalogueAccess } from "@/store/data-source-store";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { contentWidth, useWindowSize } from "@/hooks/use-window-size";
+import { t } from "@/locales/text";
 import {
   formatRating,
   formatRuntime,
@@ -69,7 +70,7 @@ import { GenreChips } from "./GenreChips";
 import { cardHeight } from "./card-height";
 import { MediaCard } from "./MediaCard";
 import { ProgressSection } from "./ProgressSection";
-import { nowWatchingText } from "./share/share-text";
+import { fillShareText } from "./share/share-text";
 import { ShareTitleDialog } from "./share/ShareTitleDialog";
 import { TmdbSetupScreen } from "./TmdbSetupScreen";
 
@@ -91,7 +92,7 @@ function runtimeOf(details: MediaDetails): string | undefined {
 
 function seasonsOf(details: MediaDetails): string | undefined {
   if (!("number_of_seasons" in details) || !details.number_of_seasons) return undefined;
-  return `${details.number_of_seasons} season${details.number_of_seasons === 1 ? "" : "s"}`;
+  return t("details.seasons", { count: details.number_of_seasons });
 }
 
 function CastRow({ cast, inset }: { cast: CastMember[]; inset: number }) {
@@ -146,7 +147,9 @@ function Recommendations({ type, id, inset }: { type: MediaType; id: number; ins
   }
   if (items.length === 0) {
     return (
-      <Text style={[styles.muted, { paddingHorizontal: inset, color: colors.onSurfaceVariant }]}>No recommendations yet.</Text>
+      <Text style={[styles.muted, { paddingHorizontal: inset, color: colors.onSurfaceVariant }]}>
+        {t("details.noRecommendationsYet")}
+      </Text>
     );
   }
   return (
@@ -175,7 +178,9 @@ function SaveButton({ media }: { media: MediaLike }) {
 
   const saved = savedIn.length > 0;
   const only = savedIn.length === 1 ? lists.find((list) => list.id === savedIn[0]) : undefined;
-  const label = !saved ? "Save to watchlist" : only ? `Saved in “${only.name}”` : `In ${savedIn.length} lists`;
+  let label = t("details.saveToWatchlist");
+  if (only) label = t("details.savedIn", { list: only.name });
+  else if (saved) label = t("details.inLists", { count: savedIn.length });
   const color = saved ? colors.onSecondaryContainer : colors.onPrimary;
 
   return (
@@ -189,7 +194,7 @@ function SaveButton({ media }: { media: MediaLike }) {
       style={[styles.saveButton, { backgroundColor: saved ? colors.secondaryContainer : colors.primary }]}
       accessibilityRole="button"
       accessibilityState={{ selected: saved }}
-      accessibilityLabel={saved ? `${label}. Change lists` : label}
+      accessibilityLabel={saved ? t("details.changeLists", { label }) : label}
     >
       <AppIcon name={saved ? "bookmark" : "bookmark_border"} size={20} color={color} />
       <Text numberOfLines={1} style={[styles.saveLabel, { color }]}>
@@ -253,7 +258,7 @@ export function MediaDetailScreen({ type, id }: { type: MediaType; id: number })
         <MediaDetail type={type} id={id} poster={poster} goBack={goBack} />
       ) : (
         <>
-          <DetailHeader title={type === "movie" ? "Movie" : "Show"} onBack={goBack} />
+          <DetailHeader title={type === "movie" ? t("details.movie") : t("details.show")} onBack={goBack} />
           {access === "needs_key" ? <TmdbSetupScreen embedded /> : <LoadingScreen />}
         </>
       )}
@@ -270,7 +275,7 @@ function DetailHeader({ title, onBack }: { title: string; onBack: () => void }) 
       <Pressable
         onPress={onBack}
         accessibilityRole="button"
-        accessibilityLabel="Back"
+        accessibilityLabel={t("common.back")}
         android_ripple={{ color: withAlpha(colors.onSurface, 0.12), borderless: true, radius: 24 }}
         style={styles.topBarButton}
       >
@@ -335,16 +340,16 @@ function FloatingHeader({
           {title}
         </Text>
       </Animated.View>
-      {button("Back", "arrow_back", onBack)}
+      {button(t("common.back"), "arrow_back", onBack)}
       <View style={styles.floatingButtons}>
         {isSaved
           ? button(
-              alerts.isOn ? "Release alerts are on. Turn off for this title" : "Turn on release alerts",
+              alerts.isOn ? t("details.turnOffAlerts") : t("details.turnOnReleaseAlerts"),
               alerts.isOn ? "notifications_active" : "notifications_off",
               alerts.toggle,
             )
           : null}
-        {button("Share", "share", onShare)}
+        {button(t("details.share"), "share", onShare)}
       </View>
     </View>
   );
@@ -354,7 +359,7 @@ function FloatingHeader({
 function TextSkeleton({ widths }: { widths: DimensionValue[] }) {
   const { colors } = useAppTheme();
   return (
-    <View style={styles.skeleton} accessibilityLabel="Loading">
+    <View style={styles.skeleton} accessibilityLabel={t("details.loading")}>
       {widths.map((width, index) => (
         <View
           key={index}
@@ -368,7 +373,7 @@ function TextSkeleton({ widths }: { widths: DimensionValue[] }) {
 function CastSkeleton({ inset }: { inset: number }) {
   const { colors } = useAppTheme();
   return (
-    <View style={[styles.castSkeleton, { paddingHorizontal: inset }]} accessibilityLabel="Loading">
+    <View style={[styles.castSkeleton, { paddingHorizontal: inset }]} accessibilityLabel={t("details.loading")}>
       {[0, 1, 2, 3].map((index) => (
         <View key={index} style={[styles.castPhoto, { backgroundColor: colors.surfaceContainerHigh }]} />
       ))}
@@ -474,6 +479,7 @@ function MediaDetail({
   // The rows that scroll sideways run to the edge of the window, but start in line with the page.
   const inset = Math.max(0, (width - contentWidth.page.maxWidth) / 2) + PAGE_PADDING;
   const [sharing, setSharing] = useState(false);
+  const { shareText } = useSettings();
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.value = event.contentOffset.y;
@@ -482,7 +488,7 @@ function MediaDetail({
   if (!media) {
     return (
       <View style={[styles.flex, { backgroundColor: colors.surface }]}>
-        <DetailHeader title={type === "movie" ? "Movie" : "Show"} onBack={goBack} />
+        <DetailHeader title={type === "movie" ? t("details.movie") : t("details.show")} onBack={goBack} />
         {isLoading && !isLoadingError ? (
           <LoadingScreen />
         ) : (
@@ -576,7 +582,7 @@ function MediaDetail({
                 <Text style={[styles.ratingText, { color: colors.onPrimaryContainer }]}>{rating}</Text>
                 {media.vote_count ? (
                   <Text style={{ color: colors.onPrimaryContainer, opacity: 0.8, fontSize: 12 }}>
-                    {media.vote_count.toLocaleString()} votes
+                    {t("details.votes", { count: media.vote_count })}
                   </Text>
                 ) : null}
               </View>
@@ -602,7 +608,7 @@ function MediaDetail({
             ) : null}
             {media.overview || pending ? (
               <View style={styles.section}>
-                <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>Overview</Text>
+                <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>{t("details.overview")}</Text>
                 {media.overview ? (
                   <Text style={[styles.overview, { color: colors.onSurfaceVariant }]}>{media.overview}</Text>
                 ) : (
@@ -617,21 +623,21 @@ function MediaDetail({
         {inFlight ? null : failed ? (
           <View style={[contentWidth.page, styles.failed]}>
             <Text style={[styles.overview, { color: colors.onSurfaceVariant }]}>
-              Couldn&apos;t load the cast and other details.
+              {t("details.couldntLoadDetails")}
             </Text>
-            <ActionButton label="Retry" variant="tonal" onPress={() => void retry()} />
+            <ActionButton label={t("common.retry")} variant="tonal" onPress={() => void retry()} />
           </View>
         ) : (
           <Animated.View entering={FadeIn.duration(300)}>
             {pending || details?.credits?.cast?.length ? (
               <View style={styles.sectionFlush}>
-                <Text style={[styles.sectionTitle, { paddingHorizontal: inset, color: colors.onSurface }]}>Cast</Text>
+                <Text style={[styles.sectionTitle, { paddingHorizontal: inset, color: colors.onSurface }]}>{t("details.cast")}</Text>
                 {details ? <CastRow inset={inset} cast={details.credits?.cast ?? []} /> : <CastSkeleton inset={inset} />}
               </View>
             ) : null}
 
             <View style={styles.sectionFlush}>
-              <Text style={[styles.sectionTitle, { paddingHorizontal: inset, color: colors.onSurface }]}>More like this</Text>
+              <Text style={[styles.sectionTitle, { paddingHorizontal: inset, color: colors.onSurface }]}>{t("details.moreLikeThis")}</Text>
               <Recommendations type={type} id={id} inset={inset} />
             </View>
           </Animated.View>
@@ -650,7 +656,7 @@ function MediaDetail({
             poster: getPosterUrl(media.poster_path, "w500"),
             isMovie: type === "movie",
           }}
-          message={nowWatchingText(title, getReleaseYear(media))}
+          message={fillShareText(shareText, { title, year: getReleaseYear(media), description: media.overview })}
           onShareLink={shareLink}
           onClose={() => setSharing(false)}
         />

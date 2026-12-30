@@ -1,5 +1,6 @@
 import { getAuthToken } from "@/data-access-layer/auth/auth-api";
 import { clientEnv, hasCinqServer } from "@/lib/env/client-env";
+import { t } from "@/locales/text";
 import { ApiError, apiErrorFromResponse } from "./errors";
 
 export { ApiError, isApiError } from "./errors";
@@ -51,7 +52,7 @@ async function send(url: string, { method, token, body, signal }: SendOptions) {
     throw new ApiError({
       status: 0,
       code: "network_error",
-      message: error instanceof Error ? error.message : "Network request failed",
+      message: error instanceof Error ? error.message : t("errors.networkRequestFailed"),
     });
   }
 }
@@ -72,7 +73,7 @@ async function request<T>(
 ): Promise<T> {
   if (!hasCinqServer) {
     // Not status 0: that would be retried.
-    throw new ApiError({ status: 501, code: "no_server", message: "This build has no Cinq server" });
+    throw new ApiError({ status: 501, code: "no_server", message: t("errors.noServer") });
   }
   const url = buildApiUrl(path, options.params);
   const { body, signal } = options;
@@ -93,7 +94,7 @@ async function request<T>(
     throw new ApiError({
       status: response.status,
       code: "invalid_response",
-      message: "The API returned a response that isn't valid JSON",
+      message: t("errors.invalidJson"),
     });
   }
 }

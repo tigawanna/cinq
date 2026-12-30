@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import { t } from "@/locales/text";
 
 export default function AuthLayout() {
   const { colors } = useAppTheme();
@@ -13,8 +14,8 @@ export default function AuthLayout() {
         contentStyle: { backgroundColor: colors.surface },
       }}
     >
-      <Stack.Screen name="signin" options={{ title: "Sign in" }} />
-      <Stack.Screen name="signup" options={{ title: "Sign up" }} />
+      <Stack.Screen name="signin" options={{ title: t("common.signIn") }} />
+      <Stack.Screen name="signup" options={{ title: t("auth.signUp") }} />
     </Stack>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
+import { t } from "@/locales/text";
 import { StateLayout } from "./StateLayout";
 
 /**
@@ -28,13 +29,13 @@ export function TooManyRequestsScreen({
     <StateLayout
       icon="refresh"
       tone="tertiary"
-      title="Whoa, slow down!"
-      message="Too many requests. Let's take a breath and try again in a moment."
-      hint={signedIn === false ? "Signed-in users get a higher limit." : undefined}
+      title={t("errors.whoaSlowDown")}
+      message={t("errors.tooManyRequestsHint")}
+      hint={signedIn === false ? t("errors.signedInLimit") : undefined}
     >
       {onRetry ? (
         <ActionButton
-          label={remaining > 0 ? `Try again in ${remaining}s` : "Try again"}
+          label={remaining > 0 ? t("errors.tryAgainIn", { seconds: remaining }) : t("common.tryAgain")}
           onPress={onRetry}
           variant="outlined"
           disabled={remaining > 0}

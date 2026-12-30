@@ -1,6 +1,7 @@
 import type { Tabs } from "expo-router";
 import type { ComponentProps } from "react";
 import type { AppIconName } from "@/components/shared/icons/app-icons";
+import { t } from "@/locales/text";
 
 type TabsProps = ComponentProps<typeof Tabs>;
 /** expo-router does not re-export its tab bar props, so take them from `Tabs`. */
@@ -10,10 +11,10 @@ export type TabLayoutProps = Parameters<NonNullable<TabsProps["layout"]>>[0];
 
 /** The name is that of the file in app/(container)/(tabs). */
 export const TABS: { name: string; label: string; icon: AppIconName; activeIcon?: AppIconName }[] = [
-  { name: "index", label: "Discover", icon: "explore" },
-  { name: "lists", label: "Lists", icon: "bookmark_border", activeIcon: "bookmark" },
-  { name: "calendar", label: "Calendar", icon: "calendar" },
-  { name: "settings", label: "Settings", icon: "settings" },
+  { name: "index", label: t("app.discover"), icon: "explore" },
+  { name: "lists", label: t("app.lists"), icon: "bookmark_border", activeIcon: "bookmark" },
+  { name: "calendar", label: t("app.calendar"), icon: "calendar" },
+  { name: "settings", label: t("common.settings"), icon: "settings" },
 ];
 
 /**

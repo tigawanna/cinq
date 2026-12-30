@@ -1,4 +1,5 @@
 import { app } from "@cinq/db/jazz";
+import { t } from "@/locales/text";
 import { setTraktInSync, useTrakt } from "@/store/trakt-store";
 import { BackupError } from "../backup/format";
 import type { LibraryDb } from "../jazz";
@@ -152,7 +153,7 @@ async function syncWatched(db: LibraryDb, api: TraktApi) {
   if (gone.length > 20 && gone.length > seenCount / 2) {
     setTraktInSync(false);
     throw new BackupError(
-      `${gone.length.toLocaleString()} things you watched are gone on Trakt, so Cinq stopped syncing and kept them. Turn it on again to send them back.`,
+      t("trakt.goneOnTrakt", { number: gone.length.toLocaleString() }),
     );
   }
 
@@ -201,7 +202,7 @@ export function syncWithTrakt(db: LibraryDb, signal: AbortSignal): Promise<void>
     } catch (error) {
       if (signal.aborted) return;
       console.warn("[trakt] sync failed", error);
-      useTrakt.setState({ error: error instanceof BackupError ? error.message : "The sync didn't work. Cinq tries again later." });
+      useTrakt.setState({ error: error instanceof BackupError ? error.message : t("trakt.syncFailed") });
     } finally {
       useTrakt.setState({ isSyncing: false });
     }

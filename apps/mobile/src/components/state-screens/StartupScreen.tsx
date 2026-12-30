@@ -19,6 +19,7 @@ import Svg, { G, Path, type GProps } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 import { Glasses, GLASSES } from "@/components/shared/icons/Glasses";
 import { SPLASH } from "@/hooks/theme/brand";
+import { t } from "@/locales/text";
 
 // `matrix` is the native prop behind `transform`; the types leave it out.
 const AnimatedG = Animated.createAnimatedComponent(G as ComponentType<GProps & { matrix?: number[] }>);
@@ -179,7 +180,7 @@ export function StartupScreen({
       }}
       accessible={!done}
       accessibilityRole="progressbar"
-      accessibilityLabel="Opening Cinq"
+      accessibilityLabel={t("errors.openingCinq")}
     >
       {done ? null : <StatusBar style="light" />}
       <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdrop]} />

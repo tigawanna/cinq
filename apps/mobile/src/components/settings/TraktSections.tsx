@@ -20,11 +20,9 @@ import {
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { formatAgoInline } from "@/lib/format-ago";
 import { MutationButton } from "@/lib/tanstack/query/MutationButton";
+import { t } from "@/locales/text";
 import { setTraktInSync, useTrakt } from "@/store/trakt-store";
 import { Divider, Row, Section } from "./settings-ui";
-
-const count = (number: number, one: string, many = `${one}s`) =>
-  `${number.toLocaleString()} ${number === 1 ? one : many}`;
 
 /** What went wrong, in words for the user. */
 const describe = (error: Error, other: string) => (error instanceof BackupError ? error.message : other);
@@ -35,7 +33,7 @@ export function TraktSections() {
   const isConnected = useTrakt((s) => s.isConnected);
   return (
     <View style={styles.sections}>
-      <Section title="Account">
+      <Section title={t("trakt.account")}>
         <ConnectionRow />
         {isConnected ? (
           <>
@@ -47,7 +45,7 @@ export function TraktSections() {
       <ImportSection isConnected={isConnected} />
       {/* Trakt asks for this sentence. */}
       <Text style={[styles.credit, { color: colors.onSurfaceVariant }]}>
-        Cinq uses Trakt but is not endorsed or certified by Trakt.
+        {t("trakt.credit")}
       </Text>
     </View>
   );
@@ -64,13 +62,13 @@ function ConnectionRow() {
     return (
       <Row
         icon="link"
-        title={username ? `Connected as ${username}` : "Connected"}
-        subtitle="Disconnecting keeps everything in Cinq and on Trakt."
+        title={username ? t("trakt.connectedAs", { name: username }) : t("trakt.connected")}
+        subtitle={t("trakt.connectedHint")}
         trailing={
           <MutationButton
             mutation={disconnecting}
-            label="Disconnect"
-            pendingLabel="Disconnecting…"
+            label={t("trakt.disconnect")}
+            pendingLabel={t("trakt.disconnecting")}
             variant="text"
             onPress={() => disconnecting.mutate()}
           />
@@ -79,22 +77,22 @@ function ConnectionRow() {
     );
   }
 
-  let text = "Import your lists and history, and keep both in sync.";
-  if (code) text = "Waiting for you to approve Cinq on Trakt.";
-  else if (connecting.error) text = describe(connecting.error, "Couldn't connect to Trakt. Try again.");
+  let text = t("trakt.connectHint");
+  if (code) text = t("trakt.waitingForApproval");
+  else if (connecting.error) text = describe(connecting.error, t("trakt.couldntConnect"));
   // Why the last connection ended.
   else if (error) text = error;
   return (
     <>
       <Row
         icon="link"
-        title="Connect your account"
+        title={t("trakt.connectYourAccount")}
         subtitle={text}
         trailing={
           <MutationButton
             mutation={connecting}
-            label="Connect"
-            pendingLabel="Connecting…"
+            label={t("trakt.connect")}
+            pendingLabel={t("trakt.connecting")}
             variant="tonal"
             onPress={() => {
               attempt.current = new AbortController();
@@ -123,19 +121,19 @@ function SyncRow() {
   const { isInSync, isSyncing, syncedAt, error } = useTrakt();
   const [isAsking, setIsAsking] = useState(false);
 
-  let text = "What you watch in Cinq also counts on Trakt, and the other way round.";
+  let text = t("trakt.syncHint");
   if (error) text = error;
-  else if (isSyncing) text = syncedAt === null ? "Combining both. Keep Cinq open." : "Syncing…";
-  else if (isInSync && syncedAt !== null) text = `Synced: ${formatAgoInline(syncedAt)}`;
+  else if (isSyncing) text = syncedAt === null ? t("trakt.combiningBothKeepCinqOpen") : t("trakt.syncing");
+  else if (isInSync && syncedAt !== null) text = t("trakt.synced", { ago: formatAgoInline(syncedAt) });
   return (
     <>
       <Row
         icon="sync"
-        title="Keep in sync"
+        title={t("trakt.keepInSync")}
         subtitle={text}
         trailing={
           <Switch
-            accessibilityLabel="Keep in sync with Trakt"
+            accessibilityLabel={t("trakt.keepInSyncWithTrakt")}
             value={isInSync}
             onValueChange={(next) => {
               if (next) setIsAsking(true);
@@ -148,7 +146,7 @@ function SyncRow() {
       />
       {isInSync ? (
         <View style={styles.syncNow}>
-          <ActionButton label="Sync now" variant="text" disabled={isSyncing} onPress={() => void syncNow(db)} />
+          <ActionButton label={t("trakt.syncNow")} variant="text" disabled={isSyncing} onPress={() => void syncNow(db)} />
         </View>
       ) : null}
       {isAsking ? (
@@ -173,30 +171,31 @@ function SyncDialog({ onDismiss, onConfirm }: { onDismiss: () => void; onConfirm
   return (
     <Portal>
       <AppDialog visible onDismiss={onDismiss} style={[styles.dialog, { backgroundColor: colors.surfaceContainerHigh }]}>
-        <Dialog.Title>Keep in sync with Trakt?</Dialog.Title>
+        <Dialog.Title>{t("trakt.syncQuestion")}</Dialog.Title>
         <Dialog.Content style={styles.dialogText}>
           <Text style={line}>
-            First, Cinq gets your Trakt history and sends what Trakt is missing of your{" "}
-            {count(episodes, "watched episode")} and {count(watchedMovies.size, "movie")}. Nothing is removed.
+            {t("trakt.syncFirst", {
+              episodes: t("trakt.watchedEpisodes", { count: episodes }),
+              movies: t("common.movieCount", { count: watchedMovies.size }),
+            })}
           </Text>
           <Text style={line}>
-            After that, marking something as watched counts in both. Unmarking removes it from both, with every time you
-            watched it on Trakt.
+            {t("trakt.syncAfter")}
           </Text>
           <Text style={[styles.note, { color: colors.onSurfaceVariant }]}>
-            Your lists aren&apos;t synced.
+            {t("trakt.yourListsArentSynced")}
           </Text>
         </Dialog.Content>
         <Dialog.Actions>
-          <Button onPress={onDismiss}>Cancel</Button>
-          <Button onPress={onConfirm}>Turn on</Button>
+          <Button onPress={onDismiss}>{t("common.cancel")}</Button>
+          <Button onPress={onConfirm}>{t("trakt.turnOn")}</Button>
         </Dialog.Actions>
       </AppDialog>
     </Portal>
   );
 }
 
-const NOTHING_NEW = "Nothing new: Cinq already has all of it.";
+const NOTHING_NEW = t("trakt.nothingNew");
 const isNothingNew = (found: TraktPlan | null | undefined) => Boolean(found && isEmptyPlan(found));
 
 /** Adds lists and what was watched once, from the account or from the file people can download on Trakt. */
@@ -222,32 +221,32 @@ function ImportSection({ isConnected }: { isConnected: boolean }) {
     setProgress(0);
   };
 
-  let text = isConnected ? "Your lists, and what you watched." : "Connect your account first.";
-  if (reading.isPending) text = rows > 0 ? `Reading… ${count(rows, "entry", "entries")}` : "Reading…";
-  else if (reading.error) text = describe(reading.error, "Couldn't read your Trakt account. Try again.");
+  let text = isConnected ? t("trakt.importHint") : t("trakt.connectYourAccountFirst");
+  if (reading.isPending) text = rows > 0 ? t("trakt.readingEntries", { count: rows }) : t("trakt.reading");
+  else if (reading.error) text = describe(reading.error, t("trakt.couldntReadAccount"));
   else if (isNothingNew(reading.data)) text = NOTHING_NEW;
 
-  let fileText = "Export your data on trakt.tv, in Settings under Data, and choose the ZIP file here.";
-  if (picking.error) fileText = describe(picking.error, "Couldn't read this file. Try again.");
+  let fileText = t("trakt.importFileHint");
+  if (picking.error) fileText = describe(picking.error, t("trakt.couldntReadFile"));
   else if (isNothingNew(picking.data)) fileText = NOTHING_NEW;
 
   let result: string | null = null;
-  if (adding.isPending) result = `Adding… ${Math.floor(progress * 100)}%`;
-  else if (adding.error) result = "It stopped halfway. Import again to add the rest.";
-  else if (adding.isSuccess) result = "Added. Posters and dates come in while Cinq is open.";
+  if (adding.isPending) result = t("trakt.adding", { percent: Math.floor(progress * 100) });
+  else if (adding.error) result = t("trakt.importStopped");
+  else if (adding.isSuccess) result = t("trakt.importDone");
 
   return (
-    <Section title="Import once">
+    <Section title={t("trakt.importOnce")}>
       <Row
         icon="download"
-        title="From your account"
+        title={t("trakt.fromYourAccount")}
         subtitle={text}
         disabled={!isConnected}
         trailing={
           <MutationButton
             mutation={reading}
-            label="Import"
-            pendingLabel="Reading…"
+            label={t("common.import")}
+            pendingLabel={t("trakt.reading")}
             variant="tonal"
             disabled={isBusy || !isConnected}
             onPress={() => {
@@ -260,13 +259,13 @@ function ImportSection({ isConnected }: { isConnected: boolean }) {
       <Divider />
       <Row
         icon="folder"
-        title="From a file"
+        title={t("trakt.fromAFile")}
         subtitle={fileText}
         trailing={
           <MutationButton
             mutation={picking}
-            label="Choose"
-            pendingLabel="Reading…"
+            label={t("trakt.choose")}
+            pendingLabel={t("trakt.reading")}
             variant="tonal"
             disabled={isBusy}
             onPress={() => {
@@ -279,7 +278,7 @@ function ImportSection({ isConnected }: { isConnected: boolean }) {
       {result ? (
         <>
           <Divider />
-          <Row icon={adding.isSuccess ? "check" : "download"} title="Import" subtitle={result} />
+          <Row icon={adding.isSuccess ? "check" : "download"} title={t("common.import")} subtitle={result} />
         </>
       ) : null}
       {plan ? (
@@ -307,21 +306,21 @@ function CodeDialog({ code, onCancel }: { code: TraktCode; onCancel: () => void 
         onDismiss={onCancel}
         style={[styles.dialog, { backgroundColor: colors.surfaceContainerHigh }]}
       >
-        <Dialog.Title>Connect Trakt</Dialog.Title>
+        <Dialog.Title>{t("trakt.connectTrakt")}</Dialog.Title>
         <Dialog.Content style={styles.dialogText}>
           <Text style={[styles.line, { color: colors.onSurface }]}>
-            Open Trakt, check that it shows this code, and approve Cinq. Then come back here.
+            {t("trakt.codeHint")}
           </Text>
           <Text selectable style={[styles.code, { color: colors.primary }]}>
             {code.userCode}
           </Text>
           <Text style={[styles.note, { color: colors.onSurfaceVariant }]}>
-            Nothing on Trakt changes until you turn on Keep in sync.
+            {t("trakt.codeNote")}
           </Text>
         </Dialog.Content>
         <Dialog.Actions>
-          <Button onPress={onCancel}>Cancel</Button>
-          <Button onPress={() => void WebBrowser.openBrowserAsync(code.url)}>Open Trakt</Button>
+          <Button onPress={onCancel}>{t("common.cancel")}</Button>
+          <Button onPress={() => void WebBrowser.openBrowserAsync(code.url)}>{t("trakt.openTrakt")}</Button>
         </Dialog.Actions>
       </AppDialog>
     </Portal>
@@ -336,29 +335,29 @@ function PlanDialog({ plan, onDismiss, onConfirm }: { plan: TraktPlan; onDismiss
   return (
     <Portal>
       <AppDialog visible onDismiss={onDismiss} style={[styles.dialog, { backgroundColor: colors.surfaceContainerHigh }]}>
-        <Dialog.Title>Add this from Trakt?</Dialog.Title>
+        <Dialog.Title>{t("trakt.addThisFromTrakt")}</Dialog.Title>
         <Dialog.ScrollArea style={styles.dialogContent}>
           {lists.map((list) => (
             <Text key={list.id} style={line}>
-              {list.name}: {count(items.filter((item) => item.list_id === list.id).length, "title")}
+              {list.name}: {t("common.titles", { count: items.filter((item) => item.list_id === list.id).length })}
             </Text>
           ))}
           {watched_episodes.length > 0 ? (
-            <Text style={line}>{count(watched_episodes.length, "watched episode")}</Text>
+            <Text style={line}>{t("trakt.watchedEpisodes", { count: watched_episodes.length })}</Text>
           ) : null}
-          {watched_movies.length > 0 ? <Text style={line}>{count(watched_movies.length, "watched movie")}</Text> : null}
+          {watched_movies.length > 0 ? <Text style={line}>{t("trakt.watchedMovies", { count: watched_movies.length })}</Text> : null}
           <Text style={note}>
-            Nothing in Cinq is changed or removed. Your Trakt ratings aren&apos;t imported yet.
+            {t("trakt.importNote")}
           </Text>
           {plan.skipped > 0 ? (
             <Text style={note}>
-              {count(plan.skipped, "entry", "entries")} can&apos;t be added, mostly because TMDB doesn&apos;t have the title.
+              {t("trakt.skipped", { count: plan.skipped })}
             </Text>
           ) : null}
         </Dialog.ScrollArea>
         <Dialog.Actions>
-          <Button onPress={onDismiss}>Cancel</Button>
-          <Button onPress={onConfirm}>Add</Button>
+          <Button onPress={onDismiss}>{t("common.cancel")}</Button>
+          <Button onPress={onConfirm}>{t("trakt.add")}</Button>
         </Dialog.Actions>
       </AppDialog>
     </Portal>

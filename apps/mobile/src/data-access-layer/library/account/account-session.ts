@@ -1,5 +1,6 @@
 import { apiDelete } from "@/data-access-layer/api/client";
 import { confirmPassword, deleteCurrentUser, signOutUser } from "@/data-access-layer/auth/auth-api";
+import { t } from "@/locales/text";
 import { useOwnSettings } from "@/store/own-settings-store";
 import { openAccountSession, openPhoneSession, startSession, switchSession, whenReady, type Session } from "../jazz";
 import { shareSettings } from "../settings/settings-rows";
@@ -36,7 +37,7 @@ export async function joinAccount() {
     console.warn("[account] couldn't join", error);
     await account?.close();
     await signOutUser();
-    throw new AccountError("Couldn't reach your Cinq account, so nothing changed. Check your connection and try again.");
+    throw new AccountError(t("account.couldntReach"));
   }
   switchSession(account, true);
   try {
@@ -73,7 +74,7 @@ export async function leaveAccount() {
     await shareSettings({ db: library });
     await library.db.waitForSync({ timeoutMs: 10_000 });
   } catch {
-    throw new AccountError("Some changes aren't in your account yet. Connect to the internet, then sign out.");
+    throw new AccountError(t("account.unsavedChanges"));
   }
   await showPhone(account);
 }

@@ -7,6 +7,7 @@ import { useWindowSize } from "@/hooks/use-window-size";
 import { ExpandingSwitch } from "@/components/shared/ui/ExpandingSwitch";
 import { DISCOVER_TABS, SEARCH_PLACEHOLDER, type DiscoverHeaderProps } from "./DiscoverHeader.types";
 import { FilterButton } from "@/components/shared/ui/FilterButton";
+import { t } from "@/locales/text";
 
 /** iOS/web fallback for the Compose Discover header. Functional, not fancy. */
 export function DiscoverHeader(props: DiscoverHeaderProps) {
@@ -63,7 +64,7 @@ export function DiscoverHeader(props: DiscoverHeaderProps) {
             {account.user ? (
               <>
                 <Text style={[styles.menuItem, { color: colors.onSurfaceVariant }]}>
-                  {account.user.displayName || account.user.email || "Signed in"}
+                  {account.user.displayName || account.user.email || t("discover.signedIn")}
                 </Text>
                 <Pressable
                   onPress={() => {
@@ -71,7 +72,7 @@ export function DiscoverHeader(props: DiscoverHeaderProps) {
                     account.onSignOut();
                   }}
                 >
-                  <Text style={[styles.menuItem, { color: colors.onSurface }]}>Sign out</Text>
+                  <Text style={[styles.menuItem, { color: colors.onSurface }]}>{t("common.signOut")}</Text>
                 </Pressable>
               </>
             ) : (
@@ -83,7 +84,7 @@ export function DiscoverHeader(props: DiscoverHeaderProps) {
                 }}
               >
                 <Text style={[styles.menuItem, { color: colors.onSurface }]}>
-                  {account.available ? "Sign in" : "Sign in unavailable in this build"}
+                  {account.available ? t("common.signIn") : t("discover.signInUnavailable")}
                 </Text>
               </Pressable>
             )}

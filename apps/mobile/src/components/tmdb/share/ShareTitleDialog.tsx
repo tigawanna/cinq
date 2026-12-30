@@ -5,6 +5,7 @@ import { Button, Dialog, Portal } from "react-native-paper";
 import { AppDialog } from "@/components/shared/ui/AppDialog";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useWindowSize } from "@/hooks/use-window-size";
+import { t } from "@/locales/text";
 import { SHARE_CARD_SIZE, ShareCard, type ShareCardTitle } from "./ShareCard";
 import { sharePicture, takePicture } from "./share-picture";
 
@@ -45,7 +46,7 @@ export function ShareTitleDialog({
   return (
     <Portal>
       <AppDialog visible onDismiss={onClose} style={{ backgroundColor: colors.surfaceContainerHigh }}>
-        <Dialog.Title>Share</Dialog.Title>
+        <Dialog.Title>{t("share.share")}</Dialog.Title>
         <Dialog.Content style={styles.content}>
           <View style={[styles.preview, { width: size, height: size }]}>
             {/* Only looks smaller: the picture is taken of the card at its own size. */}
@@ -57,14 +58,14 @@ export function ShareTitleDialog({
               />
             </View>
           </View>
-          <Text style={[styles.message, { color: isError ? colors.error : colors.onSurfaceVariant }]}>
-            {isError ? "Couldn't share the picture. Try again, or share the link." : message}
+          <Text numberOfLines={5} style={[styles.message, { color: isError ? colors.error : colors.onSurfaceVariant }]}>
+            {isError ? t("share.couldntShare") : message}
           </Text>
         </Dialog.Content>
         <Dialog.Actions>
-          <Button onPress={onShareLink}>Link only</Button>
+          <Button onPress={onShareLink}>{t("share.linkOnly")}</Button>
           <Button disabled={!isReady || isPending} onPress={() => share()}>
-            Share
+            {t("share.share")}
           </Button>
         </Dialog.Actions>
       </AppDialog>

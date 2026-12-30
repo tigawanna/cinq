@@ -14,12 +14,13 @@ import { AccountError, joinAccount } from "@/data-access-layer/library/account/a
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { contentWidth } from "@/hooks/use-window-size";
 import { useAppForm } from "@/lib/tanstack/form";
+import { t } from "@/locales/text";
 
 const authSchema = z.object({
-  email: z.email("Enter a valid email"),
-  password: z.string().min(6, "At least 6 characters"),
+  email: z.email(t("auth.enterAValidEmail")),
+  password: z.string().min(6, t("auth.atLeast6Characters")),
   /** Sign-up only; stays empty when signing in. */
-  displayName: z.string().trim().max(60, "At most 60 characters"),
+  displayName: z.string().trim().max(60, t("auth.atMost60Characters")),
 });
 
 /**
@@ -60,24 +61,24 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
     >
       <ScrollView contentContainerStyle={[contentWidth.form, styles.content]} keyboardShouldPersistTaps="handled">
         <Text variant="headlineMedium" style={{ color: colors.onSurface }}>
-          {isSignUp ? "Create your account" : "Welcome back"}
+          {isSignUp ? t("auth.createYourAccount") : t("auth.welcomeBack")}
         </Text>
         <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
           {isSignUp
-            ? "The lists on this phone become part of your account, and show up on every phone you sign in on."
-            : "The lists on this phone are added to your account. Nothing in it is removed."}
+            ? t("auth.signUpHint")
+            : t("auth.signInHint")}
         </Text>
 
         {!available ? (
           <HelperText type="error" visible>
-            Firebase isn&apos;t configured for this build, so sign in is unavailable.
+            {t("auth.notConfigured")}
           </HelperText>
         ) : null}
 
         <View style={styles.fields}>
           {isSignUp ? (
             <form.AppField name="displayName">
-              {(field) => <field.TextField label="Name (optional)" autoComplete="name" />}
+              {(field) => <field.TextField label={t("auth.nameOptional")} autoComplete="name" />}
             </form.AppField>
           ) : null}
           <form.AppField name="email">{(field) => <field.EmailField />}</form.AppField>
@@ -95,12 +96,12 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
         ) : null}
 
         <form.AppForm>
-          <form.SubmitButton label={isSignUp ? "Create account" : "Sign in"} disabled={!available} />
+          <form.SubmitButton label={isSignUp ? t("auth.createAccount") : t("common.signIn")} disabled={!available} />
         </form.AppForm>
 
         <Link href={isSignUp ? "/signin" : "/signup"} replace asChild>
           <Button mode="text">
-            {isSignUp ? "Already have an account? Sign in" : "New here? Create an account"}
+            {isSignUp ? t("auth.haveAccount") : t("auth.newHereCreateAnAccount")}
           </Button>
         </Link>
       </ScrollView>

@@ -6,6 +6,7 @@ import { Glasses } from "@/components/shared/icons/Glasses";
 import { PosterWall } from "@/components/shared/ui/PosterWall";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { hasCinqServer } from "@/lib/env/client-env";
+import { t } from "@/locales/text";
 import { useDataSource } from "@/store/data-source-store";
 import { GetKeyButton, TmdbKeyForm } from "./TmdbKeyForm";
 
@@ -21,10 +22,8 @@ function ServerOption() {
     >
       <AppIcon name="cloud" size={24} color={colors.onSurfaceVariant} />
       <View style={styles.serverText}>
-        <Text style={[styles.serverTitle, { color: colors.onSurface }]}>Use the Cinq server instead</Text>
-        <Text style={[styles.serverSubtitle, { color: colors.onSurfaceVariant }]}>
-          No key needed. You can switch back in Settings.
-        </Text>
+        <Text style={[styles.serverTitle, { color: colors.onSurface }]}>{t("tmdbKey.useTheCinqServerInstead")}</Text>
+        <Text style={[styles.serverSubtitle, { color: colors.onSurfaceVariant }]}>{t("tmdbKey.useServerHint")}</Text>
       </View>
       <AppIcon name="chevron_right" size={24} color={colors.onSurfaceVariant} />
     </Pressable>
@@ -63,17 +62,15 @@ export function TmdbSetupScreen({
         <View style={styles.content}>
           <View style={styles.copy}>
             <Text accessibilityRole="header" style={[styles.title, { color: colors.onSurface }]}>
-              {rejected ? "Your key stopped working" : "Bring your own key"}
+              {rejected ? t("tmdbKey.yourKeyStoppedWorking") : t("tmdbKey.bringYourOwnKey")}
             </Text>
             <Text style={[styles.body, { color: colors.onSurfaceVariant }]}>
-              {rejected
-                ? "TMDB no longer accepts the key saved on this phone. Paste a new one to carry on."
-                : "Movies and shows come straight from TMDB, using a free key of your own. It stays on this phone."}
+              {rejected ? t("tmdbKey.keyStoppedHint") : t("tmdbKey.bringKeyHint")}
             </Text>
           </View>
           <View style={styles.form}>
-            <TmdbKeyForm submitLabel={rejected ? "Replace key" : "Start browsing"} />
-            <GetKeyButton label="Get a free key from TMDB" />
+            <TmdbKeyForm submitLabel={rejected ? t("tmdbKey.replaceKey") : t("tmdbKey.startBrowsing")} />
+            <GetKeyButton label={t("tmdbKey.getFreeKey")} />
           </View>
           {hasCinqServer ? <ServerOption /> : null}
         </View>

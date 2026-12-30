@@ -15,6 +15,7 @@ import {
 } from "@/data-access-layer/library/watchlist-queries";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { formatAgoInline } from "@/lib/format-ago";
+import { t } from "@/locales/text";
 import type { MediaLike } from "@/types/unified-media";
 import { ListNameDialog } from "../ListNameDialog";
 import { countTitles } from "../list-view-options";
@@ -35,8 +36,8 @@ export function QuickAdd() {
   if (naming) {
     return (
       <ListNameDialog
-        title="New watchlist"
-        submitLabel="Create and add"
+        title={t("common.newWatchlist")}
+        submitLabel={t("lists.createAndAdd")}
         onSubmit={(name) => create.mutateAsync({ name, media: naming })}
         onDismiss={close}
       />
@@ -83,7 +84,7 @@ function ListPicker({ media, anchor, onClose }: { media: MediaLike; anchor: Rect
 
   return (
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t("common.close")} />
       <Animated.View
         entering={FadeIn.duration(140)}
         exiting={FadeOut.duration(100)}
@@ -94,7 +95,7 @@ function ListPicker({ media, anchor, onClose }: { media: MediaLike; anchor: Rect
         ]}
       >
         <Text accessibilityRole="header" style={[styles.heading, { color: colors.onSurfaceVariant }]}>
-          Add to watchlist
+          {t("lists.addToWatchlist")}
         </Text>
         <ScrollView style={styles.lists} showsVerticalScrollIndicator={false}>
           {(showAll ? ordered : ordered.slice(0, SHORT)).map((list) => (
@@ -112,14 +113,14 @@ function ListPicker({ media, anchor, onClose }: { media: MediaLike; anchor: Rect
               android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
               style={styles.option}
             >
-              <Text style={[styles.name, { color: colors.onSurfaceVariant }]}>All lists ({ordered.length})</Text>
+              <Text style={[styles.name, { color: colors.onSurfaceVariant }]}>{t("lists.allLists", { number: ordered.length })}</Text>
               <AppIcon name="expand_more" size={22} color={colors.onSurfaceVariant} />
             </Pressable>
           ) : null}
         </ScrollView>
         {error ? (
           <Text accessibilityLiveRegion="polite" style={[styles.error, { color: colors.error }]}>
-            Couldn&apos;t update the list. Try again.
+            {t("lists.couldntUpdate")}
           </Text>
         ) : null}
         <Pressable
@@ -129,7 +130,7 @@ function ListPicker({ media, anchor, onClose }: { media: MediaLike; anchor: Rect
           style={[styles.create, { borderTopColor: colors.outlineVariant }]}
         >
           <AppIcon name="add" size={22} color={colors.primary} />
-          <Text style={[styles.name, { color: colors.primary }]}>New watchlist</Text>
+          <Text style={[styles.name, { color: colors.primary }]}>{t("common.newWatchlist")}</Text>
         </Pressable>
       </Animated.View>
     </View>
@@ -166,7 +167,7 @@ function ListOption({
           {list.name}
         </Text>
         <Text numberOfLines={1} style={[styles.detail, { color: colors.onSurfaceVariant }]}>
-          {list.last_added_at ? `Added ${formatAgoInline(list.last_added_at)} · ` : ""}
+          {list.last_added_at ? `${t("lists.addedAgo", { ago: formatAgoInline(list.last_added_at) })} · ` : ""}
           {countTitles(list.count)}
         </Text>
       </View>

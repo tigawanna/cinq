@@ -1,5 +1,6 @@
 import type { MediaType } from "@cinq/tmdb";
 import { addDays, atHour, formatDate, formatWeekday, localToday } from "@/lib/calendar-date";
+import { t } from "@/locales/text";
 import type { Library } from "../library";
 import { episodeKey, titleKey } from "../progress/keys";
 import { readEpisodes } from "../progress/progress-rows";
@@ -166,25 +167,37 @@ function readWanted(library: Library, today: string): WantedAlert[] {
 function describe(alert: WantedAlert, today: string, region: string): string {
   const isLate = alert.date < today;
   const releaseDay = formatWeekday(alert.release_date, today);
-  const day = isLate ? `since ${formatDate(alert.release_date, today)}` : `on ${releaseDay}`;
-  const country = alert.country && alert.country !== region ? ` (${alert.country} date)` : "";
+  const since = formatDate(alert.release_date, today);
+  const country =
+    alert.country && alert.country !== region ? ` ${t("release.countryDate", { country: alert.country })}` : "";
   switch (alert.kind) {
     case "soon":
-      return `Comes to theatres on ${releaseDay}${country}`;
+      return t("alerts.comesToTheatres", { day: releaseDay }) + country;
     case "theatres":
-      return `In theatres ${day}${country}`;
+      return (
+        (isLate ? t("release.inTheatresSince", { date: since }) : t("alerts.inTheatresOn", { day: releaseDay })) +
+        country
+      );
     case "digital":
-      return `On digital ${day}${country}`;
+      return (
+        (isLate ? t("release.onDigitalSince", { date: since }) : t("alerts.onDigitalOn", { day: releaseDay })) + country
+      );
     case "release":
-      return `Out ${day}`;
+      return isLate ? t("alerts.outSince", { date: since }) : t("alerts.outOn", { day: releaseDay });
     default: {
-      const { season, first_episode: first, last_episode: last } = alert;
+      const season = alert.season ?? 1;
+      const first = alert.first_episode ?? 1;
+      const last = alert.last_episode ?? first;
       const isOne = first === last;
-      const episodes = isOne ? `S${season} E${first}` : `S${season} E${first}–E${last}`;
-      if (isLate) return `${episodes} came out on ${formatDate(alert.date, today)}`;
-      if (first === 1) return `Season ${season} starts on ${releaseDay}`;
+      const episodes = isOne
+        ? t("progress.episodeCode", { season, episode: first })
+        : t("progress.episodeCodeRange", { season, first, last });
+      if (isLate) return t("alerts.cameOut", { episodes, date: formatDate(alert.date, today) });
+      if (first === 1) return t("alerts.seasonStarts", { season, day: releaseDay });
       // Not "is out": an American evening show comes hours after nine in the morning elsewhere.
-      return `${episodes} ${isOne ? "comes" : "come"} out on ${releaseDay}`;
+      return isOne
+        ? t("alerts.episodeComesOut", { episode: episodes, day: releaseDay })
+        : t("alerts.episodesComeOut", { episodes, day: releaseDay });
     }
   }
 }

@@ -1,5 +1,6 @@
 import type { MovieRelease, ShowProgress } from "@/data-access-layer/library/progress/progress-rows";
 import type { WatchlistItem } from "@/data-access-layer/library/lists";
+import { t } from "@/locales/text";
 
 /** A title in a list, with where you are in it. */
 export type ListRow = { item: WatchlistItem } & (
@@ -14,33 +15,40 @@ export interface ListSection {
   isDone: boolean;
 }
 
-const HEADINGS = ["Ready to watch", "In theatres", "Coming up", "No date yet", "Watched"] as const;
-type Heading = (typeof HEADINGS)[number];
+const HEADINGS = {
+  ready: t("lists.readyToWatch"),
+  in_theatres: t("release.inTheatresHeading"),
+  coming: t("release.comingUp"),
+  no_date: t("release.noDateYet"),
+  watched: t("common.watched"),
+};
+type Heading = keyof typeof HEADINGS;
+const ORDER = Object.keys(HEADINGS) as Heading[];
 
 function headingOf(row: ListRow): Heading {
   if (row.type === "tv") {
     switch (row.progress?.state) {
       case "ready":
-        return "Ready to watch";
+        return "ready";
       case "upcoming":
-        return "Coming up";
+        return "coming";
       case "finished":
-        return "Watched";
+        return "watched";
       default:
-        return "No date yet";
+        return "no_date";
     }
   }
-  if (row.progress?.is_watched) return "Watched";
+  if (row.progress?.is_watched) return "watched";
   switch (row.progress?.state) {
     case "digital":
     case "released":
-      return "Ready to watch";
+      return "ready";
     case "in_theatres":
-      return "In theatres";
+      return "in_theatres";
     case "coming":
-      return "Coming up";
+      return "coming";
     default:
-      return "No date yet";
+      return "no_date";
   }
 }
 
@@ -48,10 +56,12 @@ const nextDate = ({ type, progress }: ListRow) => (type === "tv" ? progress?.air
 
 /** What you can watch first, then what is coming by date. Inside a heading the order of `rows` stays. */
 export function listSections(rows: ListRow[]): ListSection[] {
-  const byHeading = new Map<Heading, ListRow[]>(HEADINGS.map((heading) => [heading, []]));
+  const byHeading = new Map<Heading, ListRow[]>(ORDER.map((heading) => [heading, []]));
   for (const row of rows) byHeading.get(headingOf(row))?.push(row);
-  byHeading.get("Coming up")?.sort((a, b) => nextDate(a).localeCompare(nextDate(b)));
-  return HEADINGS.map((title) => ({ title, data: byHeading.get(title) ?? [], isDone: title === "Watched" })).filter(
-    (section) => section.data.length > 0,
-  );
+  byHeading.get("coming")?.sort((a, b) => nextDate(a).localeCompare(nextDate(b)));
+  return ORDER.map((heading) => ({
+    title: HEADINGS[heading],
+    data: byHeading.get(heading) ?? [],
+    isDone: heading === "watched",
+  })).filter((section) => section.data.length > 0);
 }

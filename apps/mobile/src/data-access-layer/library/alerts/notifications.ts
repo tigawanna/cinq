@@ -1,6 +1,7 @@
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
 import { Platform } from "react-native";
+import { t } from "@/locales/text";
 import type { Notifier } from "./plan-alerts";
 
 const CHANNEL = "releases";
@@ -9,8 +10,8 @@ const CHANNEL = "releases";
 async function createChannel() {
   if (Platform.OS !== "android") return;
   await Notifications.setNotificationChannelAsync(CHANNEL, {
-    name: "Releases",
-    description: "New episodes, and movies that come to theatres or digital",
+    name: t("alerts.releases"),
+    description: t("alerts.channelDescription"),
     importance: AndroidImportance.DEFAULT,
   });
 }

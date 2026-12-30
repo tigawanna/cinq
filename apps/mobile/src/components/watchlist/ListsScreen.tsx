@@ -3,6 +3,7 @@ import { useIsFocused, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
 import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
@@ -17,6 +18,8 @@ import { createWatchlistMutation, useWatchlists } from "@/data-access-layer/libr
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { contentWidth, useWindowSize } from "@/hooks/use-window-size";
 import { formatAgoInline } from "@/lib/format-ago";
+import { t } from "@/locales/text";
+import { useLinesLeft } from "@/store/pasted-list-store";
 import { countTitles } from "./list-view-options";
 import { ListDetailScreen } from "./ListDetailScreen";
 import { ListNameDialog } from "./ListNameDialog";
@@ -84,13 +87,24 @@ function Lists({ openId, onOpen }: { openId: string | null; onOpen: (id: string)
   const cardHeight = 26 + Math.ceil(Math.max(78, 66 * fontScale));
   const [naming, setNaming] = useState(false);
   const untouched = isUntouched(lists);
+  const linesLeft = useLinesLeft();
+  const paste = () => router.push("/paste");
 
   return (
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
       <View style={[contentWidth.page, styles.header, { paddingTop: top + 16 }]}>
         <Text accessibilityRole="header" style={[styles.heading, { color: colors.onSurface }]}>
-          Your lists
+          {t("lists.yourLists")}
         </Text>
+        <Pressable
+          onPress={paste}
+          accessibilityRole="button"
+          accessibilityLabel={t("lists.pasteFromNotes")}
+          android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
+          style={[styles.paste, { backgroundColor: colors.surfaceContainerHigh }]}
+        >
+          <AppIcon name="content_paste" size={20} color={colors.onSurface} />
+        </Pressable>
         <Pressable
           onPress={() => setNaming(true)}
           accessibilityRole="button"
@@ -98,19 +112,38 @@ function Lists({ openId, onOpen }: { openId: string | null; onOpen: (id: string)
           style={[styles.newList, { backgroundColor: colors.primary }]}
         >
           <AppIcon name="add" size={20} color={colors.onPrimary} />
-          <Text style={[styles.newListLabel, { color: colors.onPrimary }]}>New list</Text>
+          <Text style={[styles.newListLabel, { color: colors.onPrimary }]}>{t("lists.newList")}</Text>
         </Pressable>
       </View>
+
+      {linesLeft > 0 ? (
+        <View style={[contentWidth.page, styles.continueRow]}>
+          <Pressable
+            onPress={paste}
+            accessibilityRole="button"
+            android_ripple={{ color: withAlpha(colors.onSecondaryContainer, 0.12) }}
+            style={[styles.continue, { backgroundColor: colors.secondaryContainer }]}
+          >
+            <AppIcon name="content_paste" size={20} color={colors.onSecondaryContainer} />
+            <Text style={[styles.continueText, { color: colors.onSecondaryContainer }]}>
+              {t("paste.continueList", { number: linesLeft })}
+            </Text>
+            <AppIcon name="chevron_right" size={24} color={colors.onSecondaryContainer} />
+          </Pressable>
+        </View>
+      ) : null}
 
       {untouched ? (
         <EmptyScreen
           icon="bookmark"
           tone="primary"
-          title="Your watchlist starts here"
-          message="Tap the bookmark on any poster and it waits for you here, stored on this phone."
-          actionLabel="Find something to watch"
+          title={t("lists.yourWatchlistStartsHere")}
+          message={t("lists.noListsHint")}
+          actionLabel={t("common.findSomethingToWatch")}
           onAction={() => router.navigate("/")}
-        />
+        >
+          <ActionButton label={t("lists.pasteAList")} variant="outlined" onPress={paste} />
+        </EmptyScreen>
       ) : (
         <GridList
           layout={{ columns, itemHeight: cardHeight, gap: GAP }}
@@ -133,8 +166,8 @@ function Lists({ openId, onOpen }: { openId: string | null; onOpen: (id: string)
 
       {naming ? (
         <ListNameDialog
-          title="New watchlist"
-          submitLabel="Create"
+          title={t("common.newWatchlist")}
+          submitLabel={t("common.create")}
           onSubmit={(name) => create({ name })}
           onDismiss={() => setNaming(false)}
         />
@@ -146,10 +179,10 @@ function Lists({ openId, onOpen }: { openId: string | null; onOpen: (id: string)
 function readyText(count: ReadyCount | undefined): string {
   if (!count) return "";
   const parts = [];
-  if (count.ready > 0) parts.push(`${count.ready} ready`);
-  if (count.in_theatres > 0) parts.push(`${count.in_theatres} in theatres`);
+  if (count.ready > 0) parts.push(t("lists.ready", { number: count.ready }));
+  if (count.in_theatres > 0) parts.push(t("lists.inTheatres", { number: count.in_theatres }));
   // Alone it has room to say more.
-  if (count.in_theatres === 0) return `${count.ready} ready to watch`;
+  if (count.in_theatres === 0) return t("lists.readyCount", { number: count.ready });
   return parts.join(" · ");
 }
 
@@ -185,7 +218,7 @@ function ListCard({
         </Text>
         <Text numberOfLines={1} style={[styles.detail, { color: colors.onSurfaceVariant }]}>
           {countTitles(list.count)}
-          {list.last_added_at ? ` · Added to ${formatAgoInline(list.last_added_at)}` : ""}
+          {list.last_added_at ? ` · ${t("lists.addedToAgo", { ago: formatAgoInline(list.last_added_at) })}` : ""}
         </Text>
         {nowText ? (
           <Text numberOfLines={1} style={[styles.now, { color: colors.primary }]}>
@@ -204,12 +237,26 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: 8,
     paddingLeft: 20,
     paddingRight: 16,
     paddingBottom: 12,
   },
-  heading: { fontSize: 28, fontWeight: "700", letterSpacing: -0.4 },
+  heading: { flex: 1, fontSize: 28, fontWeight: "700", letterSpacing: -0.4 },
+  paste: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  continueRow: { paddingHorizontal: PADDING, paddingBottom: 10 },
+  continue: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderRadius: 20,
+    paddingLeft: 16,
+    paddingRight: 12,
+    paddingVertical: 8,
+    overflow: "hidden",
+  },
+  continueText: { flex: 1, fontSize: 15, fontWeight: "600" },
   newList: {
     height: 44,
     flexDirection: "row",

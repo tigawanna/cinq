@@ -1,3 +1,5 @@
+import { t } from "@/locales/text";
+
 /**
  * Error codes the API can return, plus client-side codes for failures that
  * never reached it. Unknown server codes are kept as plain strings.
@@ -91,7 +93,7 @@ export async function apiErrorFromResponse(response: Response): Promise<ApiError
   return new ApiError({
     status: response.status,
     code: error?.code ?? DEFAULT_CODE_BY_STATUS[response.status] ?? `http_${response.status}`,
-    message: error?.message ?? `Request failed with status ${response.status}`,
+    message: error?.message ?? t("errors.requestFailed", { status: response.status }),
     retryAfter:
       typeof error?.retryAfter === "number"
         ? error.retryAfter

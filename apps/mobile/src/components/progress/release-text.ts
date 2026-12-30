@@ -1,11 +1,16 @@
 import type { MovieRelease, ShowProgress } from "@/data-access-layer/library/progress/progress-rows";
 import { daysBetween, formatDate, formatDay } from "@/lib/calendar-date";
+import { t } from "@/locales/text";
 
 /** The words for where a show or movie is. `region` is the country the user chose. */
 
 export function episodeRange(season: number, first: number, last = first): string {
-  const start = season === 0 ? `Special ${first}` : `S${season} E${first}`;
-  return last > first ? `${start}–${season === 0 ? "" : "E"}${last}` : start;
+  if (season === 0) {
+    return last > first ? t("progress.specialRange", { first, last }) : t("progress.special", { episode: first });
+  }
+  return last > first
+    ? t("progress.episodeCodeRange", { season, first, last })
+    : t("progress.episodeCode", { season, episode: first });
 }
 
 /** TMDB calls an episode without a title "Episode 4", which says nothing new. */
@@ -16,7 +21,7 @@ export function episodeName(name: string | null): string | null {
 const join = (...parts: (string | null | false | undefined)[]) => parts.filter(Boolean).join(" · ");
 
 export function countEpisodes(count: number): string {
-  return `${count} episode${count === 1 ? "" : "s"}`;
+  return t("progress.episodes", { count });
 }
 
 /** One episode with its name, or several that come out together without. */
@@ -31,17 +36,20 @@ export function showText(show: ShowProgress, today: string): { main: string; det
   const left = show.aired - show.watched;
   switch (state) {
     case "ready":
-      return { main: join(next, episodeName(show.episode_name)), detail: `${left} to watch` };
+      return { main: join(next, episodeName(show.episode_name)), detail: t("progress.leftToWatch", { number: left }) };
     case "upcoming": {
       const main = episodesText(season ?? 1, episode ?? 1, show.last_episode_that_day ?? 1, show.episode_name);
       return { main, detail: formatDay(air_date ?? today, today) };
     }
     case "waiting":
-      return { main: next || "You're up to date", detail: next ? "No date yet" : "Nothing new is announced" };
+      return {
+        main: next || t("progress.youreUpToDate"),
+        detail: next ? t("release.noDateYet") : t("progress.nothingNewIsAnnounced"),
+      };
     case "finished":
-      return { main: "Finished", detail: countEpisodes(show.watched) };
+      return { main: t("progress.finished"), detail: countEpisodes(show.watched) };
     default:
-      return { main: "Getting its episodes", detail: "Needs a connection the first time" };
+      return { main: t("progress.gettingItsEpisodes"), detail: t("progress.gettingEpisodesHint") };
   }
 }
 
@@ -52,37 +60,43 @@ export function movieText(movie: MovieRelease, today: string, region: string): {
   const digital = from(movie.digital_country, region);
   const digitalAhead =
     movie.digital_date && movie.digital_date > today
-      ? `On digital ${formatDate(movie.digital_date, today)}${digital}`
+      ? t("release.onDigital", { date: formatDate(movie.digital_date, today) }) + digital
       : "";
   switch (movie.state) {
     case "digital":
       return {
-        main: `On digital since ${formatDate(movie.digital_date ?? today, today)}${digital}`,
-        detail: movie.theatrical_date ? `In theatres ${formatDate(movie.theatrical_date, today)}${theatres}` : "",
+        main: t("release.onDigitalSince", { date: formatDate(movie.digital_date ?? today, today) }) + digital,
+        detail: movie.theatrical_date
+          ? t("release.inTheatres", { date: formatDate(movie.theatrical_date, today) }) + theatres
+          : "",
       };
     case "in_theatres":
       return {
-        main: `In theatres since ${formatDate(movie.theatrical_date ?? today, today)}${theatres}`,
-        detail: digitalAhead || "No digital date yet",
+        main: t("release.inTheatresSince", { date: formatDate(movie.theatrical_date ?? today, today) }) + theatres,
+        detail: digitalAhead || t("release.noDigitalDateYet"),
       };
     case "released": {
       const date = movie.theatrical_date ?? movie.first_date;
       return {
-        main: date ? `Released ${formatDate(date, today)}${movie.theatrical_date ? theatres : ""}` : "Released",
+        main: date
+          ? t("release.releasedOn", { date: formatDate(date, today) }) + (movie.theatrical_date ? theatres : "")
+          : t("release.released"),
         detail: digitalAhead,
       };
     }
     case "coming": {
       const date = movie.next_date ?? today;
       const days = daysBetween(today, date);
-      const detail = days === 1 ? "Tomorrow" : `In ${days} days`;
-      if (date === movie.theatrical_date) return { main: `In theatres ${formatDate(date, today)}${theatres}`, detail };
-      if (date === movie.digital_date) return { main: `On digital ${formatDate(date, today)}${digital}`, detail };
-      return { main: `Out ${formatDate(date, today)}`, detail };
+      const detail = days === 1 ? t("dates.tomorrow") : t("release.inDays", { count: days });
+      if (date === movie.theatrical_date)
+        return { main: t("release.inTheatres", { date: formatDate(date, today) }) + theatres, detail };
+      if (date === movie.digital_date)
+        return { main: t("release.onDigital", { date: formatDate(date, today) }) + digital, detail };
+      return { main: t("release.out", { date: formatDate(date, today) }), detail };
     }
     case "canceled":
-      return { main: "Canceled", detail: "" };
+      return { main: t("release.canceled"), detail: "" };
     default:
-      return { main: "Announced", detail: "No date yet" };
+      return { main: t("release.announced"), detail: t("release.noDateYet") };
   }
 }

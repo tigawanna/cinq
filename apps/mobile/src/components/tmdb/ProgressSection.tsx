@@ -19,6 +19,7 @@ import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { useToday } from "@/hooks/use-today";
 import { formatDate, formatDay } from "@/lib/calendar-date";
 import { useRegion } from "@/data-access-layer/library/settings/queries";
+import { t } from "@/locales/text";
 
 /**
  * Where you are in this title and what is coming. Reads what is on this phone, so for
@@ -51,22 +52,26 @@ function MovieRelease({ id }: { id: number }) {
   const { main } = movieText(movie, today, region);
   const isWatched = movie.is_watched;
   const dates = [
-    { label: "Theatres", date: movie.theatrical_date, country: movie.theatrical_country },
-    { label: "Digital", date: movie.digital_date, country: movie.digital_country },
+    { label: t("progress.theatres"), date: movie.theatrical_date, country: movie.theatrical_country },
+    { label: t("progress.digital"), date: movie.digital_date, country: movie.digital_country },
   ];
   return (
     <View style={[styles.card, { backgroundColor: colors.surfaceContainerLow }]}>
       <View style={styles.cardRow}>
         <View style={styles.cardText}>
-          <Text style={[styles.cardTitle, { color: colors.onSurface }]}>{isWatched ? "Watched" : main}</Text>
+          <Text style={[styles.cardTitle, { color: colors.onSurface }]}>{isWatched ? t("common.watched") : main}</Text>
           {dates.map(({ label, date, country }) => (
             <Text key={label} style={[styles.detail, { color: colors.onSurfaceVariant }]}>
-              {label}: {date ? formatDate(date, today) : "no date yet"}
-              {country && country !== region ? ` (${country} date)` : ""}
+              {label}: {date ? formatDate(date, today) : t("release.noDateYetInline")}
+              {country && country !== region ? ` ${t("release.countryDate", { country })}` : ""}
             </Text>
           ))}
         </View>
-        <TickButton isOn={isWatched} label="Watched" onPress={() => setWatched({ id, watched: !isWatched })} />
+        <TickButton
+          isOn={isWatched}
+          label={t("common.watched")}
+          onPress={() => setWatched({ id, watched: !isWatched })}
+        />
       </View>
     </View>
   );
@@ -81,7 +86,7 @@ function Show({ id, next }: { id: number; next: Episode | null }) {
       <NextEpisode id={id} next={next} />
       <View style={styles.section}>
         <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.onSurface }]}>
-          Seasons
+          {t("progress.seasons")}
         </Text>
         <View style={[styles.seasons, { backgroundColor: colors.surfaceContainerLow }]}>
           {seasons.map((season) => (
@@ -108,7 +113,7 @@ export function NextEpisode({ id, next }: { id: number; next: Episode | null }) 
     const name = episodeName(next.name);
     return (
       <View style={[styles.card, { backgroundColor: colors.surfaceContainerLow }]}>
-        <Text style={[styles.detail, { color: colors.onSurfaceVariant }]}>Next episode</Text>
+        <Text style={[styles.detail, { color: colors.onSurfaceVariant }]}>{t("progress.nextEpisode")}</Text>
         <Text style={[styles.cardTitle, { color: colors.onSurface }]}>
           {episodeRange(next.season_number, next.episode_number)}
           {name ? ` · ${name}` : ""}
@@ -130,7 +135,7 @@ export function NextEpisode({ id, next }: { id: number; next: Episode | null }) 
         {state === "ready" && season !== null && episode !== null ? (
           <TickButton
             isOn={false}
-            label={`Mark ${episodeRange(season, episode)} as watched`}
+            label={t("progress.markWatched", { episode: episodeRange(season, episode) })}
             onPress={() => setWatched({ showId: id, season, episode, watched: true })}
           />
         ) : null}
@@ -139,7 +144,7 @@ export function NextEpisode({ id, next }: { id: number; next: Episode | null }) 
         <>
           <ProgressBar value={watched} total={aired} />
           <Text style={[styles.detail, { color: colors.onSurfaceVariant }]}>
-            {watched} of {countEpisodes(aired)} watched
+            {t("progress.watchedOf", { watched, episodes: countEpisodes(aired) })}
           </Text>
         </>
       ) : null}
@@ -154,9 +159,10 @@ function SeasonRow({ showId, season }: { showId: number; season: SeasonProgress 
   const isAllWatched = season.watched > 0 && season.watched >= season.episode_count;
 
   let detail = countEpisodes(season.episode_count);
-  if (season.watched > 0) detail = `${season.watched} of ${detail} watched`;
+  if (season.watched > 0) detail = t("progress.watchedOf", { watched: season.watched, episodes: detail });
   else if (season.air_date) {
-    detail = `${detail} · ${season.air_date > today ? "from " : ""}${formatDate(season.air_date, today)}`;
+    const date = formatDate(season.air_date, today);
+    detail = `${detail} · ${season.air_date > today ? t("progress.fromDate", { date }) : date}`;
   }
   return (
     <Pressable

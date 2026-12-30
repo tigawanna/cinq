@@ -1,12 +1,13 @@
 import type { MediaType } from "@cinq/tmdb";
 import type { WatchlistItem } from "@/data-access-layer/library/lists";
+import { t } from "@/locales/text";
 
 export const LIST_SORTS = [
-  { value: "next", label: "What's next" },
-  { value: "added", label: "Recently added" },
-  { value: "title", label: "Title A–Z" },
-  { value: "year", label: "Release year" },
-  { value: "rating", label: "Rating" },
+  { value: "next", label: t("lists.whatsNext") },
+  { value: "added", label: t("lists.recentlyAdded") },
+  { value: "title", label: t("lists.titleAZ") },
+  { value: "year", label: t("lists.releaseYear") },
+  { value: "rating", label: t("lists.rating") },
 ] as const;
 
 export type ListSort = (typeof LIST_SORTS)[number]["value"];
@@ -22,7 +23,7 @@ export const DEFAULT_LIST_VIEW: ListView = { show: "all", sort: "next" };
 export const changedCount = (view: ListView) =>
   Number(view.show !== DEFAULT_LIST_VIEW.show) + Number(view.sort !== DEFAULT_LIST_VIEW.sort);
 
-export const countTitles = (count: number) => `${count} title${count === 1 ? "" : "s"}`;
+export const countTitles = (count: number) => t("common.titles", { count });
 
 /** Lower case and without accents, so "amelie" finds "Amélie". */
 const plain = (text: string) =>

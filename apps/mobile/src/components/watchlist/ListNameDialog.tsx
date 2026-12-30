@@ -7,8 +7,9 @@ import { z } from "zod";
 import { MAX_LIST_NAME } from "@/data-access-layer/library/lists";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useAppForm } from "@/lib/tanstack/form";
+import { t } from "@/locales/text";
 
-const nameSchema = z.object({ name: z.string().trim().min(1, "Give the list a name").max(MAX_LIST_NAME) });
+const nameSchema = z.object({ name: z.string().trim().min(1, t("lists.giveTheListAName")).max(MAX_LIST_NAME) });
 
 /** Asks for a list's name, to create or rename it. Closes itself once that is saved. */
 export function ListNameDialog({
@@ -56,7 +57,7 @@ export function ListNameDialog({
           <form.AppField name="name">
             {(field) => (
               <field.TextField
-                label="Name"
+                label={t("lists.name")}
                 autoFocus
                 maxLength={MAX_LIST_NAME}
                 autoCapitalize="sentences"
@@ -69,12 +70,12 @@ export function ListNameDialog({
           </form.AppField>
           {failed ? (
             <Text accessibilityLiveRegion="polite" style={[styles.error, { color: colors.error }]}>
-              Couldn&apos;t save the list. Try again.
+              {t("lists.couldntSave")}
             </Text>
           ) : null}
         </Dialog.Content>
         <Dialog.Actions>
-          <Button onPress={close}>Cancel</Button>
+          <Button onPress={close}>{t("common.cancel")}</Button>
           <form.AppForm>
             <form.SubmitButton label={submitLabel} />
           </form.AppForm>

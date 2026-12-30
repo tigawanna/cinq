@@ -12,6 +12,7 @@ import { AccountError, deleteAccount, leaveAccount } from "@/data-access-layer/l
 import { useSharedSettingsSwitch } from "@/data-access-layer/library/settings/queries";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { MutationButton } from "@/lib/tanstack/query/MutationButton";
+import { t } from "@/locales/text";
 import { useSignedIn } from "@/store/signed-in-store";
 import { Divider, Row, settingsStyles } from "./settings-ui";
 
@@ -29,9 +30,9 @@ export function AccountSection() {
       ) : (
         <Row
           icon="person"
-          title="Not signed in"
-          subtitle="Your lists are on this phone only. Sign in to have them on all your phones."
-          trailing={<ActionButton label="Sign in" variant="filled" onPress={() => router.push("/signin")} />}
+          title={t("account.notSignedIn")}
+          subtitle={t("account.notSignedInHint")}
+          trailing={<ActionButton label={t("common.signIn")} variant="filled" onPress={() => router.push("/signin")} />}
         />
       )}
     </View>
@@ -40,11 +41,12 @@ export function AccountSection() {
 
 function useSyncText() {
   const { link, pendingUploads, synced } = useSyncStatus();
-  if (synced) return "Everything is saved to your account.";
+  if (synced) return t("account.allSaved");
   const isOffline = link.state === "offline";
-  if (pendingUploads === 0) return isOffline ? "Offline. Nothing is waiting to be saved." : "Connecting…";
-  const changes = `${pendingUploads} change${pendingUploads === 1 ? "" : "s"}`;
-  return isOffline ? `Offline. ${changes} will be saved to your account later.` : `Saving ${changes}…`;
+  if (pendingUploads === 0) return isOffline ? t("account.offlineAllSaved") : t("account.connecting");
+  return isOffline
+    ? t("account.offlineChanges", { count: pendingUploads })
+    : t("account.savingChanges", { count: pendingUploads });
 }
 
 function SignedIn() {
@@ -54,7 +56,7 @@ function SignedIn() {
   const shared = useSharedSettingsSwitch();
   const [isDeleting, setIsDeleting] = useState(false);
   const leaving = useMutation({ networkMode: "always", mutationFn: leaveAccount });
-  const name = user?.displayName || user?.email || "Your account";
+  const name = user?.displayName || user?.email || t("account.yourAccount");
 
   return (
     <>
@@ -72,11 +74,11 @@ function SignedIn() {
       <Divider />
       <Row
         icon="settings"
-        title="Same settings on all your phones"
-        subtitle="Theme, colours and country. Turn it off to give this phone its own."
+        title={t("account.sameSettings")}
+        subtitle={t("account.sameSettingsHint")}
         trailing={
           <Switch
-            accessibilityLabel="Same settings on all your phones"
+            accessibilityLabel={t("account.sameSettings")}
             value={shared.isShared}
             disabled={shared.isPending}
             onValueChange={shared.setIsShared}
@@ -88,17 +90,17 @@ function SignedIn() {
       <Divider />
       <Row
         icon="logout"
-        title="Sign out"
+        title={t("common.signOut")}
         subtitle={
           leaving.error instanceof AccountError
             ? leaving.error.message
-            : "Your lists stay in your account, and leave this phone."
+            : t("account.signOutHint")
         }
         trailing={
           <MutationButton
             mutation={leaving}
-            label="Sign out"
-            pendingLabel="Signing out…"
+            label={t("common.signOut")}
+            pendingLabel={t("account.signingOut")}
             variant="tonal"
             onPress={() => leaving.mutate()}
           />
@@ -107,10 +109,10 @@ function SignedIn() {
       <Divider />
       <Row
         icon="delete"
-        title="Delete account"
-        subtitle="Deletes your account and everything in it, on all your phones."
+        title={t("account.deleteAccount")}
+        subtitle={t("account.deleteHint")}
         trailing={
-          <ActionButton label="Delete" variant="text" disabled={leaving.isPending} onPress={() => setIsDeleting(true)} />
+          <ActionButton label={t("common.delete")} variant="text" disabled={leaving.isPending} onPress={() => setIsDeleting(true)} />
         }
       />
       {isDeleting ? <DeleteAccountDialog onDismiss={() => setIsDeleting(false)} /> : null}
@@ -135,15 +137,14 @@ function DeleteAccountDialog({ onDismiss }: { onDismiss: () => void }) {
         onDismiss={close}
         style={[aboveKeyboard, { backgroundColor: colors.surfaceContainerHigh }]}
       >
-        <Dialog.Title>Delete your account?</Dialog.Title>
+        <Dialog.Title>{t("account.deleteYourAccount")}</Dialog.Title>
         <Dialog.Content style={styles.dialog}>
           <Text style={[styles.dialogText, { color: colors.onSurfaceVariant }]}>
-            Your lists, what you watched and your settings are deleted everywhere. This can&apos;t be undone. To keep a
-            copy, export your lists first.
+            {t("account.deleteWarning")}
           </Text>
           <TextInput
             mode="outlined"
-            label="Your password"
+            label={t("account.yourPassword")}
             value={password}
             onChangeText={setPassword}
             secureTextEntry
@@ -156,7 +157,7 @@ function DeleteAccountDialog({ onDismiss }: { onDismiss: () => void }) {
         </Dialog.Content>
         <Dialog.Actions>
           <Button onPress={close} disabled={deleting.isPending}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             textColor={colors.error}
@@ -167,7 +168,7 @@ function DeleteAccountDialog({ onDismiss }: { onDismiss: () => void }) {
               deleting.mutate(password);
             }}
           >
-            Delete everything
+            {t("account.deleteEverything")}
           </Button>
         </Dialog.Actions>
       </AppDialog>

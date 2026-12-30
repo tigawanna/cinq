@@ -15,13 +15,15 @@ import { prefetchTitles } from "@/data-access-layer/tmdb/prefetch";
 import { filmographyQueryOptions } from "@/data-access-layer/tmdb/query-options";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import type { ListOrientation, PosterLayout } from "@/hooks/use-responsive-list-view";
+import { t } from "@/locales/text";
 import { useDiscoverStore } from "@/store/discover-store";
 import { ACTOR_SORTS, actorTitles, DEFAULT_ACTOR_VIEW, type ActorView } from "./actor-titles";
 import { PersonPhoto } from "./PersonPhoto";
 
-const NOUN = { all: "title", movie: "movie", tv: "show" } as const;
-
-const countOf = (count: number, show: ActorView["show"]) => `${count} ${NOUN[show]}${count === 1 ? "" : "s"}`;
+function countOf(count: number, show: ActorView["show"]): string {
+  if (show === "all") return t("common.titles", { count });
+  return show === "movie" ? t("common.movieCount", { count }) : t("common.showCount", { count });
+}
 
 /** The movies and shows one actor has been in, together. */
 export function ActorTitles({
@@ -64,12 +66,15 @@ export function ActorTitles({
         contentContainerStyle={[titles.length > 0 && styles.content, { flexGrow: 1, paddingBottom: bottomInset }]}
         ListEmptyComponent={
           all.length === 0 ? (
-            <EmptyScreen title="No titles yet" message={`TMDB doesn't list a movie or show with ${actor.name}.`} />
+            <EmptyScreen title={t("discover.noTitlesYet")} message={t("discover.actorNoTitles", { name: actor.name })} />
           ) : (
             <EmptyScreen
-              title={view.show === "movie" ? "No movies" : "No shows"}
-              message={`${actor.name} has only been in ${view.show === "movie" ? "shows" : "movies"}.`}
-              actionLabel="Show everything"
+              title={view.show === "movie" ? t("discover.noMovies") : t("discover.noShows")}
+              message={view.show === "movie"
+                  ? t("discover.actorOnlyShows", { name: actor.name })
+                  : t("discover.actorOnlyMovies", { name: actor.name })
+              }
+              actionLabel={t("discover.showEverything")}
               onAction={() => setView({ show: DEFAULT_ACTOR_VIEW.show })}
             />
           )
@@ -106,7 +111,7 @@ function ActorBar({ actor, detail }: { actor: Person; detail: string }) {
       <Pressable
         onPress={() => setActor(null)}
         accessibilityRole="button"
-        accessibilityLabel={`Clear ${actor.name}`}
+        accessibilityLabel={t("discover.clearActor", { name: actor.name })}
         android_ripple={{ color: withAlpha(colors.onSurface, 0.12), borderless: true, radius: 24 }}
         style={styles.clear}
       >

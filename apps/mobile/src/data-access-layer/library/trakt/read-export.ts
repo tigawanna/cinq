@@ -1,5 +1,6 @@
 import { strFromU8, unzipSync } from "fflate";
 import { z } from "zod";
+import { t } from "@/locales/text";
 import { BackupError, type LibraryData } from "../backup/format";
 import { DEFAULT_LIST_ID, MAX_LIST_NAME, watchlistKey, type WatchlistItem } from "../lists";
 import { episodeKey } from "../progress/keys";
@@ -60,7 +61,7 @@ export interface TraktExport {
   skipped: number;
 }
 
-const NOT_TRAKT = "This isn't a Trakt export. Choose the ZIP file you downloaded from Trakt.";
+const NOT_TRAKT = t("trakt.notAnExport");
 
 function unpack(zip: Uint8Array): Map<string, unknown> {
   const files = new Map<string, unknown>();
@@ -83,7 +84,7 @@ function unpack(zip: Uint8Array): Map<string, unknown> {
   try {
     for (const [path, content] of Object.entries(unpacked)) files.set(nameOf(path), JSON.parse(strFromU8(content)));
   } catch {
-    throw new BackupError("This Trakt export is damaged. Download it again.");
+    throw new BackupError(t("trakt.exportDamaged"));
   }
   if (files.size === 0) throw new BackupError(NOT_TRAKT);
   return files;
@@ -114,7 +115,7 @@ export function readTraktFiles(files: ReadonlyMap<string, unknown>, now = Date.n
     const key = watchlistKey(media_type, id, list_id);
     // TMDB fills in the rest when Cinq asks it for the dates.
     const later = { poster_path: null, backdrop_path: null, release_date: null, vote_average: null };
-    if (!items.has(key)) items.set(key, { key, list_id, id, media_type, title: from.title ?? "Untitled", ...later, added_at });
+    if (!items.has(key)) items.set(key, { key, list_id, id, media_type, title: from.title ?? t("common.untitled"), ...later, added_at });
   };
   const addList = (id: string, name: string, pattern: RegExp, created_at = now) => {
     const before = items.size;
@@ -127,14 +128,14 @@ export function readTraktFiles(files: ReadonlyMap<string, unknown>, now = Date.n
     if (items.size > before) lists.set(id, { id, name: name.slice(0, MAX_LIST_NAME), created_at });
   };
 
-  addList(DEFAULT_LIST_ID, "Watchlist", FILES.watchlist, 0);
-  addList(FAVORITES_LIST_ID, "Favorites", FILES.favorites);
+  addList(DEFAULT_LIST_ID, t("trakt.watchlist"), FILES.watchlist, 0);
+  addList(FAVORITES_LIST_ID, t("trakt.favorites"), FILES.favorites);
   const names = new Map([...rows(FILES.lists, listInfo)].map((list) => [String(list.ids.trakt), list]));
   for (const name of files.keys()) {
     const id = FILES.list.exec(name)?.[1];
     if (!id) continue;
     const info = names.get(id);
-    addList(`trakt-${id}`, info?.name ?? "Trakt list", new RegExp(`^lists-list-${id}-.*\\.json$`), info?.created_at);
+    addList(`trakt-${id}`, info?.name ?? t("trakt.traktList"), new RegExp(`^lists-list-${id}-.*\\.json$`), info?.created_at);
   }
 
   // Watched twice: the last time counts, as on Trakt.
@@ -176,7 +177,7 @@ export function readTraktFiles(files: ReadonlyMap<string, unknown>, now = Date.n
       addItem(WATCHING_LIST_ID, "tv", show, last);
     }
   }
-  if (items.size > before) lists.set(WATCHING_LIST_ID, { id: WATCHING_LIST_ID, name: "Watching", created_at: now });
+  if (items.size > before) lists.set(WATCHING_LIST_ID, { id: WATCHING_LIST_ID, name: t("trakt.watching"), created_at: now });
 
   return {
     data: {

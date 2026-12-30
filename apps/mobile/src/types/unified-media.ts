@@ -1,4 +1,5 @@
 import { tmdbImageUrl, type MediaDetails, type MediaResult, type MediaType } from "@cinq/tmdb";
+import { t } from "@/locales/text";
 
 export type { MediaType } from "@cinq/tmdb";
 
@@ -29,7 +30,7 @@ export function getProfileUrl(path: string | null | undefined, size: ProfileSize
 }
 
 export function getDisplayTitle(item: MediaLike | MediaDetails): string {
-  return ("title" in item ? item.title : undefined) ?? ("name" in item ? item.name : undefined) ?? "Untitled";
+  return ("title" in item ? item.title : undefined) ?? ("name" in item ? item.name : undefined) ?? t("common.untitled");
 }
 
 export function getReleaseDate(item: MediaLike | MediaDetails): string | undefined {
@@ -44,7 +45,7 @@ export function getReleaseYear(item: MediaLike | MediaDetails): string | undefin
 }
 
 export function getMediaTypeLabel(type: MediaType): string {
-  return type === "movie" ? "Movie" : "TV";
+  return type === "movie" ? t("details.movie") : t("details.tv");
 }
 
 export function formatRating(vote: number | undefined): string | undefined {
@@ -56,5 +57,5 @@ export function formatRuntime(minutes: number | null | undefined): string | unde
   if (!minutes || minutes <= 0) return undefined;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+  return h > 0 ? t("details.hoursMinutes", { hours: h, minutes: m }) : t("details.minutes", { minutes: m });
 }

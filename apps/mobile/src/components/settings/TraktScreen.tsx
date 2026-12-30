@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { contentWidth } from "@/hooks/use-window-size";
+import { t } from "@/locales/text";
 import { TraktSections } from "./TraktSections";
 
 /** Trakt, opened from Settings. */
@@ -17,7 +18,7 @@ export function TraktScreen() {
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t("common.back")}
           android_ripple={{ color: withAlpha(colors.onSurface, 0.12), borderless: true, radius: 24 }}
           style={styles.back}
         >

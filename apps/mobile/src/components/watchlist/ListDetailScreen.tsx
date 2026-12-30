@@ -6,6 +6,7 @@ import { Button, Dialog, Portal } from "react-native-paper";
 import { GridList } from "@/components/shared/ui/GridList";
 import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
 import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
+import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { AppDialog } from "@/components/shared/ui/AppDialog";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Notices } from "@/components/progress/Notices";
@@ -42,6 +43,7 @@ import { useResponsiveListView } from "@/hooks/use-responsive-list-view";
 import { useToday } from "@/hooks/use-today";
 import { formatAgoInline } from "@/lib/format-ago";
 import { useRegion } from "@/data-access-layer/library/settings/queries";
+import { t } from "@/locales/text";
 import type { MediaLike } from "@/types/unified-media";
 import { listSections, type ListRow, type ListSection } from "./list-sections";
 import { changedCount, countTitles, DEFAULT_LIST_VIEW, LIST_SORTS, viewList } from "./list-view-options";
@@ -64,7 +66,7 @@ function toCard(item: WatchlistItem): Card {
   };
 }
 
-const SHOWING = { all: "Movies & shows", movie: "Movies", tv: "Shows" } as const;
+const SHOWING = { all: t("lists.moviesShows"), movie: t("common.movies"), tv: t("common.shows") } as const;
 
 /** One watchlist: search it, filter and sort it, rename or delete it. */
 export function ListDetailScreen({
@@ -99,9 +101,9 @@ export function ListDetailScreen({
     body = (
       <EmptyScreen
         icon="bookmark_border"
-        title="This list is gone"
-        message="It was deleted from this phone."
-        actionLabel="Your lists"
+        title={t("lists.thisListIsGone")}
+        message={t("lists.deletedHint")}
+        actionLabel={t("lists.yourLists")}
         onAction={() => router.navigate("/lists")}
       />
     );
@@ -114,7 +116,7 @@ export function ListDetailScreen({
           <Pressable
             onPress={goBack}
             accessibilityRole="button"
-            accessibilityLabel="Back"
+            accessibilityLabel={t("common.back")}
             android_ripple={{ color: withAlpha(colors.onSurface, 0.12), borderless: true, radius: 24 }}
             style={styles.topBarButton}
           >
@@ -130,7 +132,7 @@ export function ListDetailScreen({
               </Text>
               <Text numberOfLines={1} style={[styles.facts, { color: colors.onSurfaceVariant }]}>
                 {countTitles(list.count)}
-                {list.last_added_at ? ` · Added to ${formatAgoInline(list.last_added_at)}` : ""}
+                {list.last_added_at ? ` · ${t("lists.addedToAgo", { ago: formatAgoInline(list.last_added_at) })}` : ""}
               </Text>
             </>
           ) : null}
@@ -138,15 +140,20 @@ export function ListDetailScreen({
         {list ? (
           <View style={styles.menu}>
             <OverflowMenu
-              label="List options"
+              label={t("lists.listOptions")}
               items={[
-                { label: "Rename list", icon: "edit", onPress: () => setDialog("rename") },
                 {
-                  label: inGrid ? "List view" : "Grid view",
+                  label: t("lists.pasteTitles"),
+                  icon: "content_paste",
+                  onPress: () => router.push({ pathname: "/paste", params: { listId: id } }),
+                },
+                { label: t("lists.renameList"), icon: "edit", onPress: () => setDialog("rename") },
+                {
+                  label: inGrid ? t("lists.listView") : t("lists.gridView"),
                   icon: inGrid ? "view_list" : "view_module",
                   onPress: layout.toggleOrientation,
                 },
-                { label: "Delete list", icon: "delete", destructive: true, onPress: () => setDialog("delete") },
+                { label: t("lists.deleteList"), icon: "delete", destructive: true, onPress: () => setDialog("delete") },
               ]}
             />
           </View>
@@ -157,8 +164,8 @@ export function ListDetailScreen({
 
       {list && dialog === "rename" ? (
         <ListNameDialog
-          title="Rename list"
-          submitLabel="Save"
+          title={t("lists.renameList")}
+          submitLabel={t("common.save")}
           initialName={list.name}
           onSubmit={(name) => rename({ id, name })}
           onDismiss={() => setDialog(null)}
@@ -171,25 +178,25 @@ export function ListDetailScreen({
             onDismiss={() => setDialog(null)}
             style={{ backgroundColor: colors.surfaceContainerHigh }}
           >
-            <Dialog.Title>Delete “{list.name}”?</Dialog.Title>
+            <Dialog.Title>{t("lists.deleteQuestion", { list: list.name })}</Dialog.Title>
             <Dialog.Content>
               <Text style={[styles.dialogText, { color: colors.onSurfaceVariant }]}>
                 {list.count > 0
-                  ? `The list and its ${countTitles(list.count)} are removed from this phone. Titles in your other lists stay there.`
-                  : "The list is removed from this phone."}
+                  ? t("lists.deleteWithTitles", { count: list.count })
+                  : t("lists.deleteEmptyList")}
               </Text>
               {remove.isError ? (
-                <Text style={[styles.dialogText, { color: colors.error }]}>Couldn&apos;t delete it. Try again.</Text>
+                <Text style={[styles.dialogText, { color: colors.error }]}>{t("lists.couldntDeleteItTryAgain")}</Text>
               ) : null}
             </Dialog.Content>
             <Dialog.Actions>
-              <Button onPress={() => setDialog(null)}>Cancel</Button>
+              <Button onPress={() => setDialog(null)}>{t("common.cancel")}</Button>
               <Button
                 textColor={colors.error}
                 disabled={remove.isPending}
                 onPress={() => remove.mutate(id, { onSuccess: goBack })}
               >
-                Delete
+                {t("common.delete")}
               </Button>
             </Dialog.Actions>
           </AppDialog>
@@ -257,7 +264,7 @@ function ListTitles({
       const { id: showId, season, episode } = row.progress;
       setEpisodeWatched({ showId, season, episode, watched: true });
       setLastChange({
-        label: `${title} ${episodeRange(season, episode)} watched`,
+        label: t("progress.isWatched", { title: `${title} ${episodeRange(season, episode)}` }),
         undo: () => setEpisodeWatched({ showId, season, episode, watched: false }),
       });
       return;
@@ -266,14 +273,14 @@ function ListTitles({
     const watched = !row.progress?.is_watched;
     setMovieWatched({ id, watched });
     setLastChange({
-      label: watched ? `${title} watched` : `${title} not watched`,
+      label: watched ? t("progress.isWatched", { title }) : t("lists.notWatched", { title }),
       undo: () => setMovieWatched({ id, watched: !watched }),
     });
   };
 
   const removeRow = ({ item }: ListRow) => {
     toggleInList({ media: toCard(item), listId: list.id });
-    setLastChange({ label: `${item.title} removed from ${list.name}`, undo: () => restoreToList(item) });
+    setLastChange({ label: t("lists.removedFrom", { title: item.title, list: list.name }), undo: () => restoreToList(item) });
   };
 
   // A show opens on its episodes, a movie on its details.
@@ -286,7 +293,7 @@ function ListTitles({
     items.length > 0 ? (
       <View style={styles.summary}>
         <ViewSummary
-          parts={narrowed ? [`${cards.length} of ${items.length} match`] : [sortLabel, SHOWING[view.show]]}
+          parts={narrowed ? [t("lists.matching", { number: cards.length, total: items.length })] : [sortLabel, SHOWING[view.show]]}
         />
       </View>
     ) : undefined;
@@ -296,17 +303,23 @@ function ListTitles({
       <EmptyScreen
         icon="bookmark"
         tone="primary"
-        title="Nothing in this list yet"
-        message="Tap the bookmark on a poster and tick this list."
-        actionLabel="Find something to watch"
+        title={t("lists.nothingInThisListYet")}
+        message={t("lists.emptyListHint")}
+        actionLabel={t("common.findSomethingToWatch")}
         onAction={() => router.navigate("/")}
-      />
+      >
+        <ActionButton
+          label={t("lists.pasteTitles")}
+          variant="outlined"
+          onPress={() => router.push({ pathname: "/paste", params: { listId: list.id } })}
+        />
+      </EmptyScreen>
     ) : (
       <EmptyScreen
         icon="search"
-        title="No match in this list"
-        message="Try another search, or show all titles again."
-        actionLabel="Show all"
+        title={t("lists.noMatchInThisList")}
+        message={t("lists.noMatchHint")}
+        actionLabel={t("lists.showAll")}
         onAction={() => {
           setSearch("");
           setView(DEFAULT_LIST_VIEW);
@@ -323,9 +336,9 @@ function ListTitles({
             <TextInput
               value={search}
               onChangeText={setSearch}
-              placeholder={`Search ${countTitles(list.count)}`}
+              placeholder={t("lists.search", { name: countTitles(list.count) })}
               placeholderTextColor={colors.onSurfaceVariant}
-              accessibilityLabel={`Search ${list.name}`}
+              accessibilityLabel={t("lists.search", { name: list.name })}
               autoCapitalize="none"
               returnKeyType="search"
               style={[styles.searchInput, { color: colors.onSurface }]}
@@ -335,7 +348,7 @@ function ListTitles({
                 onPress={() => setSearch("")}
                 hitSlop={12}
                 accessibilityRole="button"
-                accessibilityLabel="Clear search"
+                accessibilityLabel={t("common.clearSearch")}
               >
                 <AppIcon name="close" size={20} color={colors.onSurfaceVariant} />
               </Pressable>

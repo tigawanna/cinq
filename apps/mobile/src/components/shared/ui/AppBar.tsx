@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import { t } from "@/locales/text";
 import type { AppBarProps } from "./AppBar.types";
 
 export function AppBar({ title, onBack }: AppBarProps) {
@@ -10,7 +11,7 @@ export function AppBar({ title, onBack }: AppBarProps) {
   return (
     <View style={[styles.bar, { paddingTop: top, backgroundColor: colors.surface }]}>
       {onBack ? (
-        <Pressable onPress={onBack} hitSlop={8} style={styles.back} accessibilityLabel="Back">
+        <Pressable onPress={onBack} hitSlop={8} style={styles.back} accessibilityLabel={t("common.back")}>
           <AppIcon name="arrow_back" color={colors.onSurface} />
         </Pressable>
       ) : null}

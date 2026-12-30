@@ -1,4 +1,5 @@
 import { Snackbar } from "react-native-paper";
+import { t } from "@/locales/text";
 
 export interface Undoable {
   label: string;
@@ -12,7 +13,7 @@ export function UndoBar({ last, bottom, onDismiss }: { last: Undoable | null; bo
       visible={last !== null}
       onDismiss={onDismiss}
       duration={5000}
-      action={{ label: "Undo", onPress: () => last?.undo() }}
+      action={{ label: t("app.undo"), onPress: () => last?.undo() }}
       wrapperStyle={{ bottom }}
     >
       {last?.label ?? ""}

@@ -4,6 +4,7 @@ import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { RNChip } from "@/components/shared/ui/RNChip";
 import { Spinner } from "@/components/shared/ui/Spinner";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import { t } from "@/locales/text";
 import { toRows, type FilterSection, type FilterSheetProps } from "./FilterSheet.types";
 
 /** iOS/web fallback: a plain RN modal sheet with the same filters. */
@@ -13,7 +14,7 @@ export function FilterSheet({ title, sections, canReset, onReset, onDismiss }: F
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onDismiss}>
       <Pressable
-        accessibilityLabel="Close filters"
+        accessibilityLabel={t("filters.closeFilters")}
         style={[styles.backdrop, { backgroundColor: `${colors.scrim.slice(0, 7)}66` }]}
         onPress={onDismiss}
       />
@@ -22,7 +23,7 @@ export function FilterSheet({ title, sections, canReset, onReset, onDismiss }: F
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.titleRow}>
             <Text style={[styles.title, { color: colors.onSurface }]}>{title}</Text>
-            <ActionButton label="Reset" variant="text" disabled={!canReset} onPress={onReset} />
+            <ActionButton label={t("filters.reset")} variant="text" disabled={!canReset} onPress={onReset} />
           </View>
           {sections.map((section) => (
             <View key={section.title} style={styles.section}>
@@ -41,7 +42,7 @@ export function FilterSheet({ title, sections, canReset, onReset, onDismiss }: F
 function Options({ section }: { section: FilterSection }) {
   const { colors } = useAppTheme();
   if (section.state === "loading") return <Spinner size="small" />;
-  if (section.state === "error") return <Text style={{ color: colors.error }}>Couldn&apos;t load these.</Text>;
+  if (section.state === "error") return <Text style={{ color: colors.error }}>{t("filters.couldntLoadThese")}</Text>;
   return toRows(section).map((row, index) => (
     <View key={index} style={styles.row}>
       {row.map(({ key, ...option }) => (

@@ -3,6 +3,7 @@ import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { useAlertsSwitch } from "@/data-access-layer/library/alerts/queries";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import { t } from "@/locales/text";
 
 /** Offers release alerts once. The phone's own question only follows after "Turn on". */
 export function AlertsCard() {
@@ -13,13 +14,11 @@ export function AlertsCard() {
     <View style={[styles.card, { backgroundColor: colors.secondaryContainer }]}>
       <View style={styles.row}>
         <AppIcon name="notifications_active" size={24} color={colors.onSecondaryContainer} />
-        <Text style={[styles.text, { color: colors.onSecondaryContainer }]}>
-          Get an alert when something you saved comes out: new episodes, and movies in theatres or on digital.
-        </Text>
+        <Text style={[styles.text, { color: colors.onSecondaryContainer }]}>{t("alerts.turnOnHint")}</Text>
       </View>
       <View style={styles.actions}>
-        <ActionButton label="Not now" variant="text" disabled={isPending} onPress={() => setIsOn(false)} />
-        <ActionButton label="Turn on" disabled={isPending} onPress={() => setIsOn(true)} />
+        <ActionButton label={t("common.notNow")} variant="text" disabled={isPending} onPress={() => setIsOn(false)} />
+        <ActionButton label={t("alerts.turnOn")} disabled={isPending} onPress={() => setIsOn(true)} />
       </View>
     </View>
   );

@@ -2,6 +2,7 @@ import type { Person } from "@cinq/tmdb";
 import { useQuery } from "@tanstack/react-query";
 import { FilterSheet } from "@/components/shared/ui/FilterSheet";
 import { filmographyQueryOptions } from "@/data-access-layer/tmdb/query-options";
+import { t } from "@/locales/text";
 import { useDiscoverStore } from "@/store/discover-store";
 import { ACTOR_SORTS, changedActorFilters, DEFAULT_ACTOR_VIEW } from "./actor-titles";
 
@@ -12,16 +13,16 @@ export function ActorFiltersSheet({ actor, onDismiss }: { actor: Person; onDismi
   const titles = data?.results ?? [];
   const movies = titles.filter((title) => title.media_type === "movie").length;
   const shows = [
-    { value: "all", label: `All ${titles.length}` },
-    { value: "movie", label: `Movies ${movies}` },
-    { value: "tv", label: `Shows ${titles.length - movies}` },
+    { value: "all", label: t("filters.all", { number: titles.length }) },
+    { value: "movie", label: t("filters.movies", { number: movies }) },
+    { value: "tv", label: t("filters.shows", { number: titles.length - movies }) },
   ] as const;
   return (
     <FilterSheet
-      title={`Filter ${actor.name}`}
+      title={t("discover.filterActor", { name: actor.name })}
       sections={[
         {
-          title: "Show",
+          title: t("discover.show"),
           options: shows.map(({ value, label }) => ({
             key: value,
             label,
@@ -30,7 +31,7 @@ export function ActorFiltersSheet({ actor, onDismiss }: { actor: Person; onDismi
           })),
         },
         {
-          title: "Sort by",
+          title: t("common.sortBy"),
           options: ACTOR_SORTS.map(({ value, label }) => ({
             key: value,
             label,

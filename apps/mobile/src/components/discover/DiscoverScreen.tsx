@@ -13,6 +13,7 @@ import { activeFilterCount, useDiscoverStore } from "@/store/discover-store";
 import { useCatalogueAccess } from "@/store/data-source-store";
 import { TmdbSetupScreen } from "@/components/tmdb/TmdbSetupScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
+import { t } from "@/locales/text";
 import { changedActorFilters } from "./actor-titles";
 import { ActorFiltersSheet } from "./ActorFiltersSheet";
 import { ActorTitles } from "./ActorTitles";
@@ -60,13 +61,7 @@ function Discover() {
     if (searching) body = <PeopleResults query={debouncedQuery} />;
     else if (actor) body = <ActorTitles key={actor.id} actor={actor} {...layout} />;
     else {
-      body = (
-        <EmptyScreen
-          icon="person"
-          title="Who do you want to watch?"
-          message="Search an actor to see their movies and shows, then save the ones you like."
-        />
-      );
+      body = <EmptyScreen icon="person" title={t("discover.actorPrompt")} message={t("discover.actorPromptHint")} />;
     }
   } else if (searching) body = <SearchResults query={debouncedQuery} type={tab} {...layout} />;
   else {

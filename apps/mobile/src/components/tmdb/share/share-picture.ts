@@ -1,4 +1,5 @@
 import type { HostInstance } from "react-native";
+import { t } from "@/locales/text";
 
 /** Pixels. Square, so no app crops it. */
 const PICTURE_SIZE = 1080;
@@ -27,7 +28,7 @@ export async function sharePicture(picture: string, message: string): Promise<vo
     filename: "cinq-now-watching",
     useInternalStorage: true,
     message,
-    title: "Share",
+    title: t("share.share"),
     failOnCancel: false,
   });
 }

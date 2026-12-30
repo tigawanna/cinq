@@ -25,6 +25,7 @@ export const composeIcons = {
   task_alt: require("../../../../assets/icons/task_alt.xml"),
   edit: require("../../../../assets/icons/edit.xml"),
   delete: require("../../../../assets/icons/delete.xml"),
+  content_paste: require("../../../../assets/icons/content_paste.xml"),
 } as const;
 
 /** Icons available to Compose `<Icon>` (need a vector drawable in /assets/icons). */
@@ -56,6 +57,7 @@ export const vectorIconNames = {
   task_alt: "task-alt",
   edit: "edit",
   delete: "delete-outline",
+  content_paste: "content-paste",
   settings: "settings",
   palette: "palette",
   dark_mode: "dark-mode",

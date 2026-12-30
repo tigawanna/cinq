@@ -1,3 +1,5 @@
+import { t, texts } from "@/locales/text";
+
 /**
  * Calendar dates as text, YYYY-MM-DD, like TMDB's air and release dates. They have no
  * time and no zone, so they are compared as text. Only `localToday` looks at the
@@ -31,22 +33,7 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((atHour(to, 12).getTime() - atHour(from, 12).getTime()) / 86_400_000);
 }
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const LONG_MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+const { weekdays: WEEKDAYS, shortMonths: MONTHS, months: LONG_MONTHS } = texts.dates;
 
 /** "9 Jan", with the year unless it is this year's. */
 export function formatDate(date: string, today: string): string {
@@ -62,9 +49,9 @@ export const formatWeekday = (date: string, today: string) =>
 /** "Today", "Tomorrow", "Yesterday", "Saturday 9 Jan" within two weeks, and a date after that. */
 export function formatDay(date: string, today: string): string {
   const days = daysBetween(today, date);
-  if (days === 0) return "Today";
-  if (days === 1) return "Tomorrow";
-  if (days === -1) return "Yesterday";
+  if (days === 0) return t("dates.today");
+  if (days === 1) return t("dates.tomorrow");
+  if (days === -1) return t("dates.yesterday");
   if (days > 1 && days < 14) return formatWeekday(date, today);
   return formatDate(date, today);
 }

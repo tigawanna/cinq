@@ -5,6 +5,7 @@ import { TickButton } from "@/components/progress/TickButton";
 import { TitleRow } from "@/components/progress/TitleRow";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
+import { t } from "@/locales/text";
 import type { ListRow } from "./list-sections";
 
 function textOf(row: ListRow, today: string, region: string): { main: string; detail: string } {
@@ -19,12 +20,15 @@ export function tickOf(row: ListRow): { isOn: boolean; label: string } | null {
   if (row.type === "tv") {
     const { state, season, episode } = row.progress;
     if (state !== "ready") return null;
-    return { isOn: false, label: `${title} ${episodeRange(season ?? 1, episode ?? 1)} watched` };
+    return {
+      isOn: false,
+      label: t("progress.isWatched", { title: `${title} ${episodeRange(season ?? 1, episode ?? 1)}` }),
+    };
   }
   const { state, is_watched } = row.progress;
   const isOut = state === "digital" || state === "released" || state === "in_theatres";
   if (!isOut && !is_watched) return null;
-  return { isOn: is_watched, label: `${title} watched` };
+  return { isOn: is_watched, label: t("progress.isWatched", { title }) };
 }
 
 /** A title in a list: where you are in it, a tick, and a button to take it out of the list. */
@@ -65,7 +69,7 @@ export function WatchRow({
             onPress={onRemove}
             hitSlop={{ top: 10, right: 14, left: 10, bottom: 2 }}
             accessibilityRole="button"
-            accessibilityLabel={`Remove ${item.title} from ${listName}`}
+            accessibilityLabel={t("lists.removeFrom", { title: item.title, list: listName })}
             android_ripple={{ color: withAlpha(colors.onSurface, 0.12), borderless: true, radius: 20 }}
             style={styles.remove}
           >

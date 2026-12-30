@@ -19,6 +19,7 @@ import {
 import { composeIcons } from "@/components/shared/icons/app-icons";
 import { AppHost } from "@/components/shared/ui/AppHost";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import { t } from "@/locales/text";
 import { toRows, type FilterOption, type FilterSection, type FilterSheetProps } from "./FilterSheet.types";
 
 function Chip({ label, selected, onPress }: FilterOption) {
@@ -57,7 +58,7 @@ function Options({ section }: { section: FilterSection }) {
         {section.state === "loading" ? (
           <LoadingIndicator color={colors.primary} />
         ) : (
-          <Text color={colors.error}>Couldn&apos;t load these.</Text>
+          <Text color={colors.error}>{t("filters.couldntLoadThese")}</Text>
         )}
       </Column>
     );
@@ -94,7 +95,7 @@ export function FilterSheet({ title, sections, canReset, onReset, onDismiss }: F
               {title}
             </Text>
             <TextButton onClick={onReset} enabled={canReset} colors={{ contentColor: colors.primary }}>
-              <Text>Reset</Text>
+              <Text>{t("filters.reset")}</Text>
             </TextButton>
           </Row>
           {sections.map((section) => (

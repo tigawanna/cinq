@@ -11,6 +11,7 @@ import { useChangeSettings, useRegion } from "@/data-access-layer/library/settin
 import { phoneRegion } from "@/data-access-layer/library/settings/settings-rows";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { COUNTRIES, countryName } from "@/lib/countries";
+import { t } from "@/locales/text";
 import { Divider, Row, Section } from "./settings-ui";
 
 /** Alerts for saved titles, and whose release dates to use. */
@@ -21,21 +22,21 @@ export function ReleasesSection() {
   const [isChoosing, setIsChoosing] = useState(false);
 
   return (
-    <Section title="Releases">
+    <Section title={t("settings.releases")}>
       <Row
         icon="notifications"
-        title="Alerts"
+        title={t("settings.alerts")}
         subtitle={
           isBlocked
-            ? "Your phone's settings block notifications from Cinq."
-            : "New episodes, and saved movies that come to theatres or digital"
+            ? t("settings.alertsBlocked")
+            : t("settings.alertsHint")
         }
         trailing={
           isBlocked ? (
-            <ActionButton label="Allow" variant="text" onPress={() => void Linking.openSettings()} />
+            <ActionButton label={t("settings.allow")} variant="text" onPress={() => void Linking.openSettings()} />
           ) : (
             <Switch
-              accessibilityLabel="Release alerts"
+              accessibilityLabel={t("settings.releaseAlerts")}
               value={isOn}
               disabled={isPending}
               onValueChange={setIsOn}
@@ -53,11 +54,11 @@ export function ReleasesSection() {
       >
         <Row
           icon="public"
-          title="Release dates for"
+          title={t("settings.releaseDatesFor")}
           subtitle={
             region === FALLBACK_COUNTRY
               ? countryName(region)
-              : `${countryName(region)}. If TMDB has no date there, you see the one for the United States.`
+              : t("settings.regionFallback", { country: countryName(region) })
           }
           trailing={<AppIcon name="chevron_right" size={24} color={colors.onSurfaceVariant} />}
         />
@@ -71,11 +72,11 @@ function CountryDialog({ onDismiss }: { onDismiss: () => void }) {
   const { colors } = useAppTheme();
   const { region } = useSettings();
   const change = useChangeSettings();
-  const options = [{ code: null, name: `Same as this phone (${countryName(phoneRegion())})` }, ...COUNTRIES];
+  const options = [{ code: null, name: t("settings.sameCountryAsPhone", { country: countryName(phoneRegion()) }) }, ...COUNTRIES];
   return (
     <Portal>
       <AppDialog visible onDismiss={onDismiss} style={[styles.dialog, { backgroundColor: colors.surfaceContainerHigh }]}>
-        <Dialog.Title>Release dates for</Dialog.Title>
+        <Dialog.Title>{t("settings.releaseDatesFor")}</Dialog.Title>
         <Dialog.ScrollArea style={styles.list}>
           <FlatList
             data={options}
@@ -101,7 +102,7 @@ function CountryDialog({ onDismiss }: { onDismiss: () => void }) {
           />
         </Dialog.ScrollArea>
         <Dialog.Actions>
-          <Button onPress={onDismiss}>Cancel</Button>
+          <Button onPress={onDismiss}>{t("common.cancel")}</Button>
         </Dialog.Actions>
       </AppDialog>
     </Portal>

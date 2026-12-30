@@ -5,9 +5,13 @@ import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { Glasses } from "@/components/shared/icons/Glasses";
 import { BRAND_OVERRIDES, SPLASH } from "@/hooks/theme/brand";
 import { withAlpha } from "@/hooks/theme/use-app-theme";
+import { t } from "@/locales/text";
 
 /** Always laid out at this size, so that every phone makes the same picture. */
 export const SHARE_CARD_SIZE = 360;
+const BACKDROP_HEIGHT = 240;
+/** A little further than the backdrop, or its edge shows as a thin line. */
+const FADE_HEIGHT = BACKDROP_HEIGHT + 2;
 
 /** Always Cinq's own dark look, whatever theme the app has. */
 const colors = BRAND_OVERRIDES.dark;
@@ -61,13 +65,13 @@ export function ShareCard({
             onLoadEnd={backdrop ? () => onPictureReady(backdrop) : undefined}
           />
         ) : null}
-        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+        <Svg style={styles.fade} width={SHARE_CARD_SIZE} height={FADE_HEIGHT}>
           <Defs>
             <LinearGradient id="share-card-fade" x1="0" y1="0" x2="0" y2="1">
               {/* Dark enough for the first line of a long title, also over a white picture. */}
               <Stop offset="0.2" stopColor={SURFACE} stopOpacity={0} />
               <Stop offset="0.5" stopColor={SURFACE} stopOpacity={0.72} />
-              <Stop offset="1" stopColor={SURFACE} stopOpacity={1} />
+              <Stop offset="0.97" stopColor={SURFACE} stopOpacity={1} />
             </LinearGradient>
           </Defs>
           <Rect width="100%" height="100%" fill="url(#share-card-fade)" />
@@ -116,7 +120,7 @@ export function ShareCard({
               </Text>
               {votes ? (
                 <Text allowFontScaling={false} style={styles.votes}>
-                  {votes.toLocaleString()} votes
+                  {t("details.votes", { count: votes })}
                 </Text>
               ) : null}
             </View>
@@ -134,9 +138,10 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: 240,
+    height: BACKDROP_HEIGHT,
     backgroundColor: colors.surfaceContainerHighest,
   },
+  fade: { position: "absolute", top: 0, left: 0 },
   brand: {
     position: "absolute",
     top: 14,

@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { DEFAULT_ACTOR_VIEW, type ActorView } from "@/components/discover/actor-titles";
 import type { DiscoverFeed, ReleaseWindow } from "@/data-access-layer/tmdb/collections";
 import type { DiscoverSortBy, MediaType, Person } from "@cinq/tmdb";
+import { t } from "@/locales/text";
 
 /** "Latest released" is the default feed for both tabs. */
 export const DEFAULT_FEEDS: Record<MediaType, DiscoverFeed> = {
@@ -25,27 +26,27 @@ export const DEFAULT_FEEDS: Record<MediaType, DiscoverFeed> = {
 
 export const SORT_OPTIONS: Record<MediaType, { value: DiscoverSortBy; label: string }[]> = {
   movie: [
-    { value: "primary_release_date.desc", label: "Latest" },
-    { value: "popularity.desc", label: "Popular" },
-    { value: "vote_average.desc", label: "Top rated" },
-    { value: "revenue.desc", label: "Box office" },
+    { value: "primary_release_date.desc", label: t("discover.latest") },
+    { value: "popularity.desc", label: t("discover.popular") },
+    { value: "vote_average.desc", label: t("discover.topRated") },
+    { value: "revenue.desc", label: t("discover.boxOffice") },
   ],
   tv: [
-    { value: "first_air_date.desc", label: "Latest" },
-    { value: "popularity.desc", label: "Popular" },
-    { value: "vote_average.desc", label: "Top rated" },
+    { value: "first_air_date.desc", label: t("discover.latest") },
+    { value: "popularity.desc", label: t("discover.popular") },
+    { value: "vote_average.desc", label: t("discover.topRated") },
   ],
 };
 
 /** Titles that aren't out have no rating or earnings to sort by. */
 export const UPCOMING_SORT_OPTIONS: Record<MediaType, { value: DiscoverSortBy; label: string }[]> = {
   movie: [
-    { value: "popularity.desc", label: "Most awaited" },
-    { value: "primary_release_date.asc", label: "Soonest" },
+    { value: "popularity.desc", label: t("discover.mostAwaited") },
+    { value: "primary_release_date.asc", label: t("discover.soonest") },
   ],
   tv: [
-    { value: "popularity.desc", label: "Most awaited" },
-    { value: "first_air_date.asc", label: "Soonest" },
+    { value: "popularity.desc", label: t("discover.mostAwaited") },
+    { value: "first_air_date.asc", label: t("discover.soonest") },
   ],
 };
 
@@ -58,18 +59,18 @@ export const sortOptions = (type: MediaType, release: ReleaseWindow) =>
 export function releaseOptions(type: MediaType, today: string): { value: ReleaseWindow; label: string }[] {
   const year = Number(today.slice(0, 4));
   return [
-    { value: "released", label: "Out now" },
+    { value: "released", label: t("discover.outNow") },
     // TMDB has these dates for movies only.
     ...(type === "movie"
       ? [
-          { value: "theatres" as const, label: "In theatres" },
-          { value: "digital" as const, label: "On digital" },
+          { value: "theatres" as const, label: t("release.inTheatresHeading") },
+          { value: "digital" as const, label: t("release.onDigitalHeading") },
         ]
       : []),
-    { value: "next_30_days", label: "Next 30 days" },
-    { value: "this_year", label: `Later in ${year}` },
-    { value: "next_year", label: `In ${year + 1}` },
-    { value: "all_upcoming", label: "All upcoming" },
+    { value: "next_30_days", label: t("discover.next30Days") },
+    { value: "this_year", label: t("discover.laterInYear", { year: String(year) }) },
+    { value: "next_year", label: t("discover.inYear", { year: String(year + 1) }) },
+    { value: "all_upcoming", label: t("discover.allUpcoming") },
   ];
 }
 
@@ -83,19 +84,19 @@ export function withRelease(type: MediaType, feed: DiscoverFeed, release: Releas
 }
 
 export const LANGUAGE_OPTIONS = [
-  { value: "en", label: "English" },
-  { value: "ja", label: "Japanese" },
-  { value: "ko", label: "Korean" },
-  { value: "es", label: "Spanish" },
-  { value: "fr", label: "French" },
-  { value: "hi", label: "Hindi" },
-  { value: "sw", label: "Swahili" },
+  { value: "en", label: t("discover.english") },
+  { value: "ja", label: t("discover.japanese") },
+  { value: "ko", label: t("discover.korean") },
+  { value: "es", label: t("discover.spanish") },
+  { value: "fr", label: t("discover.french") },
+  { value: "hi", label: t("discover.hindi") },
+  { value: "sw", label: t("discover.swahili") },
 ] as const;
 
 export const MIN_VOTE_OPTIONS = [0, 10, 100, 1000] as const;
 
 export function minVotesLabel(votes: number) {
-  return votes === 0 ? "Any" : `${votes.toLocaleString()}+`;
+  return votes === 0 ? t("discover.any") : `${votes.toLocaleString()}+`;
 }
 
 /** Count of filters beyond the sort, for the filter button badge. */

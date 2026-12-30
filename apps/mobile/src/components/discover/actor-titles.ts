@@ -1,4 +1,5 @@
 import type { MediaResult, MediaType } from "@cinq/tmdb";
+import { t } from "@/locales/text";
 import { getReleaseDate } from "@/types/unified-media";
 
 export interface ActorView {
@@ -9,9 +10,9 @@ export interface ActorView {
 export const DEFAULT_ACTOR_VIEW: ActorView = { show: "all", sort: "known" };
 
 export const ACTOR_SORTS: { value: ActorView["sort"]; label: string }[] = [
-  { value: "known", label: "Best known" },
-  { value: "newest", label: "Newest" },
-  { value: "rating", label: "Top rated" },
+  { value: "known", label: t("discover.bestKnown") },
+  { value: "newest", label: t("discover.newest") },
+  { value: "rating", label: t("discover.topRated") },
 ];
 
 export const changedActorFilters = (view: ActorView) =>

@@ -1,3 +1,4 @@
+import { t } from "@/locales/text";
 import type { AppPalette, ColorSchemeName } from "./palette-types";
 
 /**
@@ -84,11 +85,11 @@ export const BRAND_OVERRIDES: Record<ColorSchemeName, RoleOverrides> = {
 /** Accent choices in Settings. `cinq` is the shipped brand theme above. */
 export const ACCENTS = [
   { id: "cinq", label: "Cinq", seed: BRAND_SEED },
-  { id: "amber", label: "Amber", seed: "#E8932A" },
-  { id: "lime", label: "Lime", seed: "#8DB33A" },
-  { id: "teal", label: "Teal", seed: "#1E9E8A" },
-  { id: "blue", label: "Blue", seed: "#2F6FD6" },
-  { id: "violet", label: "Violet", seed: "#7E57C2" },
+  { id: "amber", label: t("settings.amber"), seed: "#E8932A" },
+  { id: "lime", label: t("settings.lime"), seed: "#8DB33A" },
+  { id: "teal", label: t("settings.teal"), seed: "#1E9E8A" },
+  { id: "blue", label: t("settings.blue"), seed: "#2F6FD6" },
+  { id: "violet", label: t("settings.violet"), seed: "#7E57C2" },
 ] as const;
 
 export type AccentId = (typeof ACCENTS)[number]["id"];

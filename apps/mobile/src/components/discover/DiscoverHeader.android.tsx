@@ -19,18 +19,19 @@ import { useWindowSize } from "@/hooks/use-window-size";
 import { ExpandingSwitch } from "@/components/shared/ui/ExpandingSwitch";
 import { DISCOVER_TABS, SEARCH_PLACEHOLDER, type AccountMenuState, type DiscoverHeaderProps } from "./DiscoverHeader.types";
 import { FilterButton } from "@/components/shared/ui/FilterButton";
+import { t } from "@/locales/text";
 
 function AccountMenu({ account }: { account: AccountMenuState }) {
   const { colors } = useAppTheme();
   const [expanded, setExpanded] = useState(false);
   const close = () => setExpanded(false);
-  const name = account.user?.displayName || account.user?.email || "Signed in";
+  const name = account.user?.displayName || account.user?.email || t("discover.signedIn");
 
   return (
     <DropdownMenu expanded={expanded} onDismissRequest={close} color={colors.surfaceContainer}>
       <DropdownMenu.Trigger>
         <IconButton onClick={() => setExpanded(true)}>
-          <Icon source={composeIcons.account_circle} size={26} contentDescription="Account" />
+          <Icon source={composeIcons.account_circle} size={26} contentDescription={t("discover.account")} />
         </IconButton>
       </DropdownMenu.Trigger>
       <DropdownMenu.Items>
@@ -54,7 +55,7 @@ function AccountMenu({ account }: { account: AccountMenuState }) {
                 <Icon source={composeIcons.logout} size={20} />
               </DropdownMenuItem.LeadingIcon>
               <DropdownMenuItem.Text>
-                <Text>Sign out</Text>
+                <Text>{t("common.signOut")}</Text>
               </DropdownMenuItem.Text>
             </DropdownMenuItem>
           </>
@@ -70,7 +71,7 @@ function AccountMenu({ account }: { account: AccountMenuState }) {
               <Icon source={composeIcons.login} size={20} />
             </DropdownMenuItem.LeadingIcon>
             <DropdownMenuItem.Text>
-              <Text>{account.available ? "Sign in" : "Sign in unavailable in this build"}</Text>
+              <Text>{account.available ? t("common.signIn") : t("discover.signInUnavailable")}</Text>
             </DropdownMenuItem.Text>
           </DropdownMenuItem>
         )}
@@ -130,14 +131,14 @@ export function DiscoverHeader(props: DiscoverHeaderProps) {
             </TextField>
             {props.query ? (
               <IconButton onClick={props.onQueryClear}>
-                <Icon source={composeIcons.close} size={22} contentDescription="Clear search" />
+                <Icon source={composeIcons.close} size={22} contentDescription={t("common.clearSearch")} />
               </IconButton>
             ) : (
               <IconButton onClick={props.onToggleOrientation}>
                 <Icon
                   source={props.orientation === "grid" ? composeIcons.view_list : composeIcons.view_module}
                   size={24}
-                  contentDescription={props.orientation === "grid" ? "Show as list" : "Show as grid"}
+                  contentDescription={props.orientation === "grid" ? t("discover.showAsList") : t("discover.showAsGrid")}
                 />
               </IconButton>
             )}

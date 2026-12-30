@@ -2,6 +2,7 @@ import type { MediaType } from "@cinq/tmdb";
 import { FilterSheet } from "@/components/shared/ui/FilterSheet";
 import type { FilterSection } from "@/components/shared/ui/FilterSheet.types";
 import { useToday } from "@/hooks/use-today";
+import { t } from "@/locales/text";
 import {
   isOutNow,
   LANGUAGE_OPTIONS,
@@ -23,7 +24,7 @@ export function DiscoverFiltersSheet({ type, onDismiss }: { type: MediaType; onD
 
   const sections: FilterSection[] = [
     {
-      title: type === "movie" ? "Release" : "First episode",
+      title: type === "movie" ? t("discover.release") : t("discover.firstEpisode"),
       options: releaseOptions(type, today).map(({ value, label }) => ({
         key: value,
         label,
@@ -32,7 +33,7 @@ export function DiscoverFiltersSheet({ type, onDismiss }: { type: MediaType; onD
       })),
     },
     {
-      title: "Sort by",
+      title: t("common.sortBy"),
       options: sortOptions(type, feed.release).map(({ value, label }) => ({
         key: value,
         label,
@@ -41,7 +42,7 @@ export function DiscoverFiltersSheet({ type, onDismiss }: { type: MediaType; onD
       })),
     },
     {
-      title: "Genres",
+      title: t("discover.genres"),
       inTwoRows: true,
       state: genreState,
       options: (genres.data ?? []).map(({ id, name }) => ({
@@ -52,7 +53,7 @@ export function DiscoverFiltersSheet({ type, onDismiss }: { type: MediaType; onD
       })),
     },
     {
-      title: "Original language",
+      title: t("discover.originalLanguage"),
       options: LANGUAGE_OPTIONS.map(({ value, label }) => ({
         key: value,
         label,
@@ -63,7 +64,7 @@ export function DiscoverFiltersSheet({ type, onDismiss }: { type: MediaType; onD
   ];
   if (isOutNow(feed.release)) {
     sections.push({
-      title: "Minimum votes",
+      title: t("discover.minimumVotes"),
       options: MIN_VOTE_OPTIONS.map((votes) => ({
         key: votes,
         label: minVotesLabel(votes),
@@ -74,7 +75,7 @@ export function DiscoverFiltersSheet({ type, onDismiss }: { type: MediaType; onD
   }
   return (
     <FilterSheet
-      title={type === "movie" ? "Filter movies" : "Filter shows"}
+      title={type === "movie" ? t("discover.filterMovies") : t("discover.filterShows")}
       sections={sections}
       canReset={!isDefault}
       onReset={set.reset}

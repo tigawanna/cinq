@@ -16,6 +16,7 @@ import { useLibraryDb } from "@/data-access-layer/library/provider";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { contentWidth } from "@/hooks/use-window-size";
 import { useToday } from "@/hooks/use-today";
+import { t } from "@/locales/text";
 import { EpisodeRow, isOut } from "./EpisodeRow";
 import { useEpisodeTicks } from "./use-episode-ticks";
 
@@ -40,7 +41,7 @@ export function SeasonScreen({ showId, season }: { showId: number; season: numbe
 
   let body: React.ReactNode;
   if (!facts) {
-    body = <EmptyScreen icon="tv" title="Season not found" message="Open the show again to load its seasons." />;
+    body = <EmptyScreen icon="tv" title={t("progress.seasonNotFound")} message={t("progress.seasonNotFoundHint")} />;
   } else if (episodes.length > 0) {
     body = (
       <FlatList
@@ -52,14 +53,14 @@ export function SeasonScreen({ showId, season }: { showId: number; season: numbe
         ListHeaderComponent={
           <View style={styles.actions}>
             <ActionButton
-              label={isDone ? "Mark all as not watched" : "Mark all as watched"}
+              label={isDone ? t("progress.markAllAsNotWatched") : t("progress.markAllAsWatched")}
               variant="tonal"
               disabled={watchSeason.isPending || !episodes.some((row) => isOut(row, today))}
               onPress={() => watchSeason.mutate({ showId, season, today, watched: !isDone })}
             />
             {couldNotLoadEarlier ? (
               <Text accessibilityLiveRegion="polite" style={[styles.error, { color: colors.error }]}>
-                Couldn&apos;t load the earlier seasons, so nothing was marked. Try again when you&apos;re online.
+                {t("progress.couldntLoadEarlier")}
               </Text>
             ) : null}
           </View>
@@ -70,14 +71,14 @@ export function SeasonScreen({ showId, season }: { showId: number; season: numbe
     body = (
       <EmptyScreen
         icon="cloud_off"
-        title="Couldn't load the episodes"
-        message="Check your connection and try again."
-        actionLabel="Retry"
+        title={t("progress.couldntLoadEpisodesTitle")}
+        message={t("common.checkConnection")}
+        actionLabel={t("common.retry")}
         onAction={() => load({ showId, season })}
       />
     );
   } else if (facts.is_loaded) {
-    body = <EmptyScreen icon="tv" title="No episodes yet" message="TMDB doesn't list any for this season." />;
+    body = <EmptyScreen icon="tv" title={t("progress.noEpisodesYet")} message={t("progress.noEpisodesHint")} />;
   } else body = <LoadingScreen />;
 
   return (
@@ -86,7 +87,7 @@ export function SeasonScreen({ showId, season }: { showId: number; season: numbe
         <Pressable
           onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t("common.back")}
           android_ripple={{ color: withAlpha(colors.onSurface, 0.12), borderless: true, radius: 24 }}
           style={styles.topBarButton}
         >
@@ -94,7 +95,7 @@ export function SeasonScreen({ showId, season }: { showId: number; season: numbe
         </Pressable>
         <View style={styles.heading}>
           <Text numberOfLines={1} accessibilityRole="header" style={[styles.title, { color: colors.onSurface }]}>
-            {facts?.name ?? "Season"}
+            {facts?.name ?? t("progress.season")}
           </Text>
           <Text numberOfLines={1} style={[styles.detail, { color: colors.onSurfaceVariant }]}>
             {facts?.show_title ?? ""}

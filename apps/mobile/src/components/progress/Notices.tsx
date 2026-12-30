@@ -4,6 +4,7 @@ import { AlertsCard } from "@/components/alerts/AlertsCard";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { hasCinqServer } from "@/lib/env/client-env";
+import { t } from "@/locales/text";
 import { useCatalogueAccess } from "@/store/data-source-store";
 
 /** Why dates may be missing or old, and the offer to turn on alerts. */
@@ -15,9 +16,9 @@ export function Notices({ failed }: { failed: boolean }) {
     return (
       <View style={[styles.notice, { backgroundColor: colors.secondaryContainer }]}>
         <Text style={[styles.noticeText, { color: colors.onSecondaryContainer }]}>
-          {`Episodes and release dates come from TMDB. Add your key${hasCinqServer ? ", or use the Cinq server," : ""} to see them.`}
+          {hasCinqServer ? t("progress.needsKeyOrServer") : t("progress.needsKey")}
         </Text>
-        <ActionButton label="Settings" variant="text" onPress={() => router.navigate("/settings")} />
+        <ActionButton label={t("common.settings")} variant="text" onPress={() => router.navigate("/settings")} />
       </View>
     );
   }
@@ -26,7 +27,7 @@ export function Notices({ failed }: { failed: boolean }) {
       <AlertsCard />
       {failed ? (
         <Text accessibilityLiveRegion="polite" style={[styles.note, { color: colors.onSurfaceVariant }]}>
-          Couldn&apos;t check for new dates. These are the ones on your phone.
+          {t("progress.couldntCheckDates")}
         </Text>
       ) : null}
     </>

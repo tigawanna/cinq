@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { t } from "@/locales/text";
 import { BackupError } from "../backup/format";
 
 /**
@@ -51,13 +52,13 @@ const tokenSchema = z
   );
 const listSchema = z.object({ ids: z.object({ trakt: z.number().int() }) });
 
-const UNREACHABLE = "Couldn't reach Trakt. Check your connection and try again.";
-const EXPIRED = "The code has expired. Connect again to get a new one.";
+const UNREACHABLE = t("trakt.unreachable");
+const EXPIRED = t("trakt.codeExpired");
 
 /** Trakt no longer accepts the tokens, for example because the user removed Cinq there. */
 export class TraktSignedOutError extends BackupError {
   constructor() {
-    super("Trakt ended the connection. Connect again.");
+    super(t("trakt.connectionEnded"));
   }
 }
 
@@ -109,7 +110,7 @@ const authenticate = (path: string, body: object, signal?: AbortSignal) =>
 export async function requestCode(signal: AbortSignal): Promise<TraktCode> {
   const response = await authenticate("/device/code", {}, signal);
   if (!response) throw new BackupError(UNREACHABLE);
-  if (!response.ok) throw new BackupError("Trakt didn't give a code. Try again later.");
+  if (!response.ok) throw new BackupError(t("trakt.noCode"));
   const code = codeSchema.parse(await response.json());
   return {
     userCode: code.user_code,
@@ -127,7 +128,7 @@ export async function waitForApproval(code: TraktCode, signal: AbortSignal): Pro
     await seconds(interval, signal);
     const response = await authenticate("/device/token", { code: code.deviceCode }, signal);
     if (response?.ok) return tokenSchema.parse(await response.json());
-    if (response?.status === 418) throw new BackupError("Cinq wasn't approved on Trakt.");
+    if (response?.status === 418) throw new BackupError(t("trakt.cinqWasntApprovedOnTrakt"));
     if (response && [404, 409, 410].includes(response.status)) throw new BackupError(EXPIRED);
     if (response?.status === 429) interval += 1;
     // 400: not approved yet. Without an answer the phone may just be offline while Trakt's page is open.
@@ -162,9 +163,9 @@ export function openApi(getToken: () => Promise<string>, signal: AbortSignal): T
       if (response?.status === 401) throw new TraktSignedOutError();
       const isBusy = response?.status === 429;
       const isPassing = !response || isBusy || response.status >= 500;
-      if (!isPassing) throw new BackupError(`Trakt refused a request from Cinq (${response.status}).`);
+      if (!isPassing) throw new BackupError(t("trakt.refused", { status: response.status }));
       // Trakt didn't look at a request that came too soon, so that one can always go again.
-      if (attempt >= (isBusy ? TRIES : tries)) throw new BackupError(response ? "Trakt is busy. Try again later." : UNREACHABLE);
+      if (attempt >= (isBusy ? TRIES : tries)) throw new BackupError(response ? t("trakt.busy") : UNREACHABLE);
       await seconds(Number(response?.headers.get("Retry-After")) || 2 ** attempt, signal);
     }
   };

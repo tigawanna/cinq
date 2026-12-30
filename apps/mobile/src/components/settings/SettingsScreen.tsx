@@ -1,4 +1,5 @@
 import Constants from "expo-constants";
+import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,10 +12,12 @@ import { SegmentedSwitch } from "@/components/shared/ui/SegmentedSwitch";
 import { useSettings } from "@/data-access-layer/library/provider";
 import { useChangeSettings } from "@/data-access-layer/library/settings/queries";
 import type { AppearanceMode } from "@/data-access-layer/library/settings/settings-rows";
+import { DEFAULT_SHARE_TEXT } from "@/components/tmdb/share/share-text";
 import { ACCENTS, type AccentId } from "@/hooks/theme/brand";
 import { isDynamicPalette, supportsSeedPalettes } from "@/hooks/theme/material-palette";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { contentWidth } from "@/hooks/use-window-size";
+import { t } from "@/locales/text";
 import { AccountSection } from "./AccountSection";
 import { BackupSection } from "./BackupSection";
 import { DataSourceSection } from "./DataSourceSection";
@@ -25,9 +28,9 @@ import { Divider, Row, Section, settingsStyles } from "./settings-ui";
 const PRIVACY_POLICY = "https://cinq.tigawanna.vip/privacy";
 
 const APPEARANCE_OPTIONS = [
-  { value: "system", label: "Auto", icon: "brightness_auto" },
-  { value: "light", label: "Light", icon: "light_mode" },
-  { value: "dark", label: "Dark", icon: "dark_mode" },
+  { value: "system", label: t("settings.auto"), icon: "brightness_auto" },
+  { value: "light", label: t("settings.light"), icon: "light_mode" },
+  { value: "dark", label: t("settings.dark"), icon: "dark_mode" },
 ] as const satisfies readonly { value: AppearanceMode; label: string; icon: AppIconName }[];
 
 function AccentSwatches() {
@@ -47,7 +50,7 @@ function AccentSwatches() {
             onPress={() => change({ accent: option.id as AccentId, dynamicColor: false })}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
-            accessibilityLabel={`${option.label} colour`}
+            accessibilityLabel={t("settings.accentLabel", { name: option.label })}
             style={styles.swatchItem}
           >
             <View
@@ -75,13 +78,14 @@ function AccentSwatches() {
   );
 }
 
-/** Settings tab: account, movie data source, releases, watchlist backup, light/dark, wallpaper colours and accent colour. */
+/** Settings tab: account, movie data source, releases, watchlist backup, share text, light/dark, wallpaper colours and accent colour. */
 export function SettingsScreen() {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
   const bottomInset = useFloatingTabBarInset();
   const onScroll = useTabBarScroll(bottomInset);
-  const { appearance, dynamicColor } = useSettings();
+  const router = useRouter();
+  const { appearance, dynamicColor, shareText } = useSettings();
   const change = useChangeSettings();
   const version = Constants.expoConfig?.version ?? "dev";
 
@@ -93,7 +97,7 @@ export function SettingsScreen() {
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={[styles.title, { color: colors.onSurface }]}>Settings</Text>
+      <Text style={[styles.title, { color: colors.onSurface }]}>{t("common.settings")}</Text>
 
       <AccountSection />
 
@@ -103,21 +107,36 @@ export function SettingsScreen() {
 
       <BackupSection />
 
-      <Section title="Appearance">
+      <Section title={t("settings.sharing")}>
+        <Pressable
+          onPress={() => router.push("/share-text")}
+          accessibilityRole="button"
+          android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
+        >
+          <Row
+            icon="share"
+            title={t("settings.shareText")}
+            subtitle={(shareText ?? DEFAULT_SHARE_TEXT) || t("settings.onlyThePicture")}
+            trailing={<AppIcon name="chevron_right" size={24} color={colors.onSurfaceVariant} />}
+          />
+        </Pressable>
+      </Section>
+
+      <Section title={t("settings.appearance")}>
         <View style={settingsStyles.block}>
-          <Text style={[settingsStyles.rowTitle, { color: colors.onSurface }]}>Theme</Text>
+          <Text style={[settingsStyles.rowTitle, { color: colors.onSurface }]}>{t("settings.theme")}</Text>
           <SegmentedSwitch size="medium" options={APPEARANCE_OPTIONS} value={appearance} onChange={(next) => change({ appearance: next })} />
         </View>
       </Section>
 
-      <Section title="Colours">
+      <Section title={t("settings.colours")}>
         <Row
           icon="wallpaper"
-          title="Wallpaper colours"
+          title={t("settings.wallpaperColours")}
           subtitle={
             isDynamicPalette
-              ? "Match your phone's Material You colours"
-              : "Needs Android 12 or newer"
+              ? t("settings.wallpaperHint")
+              : t("settings.needsAndroid12OrNewer")
           }
           disabled={!isDynamicPalette}
           trailing={
@@ -135,11 +154,11 @@ export function SettingsScreen() {
             <Divider />
             <View style={settingsStyles.block}>
               <View style={settingsStyles.rowText}>
-                <Text style={[settingsStyles.rowTitle, { color: colors.onSurface }]}>Accent colour</Text>
+                <Text style={[settingsStyles.rowTitle, { color: colors.onSurface }]}>{t("settings.accentColour")}</Text>
                 <Text style={[settingsStyles.rowSubtitle, { color: colors.onSurfaceVariant }]}>
                   {isDynamicPalette && dynamicColor
-                    ? "Pick one to turn wallpaper colours off"
-                    : "Cinq is the default. Each has a light and dark version."}
+                    ? t("settings.accentHintDynamic")
+                    : t("settings.accentHint")}
                 </Text>
               </View>
               <AccentSwatches />
@@ -148,8 +167,8 @@ export function SettingsScreen() {
         ) : null}
       </Section>
 
-      <Section title="About">
-        <Row icon="info" title="Cinq" subtitle={`Version ${version}`} />
+      <Section title={t("settings.about")}>
+        <Row icon="info" title="Cinq" subtitle={t("settings.version", { version })} />
         <Divider />
         <Pressable
           onPress={() => void WebBrowser.openBrowserAsync(PRIVACY_POLICY)}
@@ -158,16 +177,16 @@ export function SettingsScreen() {
         >
           <Row
             icon="lock"
-            title="Privacy policy"
-            subtitle="What stays on your phone, and what doesn't"
+            title={t("settings.privacyPolicy")}
+            subtitle={t("settings.privacyPolicyHint")}
             trailing={<AppIcon name="chevron_right" size={24} color={colors.onSurfaceVariant} />}
           />
         </Pressable>
         <Divider />
         <Row
           icon="movie"
-          title="Movie and show data"
-          subtitle="This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB."
+          title={t("settings.movieAndShowData")}
+          subtitle={t("settings.tmdbCredit")}
         />
       </Section>
     </ScrollView>

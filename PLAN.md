@@ -129,6 +129,8 @@ does the signing in.
 - [x] Turning or unfolding keeps the posters and your place in the list. See "Turning the screen" (27 December)
 - [x] The tab bar goes away while you scroll down and comes back when you scroll up (27 December)
 - [x] In a wide window the tabs are at the side: a strip on a tablet on its side, a sidebar with names on a Chromebook (27 December)
+- [x] Paste the list you kept in your notes, one title per line, and pick the right movie or show line by line. It goes on
+      where you stopped. Cinq has no AI: for a messy list it shares a prompt with an AI app of your own (30 December)
 
 ### Move to Jazz
 

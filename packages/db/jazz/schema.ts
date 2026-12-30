@@ -120,6 +120,8 @@ export const schema = s.defineSchema({
       accent: s.string().default("cinq"),
       /** Whose release dates to show, such as KE. Null: the country the phone is set to. */
       region: s.string().optional(),
+      /** The text beside a shared picture, with {title}, {year} and {description}. Null: Cinq's own. */
+      share_text: s.string().optional(),
       changed_at: s.timestamp(),
     })
     .history("latest"),

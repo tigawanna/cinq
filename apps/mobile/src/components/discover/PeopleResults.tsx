@@ -11,6 +11,7 @@ import { peopleQueryOptions } from "@/data-access-layer/tmdb/query-options";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { contentWidth } from "@/hooks/use-window-size";
 import { useStartAtTop } from "@/hooks/use-start-at-top";
+import { t } from "@/locales/text";
 import { useDiscoverStore } from "@/store/discover-store";
 import { PersonPhoto } from "./PersonPhoto";
 
@@ -28,7 +29,7 @@ export function PeopleResults({ query }: { query: string }) {
   const listRef = useStartAtTop<FlatList<Person>>(query, !search.isPending && !search.isPlaceholderData);
 
   if (search.isPending || (search.isPlaceholderData && people.length === 0)) {
-    return <LoadingScreen label={`Searching “${query}”…`} />;
+    return <LoadingScreen label={t("discover.searching", { query })} />;
   }
   if (search.isError && people.length === 0) {
     return <ErrorScreen error={toApiError(search.error)} onRetry={() => void search.refetch()} />;
@@ -52,7 +53,11 @@ export function PeopleResults({ query }: { query: string }) {
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       ListEmptyComponent={
-        <EmptyScreen icon="person" title={`No one matches “${query}”`} message="Check the spelling of the name." />
+        <EmptyScreen
+          icon="person"
+          title={t("discover.noOneMatches", { query })}
+          message={t("discover.checkSpelling")}
+        />
       }
     />
   );
@@ -65,7 +70,7 @@ function PersonRow({ person, onPress }: { person: Person; onPress: () => void })
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={knownFor ? `${person.name}, known for ${knownFor}` : person.name}
+      accessibilityLabel={knownFor ? t("discover.knownFor", { name: person.name, titles: knownFor }) : person.name}
       android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
       style={styles.row}
     >

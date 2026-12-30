@@ -3,7 +3,7 @@ import { AppIcon } from "@/components/shared/icons/AppIcon";
 import type { AppIconName } from "@/components/shared/icons/app-icons";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 
-/** RN Material 3 filter chip, for the iOS/web fallbacks. */
+/** RN Material 3 filter chip: for iOS and web, and for screens that are not Compose. */
 export function RNChip({
   label,
   selected,

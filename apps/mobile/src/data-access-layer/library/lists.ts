@@ -1,9 +1,10 @@
 import type { MediaType } from "@cinq/tmdb";
+import { t } from "@/locales/text";
 import { getDisplayTitle, getReleaseDate, type MediaLike } from "@/types/unified-media";
 
 /** The list everyone starts with. It is shown before it has a row, but only while there is no other list. */
 export const DEFAULT_LIST_ID = "watchlist";
-export const DEFAULT_LIST_NAME = "Watchlist";
+export const DEFAULT_LIST_NAME = t("lists.watchlist");
 
 export const MAX_LIST_NAME = 60;
 

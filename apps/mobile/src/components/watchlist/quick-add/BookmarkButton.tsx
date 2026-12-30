@@ -4,6 +4,7 @@ import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { measureView } from "@/components/shared/transitions/poster-flight";
 import { useSavedIn } from "@/data-access-layer/library/saved-titles";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
+import { t } from "@/locales/text";
 import { getDisplayTitle, type MediaLike } from "@/types/unified-media";
 import { useQuickAdd } from "./quick-add-store";
 
@@ -24,7 +25,11 @@ export function BookmarkButton({ media, style }: { media: MediaLike; style?: Sty
       }}
       accessibilityRole="button"
       accessibilityState={{ selected: saved }}
-      accessibilityLabel={`${saved ? "Change lists for" : "Add to a list:"} ${getDisplayTitle(media)}`}
+      accessibilityLabel={
+        saved
+          ? t("lists.changeListsFor", { title: getDisplayTitle(media) })
+          : t("lists.addTitle", { title: getDisplayTitle(media) })
+      }
       style={[
         styles.button,
         { backgroundColor: saved ? colors.primary : withAlpha(colors.surfaceContainerHighest, 0.92) },

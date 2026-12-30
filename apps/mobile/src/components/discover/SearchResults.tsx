@@ -16,6 +16,7 @@ import { useStartAtTop } from "@/hooks/use-start-at-top";
 import { useDiscoverStore } from "@/store/discover-store";
 import type { MediaResult, MediaType } from "@cinq/tmdb";
 import type { ListOrientation, PosterLayout } from "@/hooks/use-responsive-list-view";
+import { t } from "@/locales/text";
 
 interface SearchResultsProps {
   query: string;
@@ -37,7 +38,7 @@ export function SearchResults({ query, type, layout, orientation }: SearchResult
 
   const setTab = useDiscoverStore((s) => s.setTab);
   const other: MediaType = type === "movie" ? "tv" : "movie";
-  const otherLabel = other === "movie" ? "movies" : "shows";
+  const isMovie = type === "movie";
 
   const items = useMemo(() => {
     const seen = new Set<string>();
@@ -61,7 +62,7 @@ export function SearchResults({ query, type, layout, orientation }: SearchResult
     [layout.posterSize, orientation],
   );
 
-  if (search.isPending || (search.isPlaceholderData && items.length === 0)) return <LoadingScreen label={`Searching “${query}”…`} />;
+  if (search.isPending || (search.isPlaceholderData && items.length === 0)) return <LoadingScreen label={t("discover.searching", { query })} />;
   if (search.isError && items.length === 0) {
     return <ErrorScreen error={toApiError(search.error)} onRetry={() => void search.refetch()} />;
   }
@@ -92,9 +93,9 @@ export function SearchResults({ query, type, layout, orientation }: SearchResult
       ListEmptyComponent={
         <EmptyScreen
           icon="search"
-          title={`No ${type === "movie" ? "movies" : "shows"} match “${query}”`}
-          message={`Check the spelling, or look in ${otherLabel} or actors instead.`}
-          actionLabel={`Search ${otherLabel}`}
+          title={isMovie ? t("discover.noMoviesMatch", { query }) : t("discover.noShowsMatch", { query })}
+          message={isMovie ? t("discover.lookInShows") : t("discover.lookInMovies")}
+          actionLabel={isMovie ? t("discover.searchShows") : t("discover.searchMovies")}
           onAction={() => setTab(other)}
         />
       }

@@ -11,6 +11,7 @@ import {
 import { useLibrary, useLibraryDb } from "@/data-access-layer/library/provider";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useToday } from "@/hooks/use-today";
+import { t } from "@/locales/text";
 import { episodeRange } from "./release-text";
 
 /** Ticking episodes of a show. Render `question`: it asks about earlier ones that aren't ticked. */
@@ -43,15 +44,15 @@ export function useEpisodeTicks(showId: number) {
   const question = asking ? (
     <Portal>
       <AppDialog visible onDismiss={() => setAsking(null)} style={{ backgroundColor: colors.surfaceContainerHigh }}>
-        <Dialog.Title>Earlier episodes too?</Dialog.Title>
+        <Dialog.Title>{t("progress.earlierEpisodesToo")}</Dialog.Title>
         <Dialog.Content>
           <Text style={[styles.text, { color: colors.onSurfaceVariant }]}>
-            Some episodes before {episodeRange(asking.season, asking.episode)} aren&apos;t marked as watched.
+            {t("progress.earlierNotWatched", { episode: episodeRange(asking.season, asking.episode) })}
           </Text>
         </Dialog.Content>
         <Dialog.Actions>
-          <Button onPress={() => answer(false)}>Only this one</Button>
-          <Button onPress={() => answer(true)}>Mark all of them</Button>
+          <Button onPress={() => answer(false)}>{t("progress.onlyThisOne")}</Button>
+          <Button onPress={() => answer(true)}>{t("progress.markAllOfThem")}</Button>
         </Dialog.Actions>
       </AppDialog>
     </Portal>

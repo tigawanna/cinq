@@ -1,7 +1,8 @@
 import type { MediaType } from "@cinq/tmdb";
-import { episodeRange } from "@/components/progress/release-text";
+import { countEpisodes, episodeRange } from "@/components/progress/release-text";
 import type { AnnouncedSeason, MovieRelease, SeasonRun } from "@/data-access-layer/library/progress/progress-rows";
 import { addDays, daysBetween, formatDate, formatDay, monthHeading } from "@/lib/calendar-date";
+import { t } from "@/locales/text";
 
 export interface CalendarRow {
   key: string;
@@ -31,16 +32,15 @@ const RECENT_DAYS = 90;
 
 function until(date: string, today: string): string {
   const days = daysBetween(today, date);
-  if (days === 1) return "Tomorrow";
-  return `In ${days} days`;
+  return days === 1 ? t("dates.tomorrow") : t("release.inDays", { count: days });
 }
 
 export function seasonRow(run: SeasonRun, today: string): CalendarRow {
   const start = formatDate(run.start_date, today);
   const isOneDay = run.start_date === run.last_date;
   let dates = isOneDay ? start : `${start} – ${formatDate(run.last_date, today)}`;
-  if (run.is_open) dates = `From ${start}`;
-  const episodes = `${run.episode_count} episode${run.episode_count === 1 ? "" : "s"}`;
+  if (run.is_open) dates = t("calendar.from", { date: start });
+  const season = t("calendar.season", { season: run.season });
 
   const row = {
     key: `tv:${run.show_id}:${run.season}`,
@@ -50,21 +50,21 @@ export function seasonRow(run: SeasonRun, today: string): CalendarRow {
     posterPath: run.poster_path,
     date: run.start_date,
     lastDate: run.last_date,
-    main: `Season ${run.season} · ${dates}`,
-    detail: run.episode_count > 0 ? episodes : "",
+    main: `${season} · ${dates}`,
+    detail: run.episode_count > 0 ? countEpisodes(run.episode_count) : "",
   };
   if (run.state === "coming") return { ...row, state: "coming", status: until(run.start_date, today) };
   if (run.next_date !== null && run.next_first !== null) {
     const next = episodeRange(run.season, run.next_first, run.next_last ?? run.next_first);
     const day = formatDay(run.next_date, today);
     if (run.state === "returning") {
-      const main = `Season ${run.season} · Back ${formatDate(run.next_date, today)}`;
+      const main = `${season} · ${t("calendar.back", { date: formatDate(run.next_date, today) })}`;
       return { ...row, date: run.next_date, state: "coming", status: until(run.next_date, today), main, detail: next };
     }
-    return { ...row, state: "now", status: "Running now", detail: `${next} · ${day}` };
+    return { ...row, state: "now", status: t("calendar.runningNow"), detail: `${next} · ${day}` };
   }
-  if (run.state === "ended") return { ...row, state: "over", status: "Finished airing" };
-  return { ...row, state: "now", status: "Running now", detail: "Next episode: no date yet" };
+  if (run.state === "ended") return { ...row, state: "over", status: t("calendar.finishedAiring") };
+  return { ...row, state: "now", status: t("calendar.runningNow"), detail: t("calendar.nextEpisodeNoDateYet") };
 }
 
 export function announcedRow({ show_id, title, poster_path, season }: AnnouncedSeason): CalendarRow {
@@ -77,8 +77,8 @@ export function announcedRow({ show_id, title, poster_path, season }: AnnouncedS
     date: null,
     lastDate: null,
     state: "coming",
-    status: "Announced",
-    main: `Season ${season}`,
+    status: t("release.announced"),
+    main: t("calendar.season", { season }),
     detail: "",
   };
 }
@@ -91,9 +91,11 @@ export function movieRow(movie: MovieRelease, today: string, region: string): Ca
   if (!date) return null;
   const from = (country: string | null) => (country && country !== region ? ` (${country})` : "");
   const inTheatres = theatrical_date
-    ? `In theatres ${formatDate(theatrical_date, today)}${from(movie.theatrical_country)}`
+    ? t("release.inTheatres", { date: formatDate(theatrical_date, today) }) + from(movie.theatrical_country)
     : "";
-  const onDigital = digital_date ? `On digital ${formatDate(digital_date, today)}${from(movie.digital_country)}` : "";
+  const onDigital = digital_date
+    ? t("release.onDigital", { date: formatDate(digital_date, today) }) + from(movie.digital_country)
+    : "";
   const lines = [inTheatres, onDigital].filter(Boolean);
 
   const row = {
@@ -104,13 +106,13 @@ export function movieRow(movie: MovieRelease, today: string, region: string): Ca
     posterPath: movie.poster_path,
     date,
     lastDate: digital_date && digital_date > date ? digital_date : date,
-    main: lines[0] ?? `Out ${formatDate(date, today)}`,
+    main: lines[0] ?? t("release.out", { date: formatDate(date, today) }),
     detail: lines[1] ?? "",
   };
   if (state === "coming") return { ...row, state: "coming", status: until(next_date ?? date, today) };
-  if (state === "in_theatres") return { ...row, state: "now", status: "In theatres now" };
-  if (state === "digital") return { ...row, state: "over", status: "Out on digital" };
-  return { ...row, state: "over", status: "Released" };
+  if (state === "in_theatres") return { ...row, state: "now", status: t("release.inTheatresNow") };
+  if (state === "digital") return { ...row, state: "over", status: t("release.outOnDigital") };
+  return { ...row, state: "over", status: t("release.released") };
 }
 
 /** Rows under the month they start in, oldest first, and those without a date at the end. `olderCount` is what was left out. */
@@ -128,7 +130,7 @@ export function calendarSections(
 
   const sections: CalendarSection[] = [];
   for (const row of shown) {
-    const title = row.date === null ? "No date yet" : monthHeading(row.date, today);
+    const title = row.date === null ? t("release.noDateYet") : monthHeading(row.date, today);
     const last = sections.at(-1);
     if (last?.title === title) last.data.push(row);
     else sections.push({ title, isThisMonth: row.date?.slice(0, 7) === today.slice(0, 7), data: [row] });

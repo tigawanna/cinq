@@ -1,5 +1,6 @@
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
+import { t } from "@/locales/text";
 import { BackupError, parseBackup, serializeBackup, type LibraryData } from "./format";
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
@@ -7,7 +8,7 @@ const MAX_FILE_BYTES = 20 * 1024 * 1024;
 /** Writes every list to a file and opens the share sheet (Drive, Files, email…). */
 export async function exportWatchlists(library: LibraryData): Promise<void> {
   if (!(await Sharing.isAvailableAsync())) {
-    throw new BackupError("Sharing files isn't available on this device.");
+    throw new BackupError(t("backup.sharingUnavailable"));
   }
   const text = serializeBackup(library);
   const file = new File(Paths.cache, `cinq-watchlist-${new Date().toISOString().slice(0, 10)}.json`);
@@ -15,7 +16,7 @@ export async function exportWatchlists(library: LibraryData): Promise<void> {
   file.write(text);
   await Sharing.shareAsync(file.uri, {
     mimeType: "application/json",
-    dialogTitle: "Export lists",
+    dialogTitle: t("backup.exportLists"),
   });
 }
 
@@ -25,6 +26,6 @@ export async function importWatchlists<T>(merge: (incoming: LibraryData) => Prom
   const picked = await File.pickFileAsync({ mimeTypes: "*/*" });
   if (picked.canceled) return null;
   const file = picked.result;
-  if (file.size > MAX_FILE_BYTES) throw new BackupError("This isn't a Cinq watchlist file.");
+  if (file.size > MAX_FILE_BYTES) throw new BackupError(t("backup.notWatchlistFile"));
   return merge(parseBackup(await file.text()));
 }

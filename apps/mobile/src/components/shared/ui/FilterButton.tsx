@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
+import { t } from "@/locales/text";
 
 /** Round filters button that sits beside the Movies/Shows switch, with an active-filter count badge. */
 export function FilterButton({ count, onPress }: { count: number; onPress: () => void }) {
@@ -11,7 +12,7 @@ export function FilterButton({ count, onPress }: { count: number; onPress: () =>
       onPress={onPress}
       android_ripple={{ color: withAlpha(colors.onSurface, 0.12), borderless: true, radius: 24 }}
       accessibilityRole="button"
-      accessibilityLabel={active ? `Filters, ${count} active` : "Filters"}
+      accessibilityLabel={active ? t("filters.active", { number: count }) : t("app.filters")}
       style={[styles.button, { backgroundColor: active ? colors.secondaryContainer : colors.surfaceContainerHigh }]}
     >
       <AppIcon name="tune" size={22} color={active ? colors.onSecondaryContainer : colors.onSurface} />

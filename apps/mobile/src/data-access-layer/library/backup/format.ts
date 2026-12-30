@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { t } from "@/locales/text";
 import { DEFAULT_LIST_ID, watchlistKey, type WatchlistData } from "../lists";
 
 /**
@@ -83,12 +84,12 @@ export function parseBackup(text: string): LibraryData {
   try {
     json = JSON.parse(text);
   } catch {
-    throw new BackupError("This isn't a Cinq watchlist file.");
+    throw new BackupError(t("backup.notWatchlistFile"));
   }
   const backup = backupSchema.safeParse(json);
-  if (!backup.success) throw new BackupError("This isn't a Cinq watchlist file.");
+  if (!backup.success) throw new BackupError(t("backup.notWatchlistFile"));
   if (backup.data.version > VERSION) {
-    throw new BackupError("This file is from a newer version of Cinq. Update the app first.");
+    throw new BackupError(t("backup.newerVersion"));
   }
   // All or nothing: a damaged file should say so, not lose titles quietly.
   const lists = z.array(listSchema).safeParse(backup.data.lists);
@@ -97,10 +98,10 @@ export function parseBackup(text: string): LibraryData {
   const watchedMovies = z.array(watchedMovieSchema).safeParse(backup.data.watched_movies);
   const mutedTitles = z.array(mutedTitleSchema).safeParse(backup.data.muted_titles);
   const isProgressValid = watchedEpisodes.success && watchedMovies.success && mutedTitles.success;
-  if (!lists.success || !items.success || !isProgressValid) throw new BackupError("This watchlist file is damaged.");
+  if (!lists.success || !items.success || !isProgressValid) throw new BackupError(t("backup.thisWatchlistFileIsDamaged"));
   const known = new Set([DEFAULT_LIST_ID, ...lists.data.map((list) => list.id)]);
   if (items.data.some((item) => !known.has(item.list_id))) {
-    throw new BackupError("This watchlist file is damaged.");
+    throw new BackupError(t("backup.thisWatchlistFileIsDamaged"));
   }
   return {
     lists: lists.data,

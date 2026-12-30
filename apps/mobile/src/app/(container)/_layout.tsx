@@ -14,6 +14,7 @@ import { CatalogueRefresher, OldEpisodesMover } from "@/data-access-layer/librar
 import { LibraryProvider, useSettings } from "@/data-access-layer/library/provider";
 import { TraktSync } from "@/data-access-layer/library/trakt/queries";
 import { useAppTheme, useApplyLook } from "@/hooks/theme/use-app-theme";
+import { t } from "@/locales/text";
 
 /** Where the app starts, also after signing in or out. Without it that is the sign-in form. */
 export const unstable_settings = { anchor: "(tabs)" };
@@ -75,9 +76,9 @@ export default function ContainerLayout() {
           <>
             <EmptyScreen
               icon="person"
-              title="You were signed out"
-              message="Your lists are still in your account. Sign in again in Settings to see them."
-              actionLabel="Continue"
+              title={t("errors.youWereSignedOut")}
+              message={t("errors.signedOutHint")}
+              actionLabel={t("common.continue")}
               onAction={() => void forgetAccount()}
             />
             <OnMount run={onOpened} />
@@ -88,10 +89,10 @@ export default function ContainerLayout() {
           <>
             <EmptyScreen
               icon="close"
-              title="Couldn't open your library"
-              message="It's stored on this phone. Try again, or restart the app."
+              title={t("errors.couldntOpenLibrary")}
+              message={t("errors.couldntOpenLibraryHint")}
               hint={error.message}
-              actionLabel="Retry"
+              actionLabel={t("common.retry")}
               onAction={retry}
             />
             <OnMount run={onOpened} />
@@ -107,6 +108,7 @@ export default function ContainerLayout() {
               <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="list/[id]" />
+                <Stack.Screen name="paste" />
                 <Stack.Screen name="show/[id]" />
                 <Stack.Screen name="trakt" />
                 <Stack.Screen name="season/[showId]/[season]" options={SEASON_OPTIONS} />

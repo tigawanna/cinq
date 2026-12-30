@@ -9,10 +9,11 @@ import {
   updateProfile,
 } from "@react-native-firebase/auth";
 import { getCurrentUser, getFirebaseAuth } from "@/lib/react-native-firebase/auth";
+import { t } from "@/locales/text";
 
 export class AuthUnavailableError extends Error {
   constructor() {
-    super("Sign in is not available in this build (Firebase is not configured).");
+    super(t("auth.unavailable"));
     this.name = "AuthUnavailableError";
   }
 }
@@ -91,22 +92,22 @@ export function describeAuthError(error: unknown): string {
   const code = (error as { code?: string } | null)?.code ?? "";
   switch (code) {
     case "auth/invalid-email":
-      return "That email address doesn't look right.";
+      return t("auth.invalidEmail");
     case "auth/user-disabled":
-      return "This account has been disabled.";
+      return t("auth.thisAccountHasBeenDisabled");
     case "auth/user-not-found":
     case "auth/wrong-password":
     case "auth/invalid-credential":
-      return "Wrong email or password.";
+      return t("auth.wrongEmailOrPassword");
     case "auth/email-already-in-use":
-      return "An account with this email already exists.";
+      return t("auth.emailTaken");
     case "auth/weak-password":
-      return "Pick a stronger password (at least 6 characters).";
+      return t("auth.weakPassword");
     case "auth/too-many-requests":
-      return "Too many attempts. Wait a moment and try again.";
+      return t("auth.tooManyAttempts");
     case "auth/network-request-failed":
-      return "Network error. Check your connection.";
+      return t("auth.networkErrorCheckYourConnection");
     default:
-      return error instanceof Error ? error.message : "Something went wrong.";
+      return error instanceof Error ? error.message : t("auth.somethingWentWrong");
   }
 }

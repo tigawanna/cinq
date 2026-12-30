@@ -49,11 +49,19 @@ it("changes one thing and keeps the rest, in one row", async () => {
   await changeSettings({ db: phone.db, change: { accent: "teal", dynamicColor: false } });
   await changeSettings({ db: phone.db, change: { region: "KE" } });
   await changeSettings({ db: phone.db, change: { appearance: "dark" } });
-  const expected = { appearance: "dark", accent: "teal", dynamicColor: false, region: "KE" };
+  const expected = { appearance: "dark", accent: "teal", dynamicColor: false, region: "KE", shareText: null };
   expect(await readSettings(phone.db.db)).toEqual(expected);
   expect(await rows()).toHaveLength(1);
   await changeSettings({ db: phone.db, change: { region: null } });
   expect(await readSettings(phone.db.db)).toEqual({ ...expected, region: null });
+});
+
+it("keeps your own text for sharing, until you go back to Cinq's", async () => {
+  await changeSettings({ db: phone.db, change: { shareText: "Watching {title}" } });
+  await changeSettings({ db: phone.db, change: { accent: "teal" } });
+  expect(await readSettings(phone.db.db)).toMatchObject({ shareText: "Watching {title}", accent: "teal" });
+  await changeSettings({ db: phone.db, change: { shareText: null } });
+  expect(await readSettings(phone.db.db)).toMatchObject({ shareText: null, accent: "teal" });
 });
 
 it("lets a phone have its own settings, and go back", async () => {
@@ -73,7 +81,7 @@ it("lets a phone have its own settings, and go back", async () => {
 
 it("takes the settings of an older version along, but not over newer ones", async () => {
   await takeOldSettings(phone.db);
-  const old = { appearance: "system", accent: "lime", dynamicColor: false, region: "KE" };
+  const old = { appearance: "system", accent: "lime", dynamicColor: false, region: "KE", shareText: null };
   expect(await readSettings(phone.db.db)).toEqual(old);
   expect(storage.has("theme-settings")).toBe(false);
   await changeSettings({ db: phone.db, change: { accent: "teal" } });

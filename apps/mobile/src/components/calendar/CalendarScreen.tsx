@@ -17,11 +17,12 @@ import { contentWidth, useWindowSize } from "@/hooks/use-window-size";
 import { useToday } from "@/hooks/use-today";
 import { useCalendarView } from "@/store/calendar-view-store";
 import { useRegion } from "@/data-access-layer/library/settings/queries";
+import { t } from "@/locales/text";
 import { announcedRow, calendarSections, movieRow, seasonRow, type CalendarRow } from "./calendar-rows";
 
 const TYPES = [
-  { value: "tv", label: "Shows" },
-  { value: "movie", label: "Movies" },
+  { value: "tv", label: t("common.shows") },
+  { value: "movie", label: t("common.movies") },
 ] as const;
 
 /** The Calendar tab: when everything in your lists comes out, month by month. With room for both, shows and movies side by side. */
@@ -34,7 +35,7 @@ export function CalendarScreen() {
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
       <View style={[!isTwoPane && contentWidth.rows, styles.header, { paddingTop: top + 16 }]}>
         <Text accessibilityRole="header" style={[styles.heading, { color: colors.onSurface }]}>
-          Calendar
+          {t("calendar.calendar")}
         </Text>
         {isTwoPane ? null : (
           <SegmentedSwitch
@@ -89,12 +90,12 @@ function Movies({ hasNotices }: { hasNotices: boolean }) {
 
 const EMPTY: Record<MediaType, { title: string; message: string }> = {
   tv: {
-    title: "No shows with a date yet",
-    message: "Save a show to a list. You'll see here which month it starts, and whether it is still running.",
+    title: t("calendar.noShows"),
+    message: t("calendar.noShowsHint"),
   },
   movie: {
-    title: "No movies with a date yet",
-    message: "Save a movie to a list, also one that isn't out. You'll see here when it comes to theatres and to digital.",
+    title: t("calendar.noMovies"),
+    message: t("calendar.noMoviesHint"),
   },
 };
 
@@ -143,7 +144,7 @@ function Months({ type, rows, hasNotices }: { type: MediaType; rows: CalendarRow
           {olderCount > 0 ? (
             <View style={styles.older}>
               <ActionButton
-                label={showOlder ? "Hide older ones" : `Show ${olderCount} older`}
+                label={showOlder ? t("calendar.hideOlderOnes") : t("calendar.showOlder", { number: olderCount })}
                 variant="text"
                 onPress={() => setShowOlder(!showOlder)}
               />
@@ -155,9 +156,9 @@ function Months({ type, rows, hasNotices }: { type: MediaType; rows: CalendarRow
         <EmptyScreen
           icon="calendar"
           tone="primary"
-          title={olderCount > 0 ? "Nothing new or coming" : EMPTY[type].title}
-          message={olderCount > 0 ? "Everything you saved came out a while ago." : EMPTY[type].message}
-          actionLabel="Find something to watch"
+          title={olderCount > 0 ? t("calendar.nothingNewOrComing") : EMPTY[type].title}
+          message={olderCount > 0 ? t("calendar.nothingNewHint") : EMPTY[type].message}
+          actionLabel={t("common.findSomethingToWatch")}
           onAction={() => router.navigate("/")}
         />
       }

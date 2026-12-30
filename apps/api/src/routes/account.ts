@@ -33,6 +33,7 @@ async function eraseAccount(jazz: Jazz, account: string) {
         dynamic_color: true,
         accent: "",
         region: null,
+        share_text: null,
       } as const;
       await db
         .update(app.settings, id, { ...empty, changed_at: new Date(0) })

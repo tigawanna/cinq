@@ -5,6 +5,7 @@ import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { GetKeyButton, TmdbKeyForm } from "@/components/tmdb/TmdbKeyForm";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { hasCinqServer } from "@/lib/env/client-env";
+import { t } from "@/locales/text";
 import { useDataSource } from "@/store/data-source-store";
 import { Divider, Row, Section, settingsStyles } from "./settings-ui";
 
@@ -13,11 +14,10 @@ function KeyForm() {
   return (
     <View style={[settingsStyles.block, styles.form]}>
       <Text style={[settingsStyles.rowSubtitle, { color: colors.onSurfaceVariant }]}>
-        Create a free one on TMDB, then paste the API key or the read access token here. It stays on
-        this phone and is only sent to TMDB.
+        {t("tmdbKey.addKeyHint")}
       </Text>
-      <TmdbKeyForm submitLabel="Save key" />
-      <GetKeyButton label="Get a free key" />
+      <TmdbKeyForm submitLabel={t("tmdbKey.saveKey")} />
+      <GetKeyButton label={t("tmdbKey.getAFreeKey")} />
     </View>
   );
 }
@@ -36,8 +36,8 @@ function AddKey() {
       >
         <Row
           icon="key"
-          title="Add your TMDB key"
-          subtitle="Needed to load movies and shows without our server"
+          title={t("tmdbKey.addYourTmdbKey")}
+          subtitle={t("tmdbKey.addKeySubtitle")}
           trailing={
             <AppIcon
               name={open ? "expand_less" : "expand_more"}
@@ -59,20 +59,20 @@ export function DataSourceSection() {
   const useServer = source === "server";
 
   return (
-    <Section title="Movie data">
+    <Section title={t("tmdbKey.movieData")}>
       {hasCinqServer ? (
         <>
           <Row
             icon="cloud"
-            title="Use the Cinq server"
+            title={t("tmdbKey.useTheCinqServer")}
             subtitle={
               useServer
-                ? "Searches and browsing go through our server. No key needed."
-                : "Off: this phone gets movies and shows straight from TMDB."
+                ? t("tmdbKey.serverOnHint")
+                : t("tmdbKey.serverOffHint")
             }
             trailing={
               <Switch
-                accessibilityLabel="Use the Cinq server"
+                accessibilityLabel={t("tmdbKey.useTheCinqServer")}
                 value={useServer}
                 onValueChange={(on) => setSource(on ? "server" : "device")}
                 trackColor={{ false: colors.surfaceContainerHighest, true: colors.primary }}
@@ -86,9 +86,9 @@ export function DataSourceSection() {
       {!useServer && tmdbKey ? (
         <Row
           icon="key"
-          title="Your TMDB key"
-          subtitle={`Saved on this phone, ends in ${tmdbKey.slice(-4)}`}
-          trailing={<ActionButton label="Remove" variant="text" onPress={() => void setTmdbKey(null)} />}
+          title={t("tmdbKey.yourTmdbKey")}
+          subtitle={t("tmdbKey.savedEndsIn", { end: tmdbKey.slice(-4) })}
+          trailing={<ActionButton label={t("common.remove")} variant="text" onPress={() => void setTmdbKey(null)} />}
         />
       ) : null}
       {!useServer && !tmdbKey ? <AddKey /> : null}

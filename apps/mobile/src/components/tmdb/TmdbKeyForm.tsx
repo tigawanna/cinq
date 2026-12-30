@@ -8,19 +8,20 @@ import { isApiError } from "@/data-access-layer/api/errors";
 import { verifyTmdbKey } from "@/data-access-layer/tmdb/sources";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useAppForm } from "@/lib/tanstack/form";
+import { t } from "@/locales/text";
 import { useDataSource } from "@/store/data-source-store";
 
 const TMDB_KEY_PAGE = "https://www.themoviedb.org/settings/api";
 
-const keySchema = z.object({ key: z.string().trim().min(1, "Paste your key first") });
+const keySchema = z.object({ key: z.string().trim().min(1, t("tmdbKey.pasteYourKeyFirst")) });
 
 function describeKeyError(error: unknown): string {
   if (isApiError(error)) {
-    if (error.code === "invalid_key") return "TMDB didn't accept this key. Check it and try again.";
-    if (error.code === "network_error") return "Couldn't reach TMDB to check the key. Try again.";
+    if (error.code === "invalid_key") return t("tmdbKey.keyRefused");
+    if (error.code === "network_error") return t("tmdbKey.couldntCheckKey");
     return error.message;
   }
-  return "Couldn't save the key on this device.";
+  return t("tmdbKey.couldntSaveKey");
 }
 
 /** Checks a pasted key with TMDB, then saves it on the phone. */
@@ -52,7 +53,7 @@ export function TmdbKeyField({ form, save }: ReturnType<typeof useTmdbKeyForm>) 
       <form.AppField name="key" listeners={{ onChange: () => save.reset() }}>
         {(field) => (
           <field.PasswordField
-            label="TMDB key"
+            label={t("tmdbKey.tmdbKey")}
             autoComplete="off"
             returnKeyType="done"
             onSubmitEditing={() => void form.handleSubmit()}

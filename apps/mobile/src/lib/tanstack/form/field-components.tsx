@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { HelperText, TextInput, type TextInputProps } from "react-native-paper";
+import { t } from "@/locales/text";
 import { useFieldContext } from "./form-context";
 
 type FieldProps = Omit<TextInputProps, "value" | "onChangeText" | "onBlur" | "error" | "mode">;
@@ -32,7 +33,7 @@ export function TextField(props: FieldProps) {
 export function EmailField(props: FieldProps) {
   return (
     <TextField
-      label="Email"
+      label={t("auth.email")}
       autoCapitalize="none"
       autoComplete="email"
       keyboardType="email-address"
@@ -46,7 +47,7 @@ export function PasswordField(props: FieldProps) {
   const [visible, setVisible] = useState(false);
   return (
     <TextField
-      label="Password"
+      label={t("auth.password")}
       autoCapitalize="none"
       autoCorrect={false}
       {...props}
@@ -54,7 +55,7 @@ export function PasswordField(props: FieldProps) {
       right={
         <TextInput.Icon
           icon={visible ? "eye-off" : "eye"}
-          accessibilityLabel={visible ? "Hide" : "Show"}
+          accessibilityLabel={visible ? t("auth.hide") : t("auth.show")}
           onPress={() => setVisible((v) => !v)}
         />
       }

@@ -10,29 +10,28 @@ import {
 } from "@/data-access-layer/library/watchlist-queries";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { MutationButton } from "@/lib/tanstack/query/MutationButton";
+import { t } from "@/locales/text";
+import { useLinesLeft } from "@/store/pasted-list-store";
 import { useTrakt } from "@/store/trakt-store";
 import { Divider, Row, Section } from "./settings-ui";
 
-const plural = (count: number) => `${count} title${count === 1 ? "" : "s"}`;
-
-function describeError(error: Error, task: string) {
-  return error instanceof BackupError ? error.message : `The ${task} didn't work. Try again.`;
-}
+/** What went wrong, in words for the user. */
+const describeError = (error: Error, other: string) => (error instanceof BackupError ? error.message : other);
 
 function describeImport(result: { lists: number; added: number; skipped: number; watched: number }) {
   const { lists, added, skipped, watched } = result;
   const parts: string[] = [];
-  if (added > 0) parts.push(`Added ${plural(added)}.`);
-  else if (lists > 0) parts.push(`Added ${lists} list${lists === 1 ? "" : "s"}.`);
-  if (watched > 0) parts.push(`${watched} marked as watched.`);
-  if (parts.length === 0) return "Nothing new: all of it is already on this phone.";
-  if (added > 0 && skipped > 0) parts.push(`${plural(skipped)} already saved.`);
+  if (added > 0) parts.push(t("backup.addedTitles", { count: added }));
+  else if (lists > 0) parts.push(t("backup.addedLists", { count: lists }));
+  if (watched > 0) parts.push(t("backup.markedWatched", { number: watched }));
+  if (parts.length === 0) return t("backup.nothingNew");
+  if (added > 0 && skipped > 0) parts.push(t("backup.alreadySaved", { count: skipped }));
   return parts.join(" ");
 }
 
 function describeTrakt(isConnected: boolean, isInSync: boolean) {
-  if (isInSync) return "In sync with your account";
-  return isConnected ? "Connected" : "Import your lists and history, or keep them in sync";
+  if (isInSync) return t("backup.inSyncWithYourAccount");
+  return isConnected ? t("backup.connected") : t("backup.traktHint");
 }
 
 /** Moves the lists between phones, or to Drive, as a file. No account needed. */
@@ -41,27 +40,28 @@ export function BackupSection() {
   const router = useRouter();
   const { colors } = useAppTheme();
   const { isConnected, isInSync } = useTrakt();
+  const linesLeft = useLinesLeft();
   const exporting = useMutation(exportWatchlistsMutation(db));
   const importing = useMutation(importWatchlistsMutation(db));
 
-  let exportText = "Save a copy to Google Drive, Files or anywhere else.";
-  if (exporting.error) exportText = describeError(exporting.error, "export");
+  let exportText = t("backup.exportHint");
+  if (exporting.error) exportText = describeError(exporting.error, t("backup.exportFailed"));
 
-  let importText = "Add lists and titles from an exported file. Nothing is removed.";
-  if (importing.error) importText = describeError(importing.error, "import");
+  let importText = t("backup.importHint");
+  if (importing.error) importText = describeError(importing.error, t("backup.importFailed"));
   else if (importing.data) importText = describeImport(importing.data);
 
   return (
-    <Section title="Your lists">
+    <Section title={t("backup.yourLists")}>
       <Row
         icon="upload"
-        title="Export"
+        title={t("backup.export")}
         subtitle={exportText}
         trailing={
           <MutationButton
             mutation={exporting}
-            label="Export"
-            pendingLabel="Exporting…"
+            label={t("backup.export")}
+            pendingLabel={t("backup.exporting")}
             variant="tonal"
             disabled={importing.isPending}
             onPress={() => exporting.mutate()}
@@ -71,19 +71,32 @@ export function BackupSection() {
       <Divider />
       <Row
         icon="download"
-        title="Import"
+        title={t("common.import")}
         subtitle={importText}
         trailing={
           <MutationButton
             mutation={importing}
-            label="Import"
-            pendingLabel="Importing…"
+            label={t("common.import")}
+            pendingLabel={t("backup.importing")}
             variant="tonal"
             disabled={exporting.isPending}
             onPress={() => importing.mutate()}
           />
         }
       />
+      <Divider />
+      <Pressable
+        onPress={() => router.push("/paste")}
+        accessibilityRole="button"
+        android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
+      >
+        <Row
+          icon="content_paste"
+          title={t("backup.pasteAList")}
+          subtitle={linesLeft > 0 ? t("paste.continueLeft", { number: linesLeft }) : t("backup.pasteHint")}
+          trailing={<AppIcon name="chevron_right" size={24} color={colors.onSurfaceVariant} />}
+        />
+      </Pressable>
       <Divider />
       <Pressable
         onPress={() => router.push("/trakt")}

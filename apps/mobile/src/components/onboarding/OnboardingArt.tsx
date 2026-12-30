@@ -3,6 +3,7 @@ import { AppIcon } from "@/components/shared/icons/AppIcon";
 import type { AppIconName } from "@/components/shared/icons/app-icons";
 import { Glasses } from "@/components/shared/icons/Glasses";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import { t } from "@/locales/text";
 import type { OnboardingScreenName } from "@/store/onboarding-store";
 
 /** A small picture of what a step is about, in front of the wall of posters. Never names a real title. */
@@ -12,9 +13,9 @@ export function OnboardingArt({ step }: { step: OnboardingScreenName }) {
     case "discover":
       return (
         <View style={styles.posters}>
-          <Poster icon="movie" label="In theatres" />
-          <Poster icon="tv" label="On digital" isRaised />
-          <Poster icon="calendar" label="Coming up" />
+          <Poster icon="movie" label={t("release.inTheatresHeading")} />
+          <Poster icon="tv" label={t("release.onDigitalHeading")} isRaised />
+          <Poster icon="calendar" label={t("release.comingUp")} />
         </View>
       );
     case "progress":
@@ -22,15 +23,15 @@ export function OnboardingArt({ step }: { step: OnboardingScreenName }) {
         <View style={styles.rows}>
           <Line label="S1 E3" isDone />
           <Line label="S1 E4" isDone />
-          <Line label="S1 E5 is next" />
+          <Line label={t("onboarding.s1E5IsNext")} />
         </View>
       );
     case "calendar":
       return (
         <View style={styles.rows}>
-          <Line label="This month" icon="tv" />
-          <Line label="Next month" icon="movie" />
-          <Line label="Later" icon="notifications_active" />
+          <Line label={t("onboarding.thisMonth")} icon="tv" />
+          <Line label={t("onboarding.nextMonth")} icon="movie" />
+          <Line label={t("onboarding.later")} icon="notifications_active" />
         </View>
       );
     case "sharing":

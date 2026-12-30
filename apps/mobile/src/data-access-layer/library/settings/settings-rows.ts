@@ -19,9 +19,11 @@ export interface Settings {
   accent: AccentId;
   /** Whose release dates to show, e.g. "KE". Null: the country the phone is set to. */
   region: string | null;
+  /** The text beside a shared picture, with places for the title and so on. Null: Cinq's own. */
+  shareText: string | null;
 }
 
-export const DEFAULT_SETTINGS: Settings = { appearance: "system", dynamicColor: true, accent: "cinq", region: null };
+export const DEFAULT_SETTINGS: Settings = { appearance: "system", dynamicColor: true, accent: "cinq", region: null, shareText: null };
 
 type SettingsRows = RowsOf<typeof app.settings>;
 
@@ -41,6 +43,7 @@ export function toSettings(rows: SettingsRows, phone: string | null): Settings {
     dynamicColor: row.dynamic_color,
     accent: row.accent as AccentId,
     region: row.region,
+    shareText: row.share_text,
   };
 }
 
@@ -53,8 +56,8 @@ export async function readSettings(reader: Reader): Promise<Settings> {
 async function save(db: LibraryDb, phone: string | null, change: Partial<Settings>) {
   await write(db, async (tx) => {
     const rows = await tx.all(app.settings);
-    const { dynamicColor: dynamic_color, ...rest } = { ...toSettings(rows, phone), ...change };
-    const values = { ...rest, dynamic_color, changed_at: new Date() };
+    const { dynamicColor: dynamic_color, shareText: share_text, ...rest } = { ...toSettings(rows, phone), ...change };
+    const values = { ...rest, dynamic_color, share_text, changed_at: new Date() };
     const row = newestFor(rows, phone);
     if (row) tx.update(app.settings, row.id, values);
     else tx.insert(app.settings, { phone, ...values });

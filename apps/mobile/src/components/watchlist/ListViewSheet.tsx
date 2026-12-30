@@ -1,11 +1,12 @@
 import { FilterSheet } from "@/components/shared/ui/FilterSheet";
 import type { WatchlistItem } from "@/data-access-layer/library/lists";
 import type { ListOrientation } from "@/hooks/use-responsive-list-view";
+import { t } from "@/locales/text";
 import { changedCount, DEFAULT_LIST_VIEW, LIST_SORTS, type ListView } from "./list-view-options";
 
 const LAYOUTS = [
-  { value: "list", label: "List" },
-  { value: "grid", label: "Grid" },
+  { value: "list", label: t("lists.list") },
+  { value: "grid", label: t("lists.grid") },
 ] as const;
 
 /** What to show of a list, in which order, and as rows or posters. */
@@ -26,16 +27,16 @@ export function ListViewSheet({
 }) {
   const movies = items.filter((item) => item.media_type === "movie").length;
   const shows = [
-    { value: "all", label: `All ${items.length}` },
-    { value: "movie", label: `Movies ${movies}` },
-    { value: "tv", label: `Shows ${items.length - movies}` },
+    { value: "all", label: t("filters.all", { number: items.length }) },
+    { value: "movie", label: t("filters.movies", { number: movies }) },
+    { value: "tv", label: t("filters.shows", { number: items.length - movies }) },
   ] as const;
   return (
     <FilterSheet
-      title="Filter list"
+      title={t("lists.filterList")}
       sections={[
         {
-          title: "Show",
+          title: t("lists.show"),
           options: shows.map(({ value, label }) => ({
             key: value,
             label,
@@ -44,7 +45,7 @@ export function ListViewSheet({
           })),
         },
         {
-          title: "Sort by",
+          title: t("common.sortBy"),
           options: LIST_SORTS.map(({ value, label }) => ({
             key: value,
             label,
@@ -53,7 +54,7 @@ export function ListViewSheet({
           })),
         },
         {
-          title: "Layout",
+          title: t("lists.layout"),
           options: LAYOUTS.map(({ value, label }) => ({
             key: value,
             label,

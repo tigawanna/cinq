@@ -29,6 +29,7 @@ import type { MediaType } from "@cinq/tmdb";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useStartAtTop } from "@/hooks/use-start-at-top";
 import type { ListOrientation, PosterLayout } from "@/hooks/use-responsive-list-view";
+import { t } from "@/locales/text";
 
 interface DiscoverListProps {
   type: MediaType;
@@ -79,14 +80,14 @@ export function DiscoverList({
   }, [arePrevious, fetchNextPage, hasNextPage, isFetchingNextPage, isSyncError]);
 
   if (isLoading && items.length === 0) {
-    return <LoadingScreen label={type === "movie" ? "Finding movies…" : "Finding shows…"} />;
+    return <LoadingScreen label={type === "movie" ? t("discover.findingMovies") : t("discover.findingShows")} />;
   }
 
   if (isLoadingError && items.length === 0) {
     return <ErrorScreen error={error} onRetry={() => void retry()} />;
   }
 
-  const noun = type === "movie" ? "movies" : "shows";
+  const isMovie = type === "movie";
   const footer = isFetchingNextPage ? (
     <View style={styles.footer}>
       <Spinner size="small" />
@@ -95,14 +96,16 @@ export function DiscoverList({
     <View style={styles.footer}>
       <Text style={[styles.footerText, { color: colors.onSurfaceVariant }]}>
         {error.isRateLimited
-          ? `Slow down a little${error.retryAfter ? `, try again in ${error.retryAfter}s` : ""}.`
-          : "Couldn't load more titles."}
+          ? error.retryAfter
+            ? t("discover.slowDownFor", { seconds: error.retryAfter })
+            : t("discover.slowDown")
+          : t("discover.couldntLoadMoreTitles")}
       </Text>
-      <ActionButton label="Retry" variant="text" onPress={() => void retry()} />
+      <ActionButton label={t("common.retry")} variant="text" onPress={() => void retry()} />
     </View>
   ) : !hasNextPage && !arePrevious && items.length > 0 ? (
     <View style={styles.footer}>
-      <Text style={[styles.footerText, { color: colors.outline }]}>You&apos;ve reached the end</Text>
+      <Text style={[styles.footerText, { color: colors.outline }]}>{t("discover.youveReachedTheEnd")}</Text>
     </View>
   ) : undefined;
 
@@ -135,15 +138,19 @@ export function DiscoverList({
           icon={hasActiveFilters ? "tune" : type}
           title={
             hasActiveFilters
-              ? `No ${noun} fit those filters`
-              : `No ${noun} right now`
+              ? isMovie
+                ? t("discover.noMoviesFit")
+                : t("discover.noShowsFit")
+              : isMovie
+                ? t("discover.noMoviesNow")
+                : t("discover.noShowsNow")
           }
           message={
             hasActiveFilters
-              ? "Loosen one or two, or clear them all and start over."
-              : "Pull down to check again."
+              ? t("discover.noFitHint")
+              : t("discover.pullDownToCheckAgain")
           }
-          actionLabel={hasActiveFilters ? "Reset filters" : undefined}
+          actionLabel={hasActiveFilters ? t("discover.resetFilters") : undefined}
           onAction={hasActiveFilters ? onResetFilters : undefined}
         />
       }

@@ -1,4 +1,5 @@
 import { File } from "expo-file-system";
+import { t } from "@/locales/text";
 import { BackupError, type LibraryData } from "../backup/format";
 import type { LibraryDb } from "../jazz";
 import { readLibrary, type Library } from "../library";
@@ -47,7 +48,7 @@ export async function pickTraktExport(db: LibraryDb): Promise<TraktPlan | null> 
   const picked = await File.pickFileAsync({ mimeTypes: "*/*" });
   if (picked.canceled) return null;
   const file = picked.result;
-  if (file.size > MAX_FILE_BYTES) throw new BackupError("This file is too large to be a Trakt export.");
+  if (file.size > MAX_FILE_BYTES) throw new BackupError(t("trakt.fileTooLarge"));
   const found = readTraktExport(await file.bytes());
   return planImport(await readLibrary(db), found);
 }

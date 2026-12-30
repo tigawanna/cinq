@@ -12,6 +12,7 @@ import { useAlertsSwitch } from "@/data-access-layer/library/alerts/queries";
 import { useLibrary } from "@/data-access-layer/library/provider";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { useWindowSize } from "@/hooks/use-window-size";
+import { t } from "@/locales/text";
 import { useCatalogueAccess } from "@/store/data-source-store";
 import { FEATURE_STEPS, ONBOARDING_STEPS, useOnboarding, type OnboardingScreenName } from "@/store/onboarding-store";
 import { useTrakt } from "@/store/trakt-store";
@@ -44,11 +45,11 @@ export function OnboardingScreen() {
   // The phone asks for permission after "Turn on". Either answer ends the introduction.
   const answerAlerts = (isOn: boolean) => alerts.setIsOn(isOn, { onSettled: next });
   const wayOut = isFeature
-    ? { label: "Skip", onPress: () => goTo("tmdb") }
+    ? { label: t("onboarding.skip"), onPress: () => goTo("tmdb") }
     : step === "tmdb" && !hasAccess
-      ? { label: "Do this later", onPress: next }
+      ? { label: t("onboarding.doThisLater"), onPress: next }
       : step === "alerts"
-        ? { label: "Not now", onPress: () => answerAlerts(false), disabled: alerts.isPending }
+        ? { label: t("common.notNow"), onPress: () => answerAlerts(false), disabled: alerts.isPending }
         : null;
 
   useEffect(() => {
@@ -81,9 +82,9 @@ export function OnboardingScreen() {
       >
         {step === "tmdb" ? (
           hasAccess ? (
-            <Page key={step} step={step} action={<WideButton label="Continue" onPress={next} />}>
-              <Heading title="Movies and shows are ready">
-                Your key works, so you can search and browse everything on TMDB.
+            <Page key={step} step={step} action={<WideButton label={t("common.continue")} onPress={next} />}>
+              <Heading title={t("onboarding.moviesAndShowsAreReady")}>
+                {t("onboarding.keyWorksHint")}
               </Heading>
             </Page>
           ) : (
@@ -95,18 +96,17 @@ export function OnboardingScreen() {
           <Page
             key={step}
             step={step}
-            action={<WideButton label="Turn on alerts" disabled={alerts.isPending} onPress={() => answerAlerts(true)} />}
+            action={<WideButton label={t("onboarding.turnOnAlerts")} disabled={alerts.isPending} onPress={() => answerAlerts(true)} />}
           >
-            <Heading title="Hear when it comes out">
-              Get an alert for new episodes, and when a movie you saved reaches theatres or digital. You can turn it off
-              for any title.
+            <Heading title={t("onboarding.hearWhenItComesOut")}>
+              {t("onboarding.alertsHint")}
             </Heading>
           </Page>
         ) : (
           <Page
             key={step}
             step={step}
-            action={<WideButton label={step === "welcome" ? "Take a look" : "Next"} onPress={next} />}
+            action={<WideButton label={step === "welcome" ? t("onboarding.takeALook") : t("common.next")} onPress={next} />}
           >
             <Heading title={FEATURES[step].title}>{FEATURES[step].text}</Heading>
           </Page>
@@ -118,7 +118,7 @@ export function OnboardingScreen() {
           <Pressable
             onPress={() => goTo(previous)}
             accessibilityRole="button"
-            accessibilityLabel="Back"
+            accessibilityLabel={t("common.back")}
             android_ripple={{ color: withAlpha(colors.onSurface, 0.12), borderless: true, radius: 24 }}
             style={styles.back}
           >
@@ -175,29 +175,29 @@ function WideButton({
 
 const FEATURES: Record<Exclude<OnboardingScreenName, "tmdb" | "trakt" | "alerts">, { title: string; text: string }> = {
   welcome: {
-    title: "Always know what to watch next",
-    text: "Your movies and shows in one place, in as many lists as you like.",
+    title: t("onboarding.welcomeTitle"),
+    text: t("onboarding.welcomeText"),
   },
   discover: {
-    title: "See what's out, and where",
-    text: "What's in theatres for the big screen, what's on digital for the couch, and what comes out next. All in one feed.",
+    title: t("onboarding.seeWhatsOutAndWhere"),
+    text: t("onboarding.discoverText"),
   },
   progress: {
-    title: "Pick up where you left off",
-    text: "Tick an episode, and the next one is waiting. Every list shows what's ready to watch right now.",
+    title: t("onboarding.progressTitle"),
+    text: t("onboarding.progressText"),
   },
   calendar: {
-    title: "Something to look forward to",
-    text: "Save a title and it lands in your calendar. One glance shows the new seasons and movies coming your way, month by month.",
+    title: t("onboarding.somethingToLookForwardTo"),
+    text: t("onboarding.calendarText"),
   },
   yours: {
-    title: "Yours, with or without us",
-    text: "No account and no subscription. Your lists are on your phone, work offline and can be saved to a file. Movie data comes from TMDB, with a free key you make in the next step.",
+    title: t("onboarding.yoursWithOrWithoutUs"),
+    text: t("onboarding.privateText"),
   },
   // Not shown yet, see `OnboardingScreenName`.
   sharing: {
-    title: "Better with friends",
-    text: "Share a list, add titles together, and see what your friends are watching.",
+    title: t("onboarding.betterWithFriends"),
+    text: t("onboarding.sharingText"),
   },
 };
 
@@ -214,9 +214,9 @@ function Heading({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const KEY_STEPS = [
-  "Make a free account on themoviedb.org, or sign in.",
-  "Open the API page in your account settings and ask for a key.",
-  "Copy the key and paste it here.",
+  t("onboarding.keyStepAccount"),
+  t("onboarding.keyStepApi"),
+  t("onboarding.keyStepPaste"),
 ];
 
 function Tmdb() {
@@ -227,12 +227,12 @@ function Tmdb() {
       step="tmdb"
       action={
         <form.AppForm>
-          <form.SubmitButton label="Save key" {...wide} />
+          <form.SubmitButton label={t("onboarding.saveKey")} {...wide} />
         </form.AppForm>
       }
     >
-      <Heading title="Get your free TMDB key">
-        Posters, episodes and release dates come from TMDB, a free movie database. Cinq reads it with a key of your own.
+      <Heading title={t("onboarding.getYourFreeTmdbKey")}>
+        {t("onboarding.keyHint")}
       </Heading>
       <View style={styles.keySteps}>
         {KEY_STEPS.map((text, index) => (
@@ -242,7 +242,7 @@ function Tmdb() {
           </View>
         ))}
       </View>
-      <GetKeyButton label="Open TMDB's API page" />
+      <GetKeyButton label={t("onboarding.openTmdbsApiPage")} />
       <View style={styles.keyField}>
         <TmdbKeyField form={form} save={save} />
       </View>
@@ -259,11 +259,11 @@ function Trakt({ onNext }: { onNext: () => void }) {
       step="trakt"
       action={
         // Quiet until then: connecting is what this step is for.
-        <WideButton label={hasUsedIt ? "Continue" : "Continue without Trakt"} isQuiet={!hasUsedIt} onPress={onNext} />
+        <WideButton label={hasUsedIt ? t("common.continue") : t("onboarding.continueWithoutTrakt")} isQuiet={!hasUsedIt} onPress={onNext} />
       }
     >
-      <Heading title="Already on Trakt?">
-        Bring your lists and everything you watched. You can also do this later, in Settings.
+      <Heading title={t("onboarding.alreadyOnTrakt")}>
+        {t("onboarding.traktHint")}
       </Heading>
       <TraktSections />
     </Page>
@@ -276,7 +276,7 @@ function Dots({ step: current }: { step: OnboardingScreenName }) {
   return (
     <View
       accessible
-      accessibilityLabel={`Step ${index + 1} of ${ONBOARDING_STEPS.length}`}
+      accessibilityLabel={t("onboarding.step", { step: index + 1, total: ONBOARDING_STEPS.length })}
       style={styles.dots}
     >
       {ONBOARDING_STEPS.map((step, dot) => (

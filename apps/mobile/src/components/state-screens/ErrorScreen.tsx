@@ -4,6 +4,7 @@ import type { ApiError } from "@/data-access-layer/api/errors";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { useDataSource, type DataSource } from "@/store/data-source-store";
 import { TmdbSetupScreen } from "@/components/tmdb/TmdbSetupScreen";
+import { t } from "@/locales/text";
 import { StateLayout } from "./StateLayout";
 import { TooManyRequestsScreen } from "./TooManyRequestsScreen";
 
@@ -11,30 +12,30 @@ function describe(
   error: ApiError | undefined,
   source: DataSource,
 ): { title: string; message: string } {
-  if (!error) return { title: "Something went wrong", message: "We couldn't load this." };
+  if (!error) return { title: t("errors.somethingWentWrong"), message: t("errors.weCouldntLoadThis") };
   switch (true) {
     case error.status === 0:
       return {
-        title: source === "server" ? "Can't reach the Cinq server" : "Can't reach TMDB",
+        title: source === "server" ? t("errors.cantReachTheCinqServer") : t("errors.cantReachTmdb"),
         message:
           source === "server"
-            ? "Check your connection, or skip the server and use TMDB directly."
-            : "Check your connection and try again.",
+            ? t("errors.skipServerHint")
+            : t("common.checkConnection"),
       };
     case error.status === 401:
       return {
-        title: "Session expired",
-        message: "Sign in again to keep browsing.",
+        title: t("errors.sessionExpired"),
+        message: t("errors.sessionExpiredHint"),
       };
     case error.status === 404:
-      return { title: "Not found", message: "This title doesn't exist (anymore)." };
+      return { title: t("errors.notFound"), message: t("errors.thisTitleDoesntExistAnymore") };
     case error.status === 502 || error.status === 503:
       return {
-        title: "The movie database is having a moment",
-        message: "Our upstream provider didn't answer. Try again shortly.",
+        title: t("errors.upstreamDown"),
+        message: t("errors.upstreamDownHint"),
       };
     default:
-      return { title: "Something went wrong", message: error.message };
+      return { title: t("errors.somethingWentWrong"), message: error.message };
   }
 }
 
@@ -77,9 +78,9 @@ export function ErrorScreen({ error, onRetry }: { error: ApiError | undefined; o
       message={message}
     >
       {unreachable && source === "server" ? (
-        <ActionButton label="Use TMDB" onPress={() => setSource("device")} variant="outlined" />
+        <ActionButton label={t("errors.useTmdb")} onPress={() => setSource("device")} variant="outlined" />
       ) : null}
-      {onRetry ? <ActionButton label="Retry" onPress={onRetry} variant="filled" /> : null}
+      {onRetry ? <ActionButton label={t("common.retry")} onPress={onRetry} variant="filled" /> : null}
     </StateLayout>
   );
 }
