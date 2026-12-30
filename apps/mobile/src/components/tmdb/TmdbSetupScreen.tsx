@@ -1,7 +1,7 @@
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
-import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { useTabBarInset } from "@/components/shared/ui/TabBar";
 import { Glasses } from "@/components/shared/icons/Glasses";
 import { PosterWall } from "@/components/shared/ui/PosterWall";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
@@ -45,7 +45,7 @@ export function TmdbSetupScreen({
 }) {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
-  const bottomInset = useFloatingTabBarInset();
+  const bottomInset = useTabBarInset();
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.flex, { backgroundColor: colors.surface }]}>

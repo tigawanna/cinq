@@ -49,7 +49,7 @@ function ApplyLook() {
 
 /**
  * The tab group (Discover / Lists / Calendar / Settings) sits under one Stack, so
- * a list, the title detail screen and auth open above the floating tab bar. The
+ * a list, the title detail screen and auth open above the tab bar. The
  * library is open for every screen in here.
  */
 export default function ContainerLayout() {

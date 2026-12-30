@@ -19,7 +19,7 @@ import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { GridList, type GridListRef } from "@/components/shared/ui/GridList";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { Spinner } from "@/components/shared/ui/Spinner";
-import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { useTabBarInset } from "@/components/shared/ui/TabBar";
 import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
 import { prefetchTitles } from "@/data-access-layer/tmdb/prefetch";
 import { MediaCard } from "@/components/tmdb/MediaCard";
@@ -49,7 +49,7 @@ export function DiscoverList({
   onResetFilters,
 }: DiscoverListProps) {
   const { colors } = useAppTheme();
-  const bottomInset = useFloatingTabBarInset();
+  const bottomInset = useTabBarInset();
   const onScroll = useTabBarScroll(bottomInset);
   // Filters apply as you tap them, so a few quick taps are one request. This remounts per type.
   const [settledFeed] = useDebouncedValue(feed, { wait: 400 });

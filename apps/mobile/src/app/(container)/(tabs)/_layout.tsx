@@ -1,6 +1,6 @@
 import { Tabs } from "expo-router";
 import { useWindowDimensions } from "react-native";
-import { FloatingTabBar } from "@/components/shared/ui/FloatingTabBar";
+import { TabBar } from "@/components/shared/ui/TabBar";
 import { navigationPlace } from "@/components/shared/ui/navigation-place";
 import { BottomTabs, SideTabs } from "@/components/shared/ui/NavigationFrame";
 import { SideNavigation } from "@/components/shared/ui/SideNavigation";
@@ -30,7 +30,7 @@ export default function TabsLayout() {
         )}
         tabBar={(props) => (
           <BottomTabs>
-            <FloatingTabBar {...props} />
+            <TabBar {...props} />
           </BottomTabs>
         )}
         screenOptions={{ headerShown: false }}

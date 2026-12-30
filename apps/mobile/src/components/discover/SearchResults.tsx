@@ -6,7 +6,7 @@ import { ErrorScreen } from "@/components/state-screens/ErrorScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { GridList, type GridListRef } from "@/components/shared/ui/GridList";
 import { Spinner } from "@/components/shared/ui/Spinner";
-import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { useTabBarInset } from "@/components/shared/ui/TabBar";
 import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
 import { prefetchTitles } from "@/data-access-layer/tmdb/prefetch";
 import { MediaCard } from "@/components/tmdb/MediaCard";
@@ -27,7 +27,7 @@ interface SearchResultsProps {
 
 /** Search within the current tab (movies or shows). Plain infinite query; see query-options.ts. */
 export function SearchResults({ query, type, layout, orientation }: SearchResultsProps) {
-  const bottomInset = useFloatingTabBarInset();
+  const bottomInset = useTabBarInset();
   const onScroll = useTabBarScroll(bottomInset);
   const search = useInfiniteQuery({
     ...searchInfiniteQueryOptions(query, type),

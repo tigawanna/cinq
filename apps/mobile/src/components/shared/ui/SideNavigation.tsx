@@ -1,10 +1,10 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { Glasses } from "@/components/shared/icons/Glasses";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { NAVIGATION_WIDTH } from "./navigation-place";
 import { getTabItems, type TabLayoutProps } from "./tab-items";
+import { TabIcon } from "./TabIcon";
 
 /**
  * The tabs at the side, for a window that is wide but low: a tablet on its side, a Chromebook. It is always
@@ -38,7 +38,7 @@ export function SideNavigation({
           {hasNames ? <Text style={[styles.name, { color: colors.onSurface }]}>Cinq</Text> : null}
         </View>
         <View accessibilityRole="tablist" style={styles.tabs}>
-          {items.map(({ key, label, icon, focused, pressable }) => {
+          {items.map(({ key, label, icons, focused, pressable }) => {
             const iconColor = focused ? colors.onSecondaryContainer : colors.onSurfaceVariant;
             // Only there for the current tab: Android loses the round corners of a view that gets its colour later.
             const marker = focused ? (
@@ -48,7 +48,7 @@ export function SideNavigation({
             return hasNames ? (
               <Pressable key={key} {...pressable} android_ripple={ripple} style={styles.row}>
                 {marker}
-                <AppIcon name={icon} size={24} color={iconColor} />
+                <TabIcon icons={icons} focused={focused} color={iconColor} />
                 <Text numberOfLines={1} style={[styles.rowLabel, weight, { color: iconColor }]}>
                   {label}
                 </Text>
@@ -57,7 +57,7 @@ export function SideNavigation({
               <Pressable key={key} {...pressable} android_ripple={ripple} style={styles.tab}>
                 <View style={styles.indicator}>
                   {marker}
-                  <AppIcon name={icon} size={24} color={iconColor} />
+                  <TabIcon icons={icons} focused={focused} color={iconColor} />
                 </View>
                 <Text
                   numberOfLines={1}

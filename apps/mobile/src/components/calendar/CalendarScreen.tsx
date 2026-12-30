@@ -7,7 +7,7 @@ import { Notices } from "@/components/progress/Notices";
 import { TitleRow } from "@/components/progress/TitleRow";
 import { useCatalogueRefresh } from "@/components/progress/use-catalogue-refresh";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
-import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { useTabBarInset } from "@/components/shared/ui/TabBar";
 import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
 import { SegmentedSwitch } from "@/components/shared/ui/SegmentedSwitch";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
@@ -103,7 +103,7 @@ function Months({ type, rows, hasNotices }: { type: MediaType; rows: CalendarRow
   const { colors } = useAppTheme();
   const router = useRouter();
   const today = useToday();
-  const bottomInset = useFloatingTabBarInset();
+  const bottomInset = useTabBarInset();
   const onScroll = useTabBarScroll(bottomInset);
   const { failed, refreshControl } = useCatalogueRefresh();
   const [showOlder, setShowOlder] = useState(false);

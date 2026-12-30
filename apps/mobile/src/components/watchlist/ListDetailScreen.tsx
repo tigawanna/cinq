@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from "react-native";
 import { Button, Dialog, Portal } from "react-native-paper";
 import { GridList } from "@/components/shared/ui/GridList";
-import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { useTabBarInset } from "@/components/shared/ui/TabBar";
 import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { AppDialog } from "@/components/shared/ui/AppDialog";
@@ -217,7 +217,7 @@ function ListTitles({
 }) {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
-  const tabBarInset = useFloatingTabBarInset();
+  const tabBarInset = useTabBarInset();
   const onScroll = useTabBarScroll(tabBarInset);
   const bottom = isPane ? tabBarInset : insets.bottom;
   const router = useRouter();

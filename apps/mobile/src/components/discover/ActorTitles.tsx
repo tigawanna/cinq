@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
-import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { useTabBarInset } from "@/components/shared/ui/TabBar";
 import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
 import { GridList } from "@/components/shared/ui/GridList";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
@@ -35,7 +35,7 @@ export function ActorTitles({
   layout: PosterLayout;
   orientation: ListOrientation;
 }) {
-  const bottomInset = useFloatingTabBarInset();
+  const bottomInset = useTabBarInset();
   const onScroll = useTabBarScroll(bottomInset);
   const view = useDiscoverStore((state) => state.actorView);
   const setView = useDiscoverStore((state) => state.setActorView);

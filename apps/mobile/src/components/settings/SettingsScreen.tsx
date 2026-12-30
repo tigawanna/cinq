@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
 import type { AppIconName } from "@/components/shared/icons/app-icons";
 import { BouncyRow } from "@/components/shared/ui/BouncyRow";
-import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { useTabBarInset } from "@/components/shared/ui/TabBar";
 import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
 import { SegmentedSwitch } from "@/components/shared/ui/SegmentedSwitch";
 import { useSettings } from "@/data-access-layer/library/provider";
@@ -82,7 +82,7 @@ function AccentSwatches() {
 export function SettingsScreen() {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
-  const bottomInset = useFloatingTabBarInset();
+  const bottomInset = useTabBarInset();
   const onScroll = useTabBarScroll(bottomInset);
   const router = useRouter();
   const { appearance, dynamicColor, shareText } = useSettings();

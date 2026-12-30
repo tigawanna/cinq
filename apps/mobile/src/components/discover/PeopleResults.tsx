@@ -1,7 +1,7 @@
 import type { Person } from "@cinq/tmdb";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { FlatList, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
-import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { useTabBarInset } from "@/components/shared/ui/TabBar";
 import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { ErrorScreen } from "@/components/state-screens/ErrorScreen";
@@ -17,7 +17,7 @@ import { PersonPhoto } from "./PersonPhoto";
 
 /** The people whose name matches. Tap one to see what they have been in. */
 export function PeopleResults({ query }: { query: string }) {
-  const bottomInset = useFloatingTabBarInset();
+  const bottomInset = useTabBarInset();
   const onScroll = useTabBarScroll(bottomInset);
   const setActor = useDiscoverStore((state) => state.setActor);
   const search = useQuery({

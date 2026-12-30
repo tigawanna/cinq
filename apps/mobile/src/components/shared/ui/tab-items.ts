@@ -1,6 +1,6 @@
+import type { MaterialDesignIconsIconName } from "@react-native-vector-icons/material-design-icons";
 import type { Tabs } from "expo-router";
 import type { ComponentProps } from "react";
-import type { AppIconName } from "@/components/shared/icons/app-icons";
 import { t } from "@/locales/text";
 
 type TabsProps = ComponentProps<typeof Tabs>;
@@ -9,12 +9,18 @@ export type TabBarProps = Parameters<NonNullable<TabsProps["tabBar"]>>[0];
 /** What the `layout` of `Tabs` gets. */
 export type TabLayoutProps = Parameters<NonNullable<TabsProps["layout"]>>[0];
 
+export interface TabIcons {
+  /** "calendar" is drawn by `TabIcon` itself. */
+  filled: MaterialDesignIconsIconName;
+  outline: MaterialDesignIconsIconName;
+}
+
 /** The name is that of the file in app/(container)/(tabs). */
-export const TABS: { name: string; label: string; icon: AppIconName; activeIcon?: AppIconName }[] = [
-  { name: "index", label: t("app.discover"), icon: "explore" },
-  { name: "lists", label: t("app.lists"), icon: "bookmark_border", activeIcon: "bookmark" },
-  { name: "calendar", label: t("app.calendar"), icon: "calendar" },
-  { name: "settings", label: t("common.settings"), icon: "settings" },
+export const TABS: { name: string; label: string; icons: TabIcons }[] = [
+  { name: "index", label: t("app.discover"), icons: { filled: "compass", outline: "compass-outline" } },
+  { name: "lists", label: t("app.lists"), icons: { filled: "bookmark", outline: "bookmark-outline" } },
+  { name: "calendar", label: t("app.calendar"), icons: { filled: "calendar", outline: "calendar-month-outline" } },
+  { name: "settings", label: t("common.settings"), icons: { filled: "cog", outline: "cog-outline" } },
 ];
 
 /**
@@ -26,12 +32,12 @@ export function getTabItems(
   open: (name: string) => void,
 ) {
   const current = state.routes[state.index]?.name;
-  return TABS.map(({ name, label, icon, activeIcon = icon }) => {
+  return TABS.map(({ name, label, icons }) => {
     const focused = name === current;
     return {
       key: name,
       label,
-      icon: focused ? activeIcon : icon,
+      icons,
       focused,
       pressable: {
         onPress: () => {

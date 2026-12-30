@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
-import { useFloatingTabBarInset } from "@/components/shared/ui/FloatingTabBar";
+import { useTabBarInset } from "@/components/shared/ui/TabBar";
 import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
 import { GridList } from "@/components/shared/ui/GridList";
 import { PaneWidth } from "@/components/shared/ui/PaneWidth";
@@ -75,7 +75,7 @@ function Lists({ openId, onOpen }: { openId: string | null; onOpen: (id: string)
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
   const router = useRouter();
-  const bottomInset = useFloatingTabBarInset();
+  const bottomInset = useTabBarInset();
   const onScroll = useTabBarScroll(bottomInset);
   const db = useLibraryDb();
   const lists = useWatchlists();

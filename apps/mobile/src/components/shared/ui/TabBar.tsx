@@ -2,11 +2,11 @@ import { useContext, useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { NavigationContext, useWindowSize } from "@/hooks/use-window-size";
 import { setTabBarAway, tabBarAway } from "./tab-bar-scroll";
 import { getTabItems, type TabBarProps } from "./tab-items";
+import { TabIcon } from "./TabIcon";
 
 const BAR_HEIGHT = 72;
 const BAR_MARGIN = 12;
@@ -25,7 +25,7 @@ function useBarSize() {
  * Space a scrolling tab screen must leave at the bottom so its last row can
  * scroll clear of the floating bar. With the tabs at the side that is only a margin.
  */
-export function useFloatingTabBarInset() {
+export function useTabBarInset() {
   const { bottom } = useSafeAreaInsets();
   const { height, margin } = useBarSize();
   const place = useContext(NavigationContext);
@@ -33,10 +33,10 @@ export function useFloatingTabBarInset() {
 }
 
 /**
- * A rounded tab bar that floats above the content instead of docking to the edge. It makes room while you
- * scroll further, see `useTabBarScroll`.
+ * For iOS: a rounded tab bar that floats above the content. It makes room while you scroll further, see
+ * `useTabBarScroll`. Android has a docked one in TabBar.android.tsx.
  */
-export function FloatingTabBar(props: TabBarProps) {
+export function TabBar(props: TabBarProps) {
   const { state, descriptors, navigateToTab } = props;
   const items = getTabItems(state, (name) => {
     const route = state.routes.find((tab) => tab.name === name);
@@ -79,7 +79,7 @@ export function FloatingTabBar(props: TabBarProps) {
           },
         ]}
       >
-        {items.map(({ key, label, icon, focused, pressable }) => {
+        {items.map(({ key, label, icons, focused, pressable }) => {
           const tint = focused ? colors.onSurface : colors.onSurfaceVariant;
           return (
             <Pressable key={key} {...pressable} style={styles.tab}>
@@ -97,9 +97,9 @@ export function FloatingTabBar(props: TabBarProps) {
                       },
                     ]}
                   >
-                    <AppIcon
-                      name={icon}
-                      size={24}
+                    <TabIcon
+                      icons={icons}
+                      focused={focused}
                       color={focused ? colors.onSecondaryContainer : tint}
                     />
                   </View>
