@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
   interpolate,
@@ -51,7 +51,6 @@ export function SegmentedSwitch<T extends string>({
   const { colors } = useAppTheme();
   const reduceMotion = useReducedMotion();
   const dims = SIZES[size];
-  const [trackWidth, setTrackWidth] = useState(0);
   const index = Math.max(0, options.findIndex((option) => option.value === value));
   const position = useSharedValue(index);
 
@@ -59,39 +58,31 @@ export function SegmentedSwitch<T extends string>({
     position.value = reduceMotion ? index : withSpring(index, SPRING);
   }, [index, position, reduceMotion]);
 
-  const segmentWidth = trackWidth > 0 ? (trackWidth - dims.inset * 2) / options.length : 0;
-
-  const indicatorStyle = useAnimatedStyle(() => ({
-    width: segmentWidth,
-    transform: [{ translateX: position.value * segmentWidth }],
-  }));
+  // In percent of its own width, so that it fits at once when the phone is turned. Measuring it came some frames late.
+  const indicatorStyle = useAnimatedStyle(() => ({ transform: [{ translateX: `${position.value * 100}%` }] }));
 
   return (
     <View
       accessibilityRole="tablist"
-      onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)}
       style={[
         styles.track,
         { height: dims.height, borderRadius: dims.height / 2, padding: dims.inset, backgroundColor: colors.surfaceContainerHigh },
         style,
       ]}
     >
-      {segmentWidth > 0 ? (
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { margin: dims.inset }]}>
         <Animated.View
-          pointerEvents="none"
           style={[
             styles.indicator,
             {
-              top: dims.inset,
-              left: dims.inset,
-              bottom: dims.inset,
+              width: `${100 / options.length}%`,
               borderRadius: (dims.height - dims.inset * 2) / 2,
               backgroundColor: colors.primary,
             },
             indicatorStyle,
           ]}
         />
-      ) : null}
+      </View>
       {options.map((option, i) => (
         <Pressable
           key={option.value}
@@ -167,7 +158,7 @@ function SegmentContent<T extends string>({
 
 const styles = StyleSheet.create({
   track: { flexDirection: "row", alignItems: "stretch" },
-  indicator: { position: "absolute" },
+  indicator: { height: "100%" },
   segment: { flex: 1, alignItems: "center", justifyContent: "center" },
   content: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 },
   label: { fontWeight: "700", letterSpacing: 0.1 },
