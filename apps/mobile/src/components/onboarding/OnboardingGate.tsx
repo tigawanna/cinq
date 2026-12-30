@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { SafeSides } from "@/components/shared/ui/SafeSides";
 import { useLibrary } from "@/data-access-layer/library/provider";
 import { useCatalogueAccess } from "@/store/data-source-store";
 import { needsOnboarding, useOnboarding } from "@/store/onboarding-store";
@@ -18,5 +19,10 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   }, [isKnown, isNeeded, isDone, finish]);
 
   if (!isKnown) return null;
-  return isNeeded ? <OnboardingScreen /> : children;
+  if (!isNeeded) return children;
+  return (
+    <SafeSides>
+      <OnboardingScreen />
+    </SafeSides>
+  );
 }

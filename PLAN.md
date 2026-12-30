@@ -309,6 +309,8 @@ Before the Play Store (the answers for its forms are in [store/play](store/play/
     because no code of ours runs in the frames it has to hide. The cards are there for 0.22 to 0.33 s. The heading and
     the tabs stay in view: a cover over the whole page was tried, and an empty screen was confusing.
   - `NavigationFrame` moves the tabs between the bottom and the side, also by layout alone, or they flicker.
+  - `SafeSides` keeps the camera and the buttons free on a phone on its side, by layout alone too. As a padding it stayed
+    for some frames after turning upright, and squeezed every screen without a cover, such as Settings (30 December).
   - `activityEnabled` on the tabs: those not in view are drawn later. Without it the empty cards stayed for 0.35 to 0.68 s.
     React also stops the effects of a hidden tab. `useKeepPlace` counts on that to find the place again when a tab opens.
   - Tried and dropped: scaling the cards from their old size to the new one. It started too late, so the end showed first.

@@ -1,10 +1,10 @@
 import { Stack } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ReleaseAlerts } from "@/components/alerts/ReleaseAlerts";
 import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
 import { PosterFlights } from "@/components/shared/transitions/PosterFlights";
+import { SafeSides } from "@/components/shared/ui/SafeSides";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { StartupScreen } from "@/components/state-screens/StartupScreen";
@@ -54,7 +54,6 @@ function ApplyLook() {
  */
 export default function ContainerLayout() {
   const { colors } = useAppTheme();
-  const { left, right } = useSafeAreaInsets();
   // Startup, in order: the library opens (or fails), the logo comes to rest,
   // the app mounts behind it, the startup screen leaves.
   const [opened, setOpened] = useState(false);
@@ -67,34 +66,43 @@ export default function ContainerLayout() {
     requestIdleCallback(() => setMounted(true), { timeout: 1500 });
   }, []);
   return (
-    // On its side, a phone has its camera or buttons left and right. No screen has to think of that.
-    <View style={[styles.container, { paddingLeft: left, paddingRight: right, backgroundColor: colors.surface }]}>
+    <View style={[styles.container, { backgroundColor: colors.surface }]}>
       <LibraryProvider
         // The startup screen covers the first open; this is for a retry after an error.
-        fallback={mounted ? <LoadingScreen /> : null}
+        fallback={
+          mounted ? (
+            <SafeSides>
+              <LoadingScreen />
+            </SafeSides>
+          ) : null
+        }
         signedOut={
           <>
-            <EmptyScreen
-              icon="person"
-              title={t("errors.youWereSignedOut")}
-              message={t("errors.signedOutHint")}
-              actionLabel={t("common.continue")}
-              onAction={() => void forgetAccount()}
-            />
+            <SafeSides>
+              <EmptyScreen
+                icon="person"
+                title={t("errors.youWereSignedOut")}
+                message={t("errors.signedOutHint")}
+                actionLabel={t("common.continue")}
+                onAction={() => void forgetAccount()}
+              />
+            </SafeSides>
             <OnMount run={onOpened} />
             {atRest ? <OnMount run={onMounted} /> : null}
           </>
         }
         errorFallback={({ error, retry }) => (
           <>
-            <EmptyScreen
-              icon="close"
-              title={t("errors.couldntOpenLibrary")}
-              message={t("errors.couldntOpenLibraryHint")}
-              hint={error.message}
-              actionLabel={t("common.retry")}
-              onAction={retry}
-            />
+            <SafeSides>
+              <EmptyScreen
+                icon="close"
+                title={t("errors.couldntOpenLibrary")}
+                message={t("errors.couldntOpenLibraryHint")}
+                hint={error.message}
+                actionLabel={t("common.retry")}
+                onAction={retry}
+              />
+            </SafeSides>
             <OnMount run={onOpened} />
             {atRest ? <OnMount run={onMounted} /> : null}
           </>
@@ -105,16 +113,19 @@ export default function ContainerLayout() {
         {atRest ? (
           <>
             <OnboardingGate>
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="(tabs)" />
-                <Stack.Screen name="list/[id]" />
-                <Stack.Screen name="paste" />
-                <Stack.Screen name="show/[id]" />
-                <Stack.Screen name="trakt" />
-                <Stack.Screen name="season/[showId]/[season]" options={SEASON_OPTIONS} />
-                <Stack.Screen name="[type]/[id]" options={DETAIL_OPTIONS} />
-                <Stack.Screen name="(auth)" options={{ presentation: "modal" }} />
-              </Stack>
+              <SafeSides>
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="(tabs)" />
+                  <Stack.Screen name="list/[id]" />
+                  <Stack.Screen name="paste" />
+                  <Stack.Screen name="show/[id]" />
+                  <Stack.Screen name="trakt" />
+                  <Stack.Screen name="season/[showId]/[season]" options={SEASON_OPTIONS} />
+                  <Stack.Screen name="[type]/[id]" options={DETAIL_OPTIONS} />
+                  <Stack.Screen name="(auth)" options={{ presentation: "modal" }} />
+                </Stack>
+              </SafeSides>
+              {/* These use places in the window, so they have all of it. */}
               <PosterFlights />
               <QuickAdd />
               <ReleaseAlerts />
