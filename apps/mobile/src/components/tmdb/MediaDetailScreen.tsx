@@ -69,6 +69,8 @@ import { GenreChips } from "./GenreChips";
 import { cardHeight } from "./card-height";
 import { MediaCard } from "./MediaCard";
 import { ProgressSection } from "./ProgressSection";
+import { nowWatchingText } from "./share/share-text";
+import { ShareTitleDialog } from "./share/ShareTitleDialog";
 import { TmdbSetupScreen } from "./TmdbSetupScreen";
 
 const TOP_BAR_HEIGHT = 64;
@@ -471,6 +473,7 @@ function MediaDetail({
   const pictureHeight = backdropHeight(width, height);
   // The rows that scroll sideways run to the edge of the window, but start in line with the page.
   const inset = Math.max(0, (width - contentWidth.page.maxWidth) / 2) + PAGE_PADDING;
+  const [sharing, setSharing] = useState(false);
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.value = event.contentOffset.y;
@@ -503,7 +506,8 @@ function MediaDetail({
     .join(" • ");
   const failed = !details && !!error && !isLoading;
   const pending = !details && !failed;
-  const share = () => {
+  const shareLink = () => {
+    setSharing(false);
     // Rejects when the share sheet can't open; there is nothing to undo.
     Share.share({ message: `${title}\nhttps://www.themoviedb.org/${type}/${id}` }).catch(() => undefined);
   };
@@ -633,7 +637,24 @@ function MediaDetail({
           </Animated.View>
         )}
       </Animated.ScrollView>
-      <FloatingHeader type={type} id={id} title={title} scrollY={scrollY} backdrop={pictureHeight} onBack={goBack} onShare={share} />
+      <FloatingHeader type={type} id={id} title={title} scrollY={scrollY} backdrop={pictureHeight} onBack={goBack} onShare={() => setSharing(true)} />
+      {sharing ? (
+        <ShareTitleDialog
+          card={{
+            title,
+            tagline: details?.tagline || undefined,
+            facts,
+            rating,
+            votes: media.vote_count,
+            backdrop,
+            poster: getPosterUrl(media.poster_path, "w500"),
+            isMovie: type === "movie",
+          }}
+          message={nowWatchingText(title, getReleaseYear(media))}
+          onShareLink={shareLink}
+          onClose={() => setSharing(false)}
+        />
+      ) : null}
     </View>
   );
 }

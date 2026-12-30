@@ -6,6 +6,12 @@ overrides:
   "@cloudflare/workers-types": ^5.20261217.1
   "@react-native/metro-config": 0.88.2
   vite@*: "catalog:"
+  # Security fixes that the packages in front don't allow yet. Remove each one when its package has caught up.
+  "@firebase/firestore>@grpc/grpc-js": ^1.14.7
+  "@expo/fingerprint>minimatch": 11.0.20
+  "react-native-svg>css-select": ^7.0.0
+  "@opentelemetry/core@<2.8.0": ^2.8.0
+  "@opentelemetry/otlp-transformer>protobufjs": ^8.8.0
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
   vite-plus: 1.10.0
