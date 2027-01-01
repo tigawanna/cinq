@@ -2,9 +2,9 @@
 
 Five phases, in this order. Sharing is **not** in the first beta.
 
-**Jazz goes, SQLite is back** (decided on 1 January 2027). The library is in `expo-sqlite` again, and sharing will run on a plain
-Cloudflare Worker with D1. The model and the order of the steps are in [DATA-MODEL.md](DATA-MODEL.md), and why is under "Back to
-SQLite". Where this plan still says that Jazz does something, that file wins.
+**Jazz is gone, SQLite is back** (decided on 1 January 2027). The library is in SQLite with `event-sourced-sqlite`, and sharing runs on
+a plain Cloudflare Worker with D1. The model, the **new screens** and the order of the steps are in [DATA-MODEL.md](DATA-MODEL.md), and why
+is under "Back to SQLite". Where this plan still says that Jazz does something, that file wins.
 
 **Trakt is the only sync for now** (decided on 25 December 2026). There is no Cinq
 server and no Cinq account in the beta: nobody knows the app yet, so it isn't worth $5 a month or a second copy of what
@@ -26,20 +26,20 @@ Where we stopped on 27 December 2026. The branch `phase-1-watch-tracking` is wid
 hold) and 3, the website, and what Google Play asks for. Nothing of it is in `main` yet.
 
 1. **First release on Google Play:** what is open under "Before the Play Store" in phase 1.
-2. **Before 1 February 2027: a release with SQLite.** Do the phone check of "Back to SQLite" first.
+2. **The next release has SQLite instead of Jazz.** Testers export their lists first. Do the phone check of "Back to SQLite" before it.
 3. **Phase 3: run the Trakt sync with a real account.** It is the only sync, so everything else rests on it.
 4. **Merge the branch into `main`.** From then on a branch for each phase, named after it.
 5. **Use Cinq for a while**, and fix what lands under "Rough edges".
 6. **Ask Trakt for Production access** before more than 16 people are invited.
 7. **Phase 4: ratings**, which also go to Trakt.
-8. **Phase 5: the sharing preview**, and then our own Jazz server. See "Our own server, later".
+8. **Accounts and sharing**, in the order of [DATA-MODEL.md](DATA-MODEL.md).
 
 Phase 2 waits. Don't deploy the whole server (`apps/api/wrangler.jsonc`) or set `EXPO_PUBLIC_ACCOUNTS`: without that the app
 doesn't offer accounts.
 
 **The beta uses our TMDB server** (31 December 2026), so testers don't need a key of their own. It is a second, smaller worker,
 `cinq-tmdb`, with only the TMDB proxy (`apps/api/wrangler.tmdb.jsonc`, `pnpm --filter @cinq/api run deploy:tmdb`). It fits
-Cloudflare's free plan; with Jazz the worker is 8.2 MB, and that plan allows 3. `EXPO_PUBLIC_API_URL` in a build makes it the
+Cloudflare's free plan. `EXPO_PUBLIC_API_URL` in a build makes it the
 default source. A key of your own is still possible in Settings.
 
 The hardening round in [TODO.md](TODO.md) comes after the first beta.
@@ -63,49 +63,8 @@ The hardening round in [TODO.md](TODO.md) comes after the first beta.
 
 ### Our own server, later
 
-Decided on 27 December 2026. Jazz only keeps things on the phone now, and that is on purpose: it leaves room to grow. Later
-we **host the Jazz server ourselves**, for shared and public lists, and so that people can see what you are watching if you
-let them. Where is open: a VPS, Fly.io, or Cloudflare for $5 a month, which other projects could use too. The free Cloudflare
-plan would be tight. Trakt stays for your own history.
-
-What we keep to until then, so that nothing has to be rebuilt:
-
-- **Every table has its rules from the start**, in `packages/db/jazz/schema.ts`, also while nobody else can read it.
-- **What you did and what TMDB says stay in separate tables** (`catalogue_*`). The second can always be fetched again, so it
-  never has to be shared.
-- **Nothing assumes a server, and nothing assumes there will never be one.** Without an account a phone opens a session
-  without a server. An account starts with `mergeLibrary`, as an import does.
-- **What only one phone needs stays out of Jazz:** the TMDB key, the Trakt connection, planned alerts, the introduction.
-- **Give the server an address of our own domain from day one.** Jazz ties accounts to that address, so with the address
-  of a provider, moving to another one would leave everybody with an empty store.
-
-To solve before what you watched can be shared or synced:
-
-- The row of a season also holds when you watched, and what Trakt knows (`trakt_sent`, `trakt_seen`, `trakt_removed`). A read
-  rule is for the whole row, so friends would get those too. Move the Trakt columns out, or share a small row of its own.
-- Two phones with one account would both send to Trakt. Only one of them may sync.
-- Jazz replaces the episode numbers of a season as a whole. See "Decisions" in phase 1.
-
-## What Jazz does for us
-
-Look here before building something: most of it was going to be our own code when the data was in SQLite.
-
-| We need                                 | With SQLite we would have built               | With Jazz                                                                                                                    |
-| --------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Lists on a second phone                 | An event log, a sync engine, a server with D1 | It syncs by itself once there is a server                                                                                    |
-| Start without an account, sign up later | Two kinds of storage                          | Two sessions of the same database: one without a server, one with. We only add the first to the second                       |
-| The same settings everywhere            | Another endpoint                              | A `settings` table                                                                                                           |
-| Who may see and change a list           | SQL checks in every route                     | Rules next to the tables, checked by the server                                                                              |
-| Invite links                            | Codes, expiry and races in SQL                | A private table and one `serializableTransaction`: [the recipe](https://jazz.tools/docs/recipes/access-control/invite-links) |
-| Who added a title                       | A column we fill in                           | `$createdBy` on every row                                                                                                    |
-| What changed in a shared list           | An activity table                             | `app.$history.watchlist_items`                                                                                               |
-| "Not saved yet", "refused"              | Our own queue and its states                  | `useSyncStatus()` and `db.onMutationError()`                                                                                 |
-| Ratings of everyone in a list           | An endpoint that adds them up                 | A table with a read rule, and `useAll`                                                                                       |
-| Lists on the web                        | An API for them                               | The same tables and rules, with Jazz's thin client (190 KB, nothing stored)                                                  |
-| Older app versions                      | Versioned endpoints                           | Migrations next to the schema. Old and new versions work side by side                                                        |
-
-What it doesn't do: import from other sites, push notifications, finding people by name, and signing in. Firebase
-does the signing in.
+Built on 1 January 2027, not deployed: a Worker with D1 for your lists and your friends. See [DATA-MODEL.md](DATA-MODEL.md).
+Trakt stays for what you watched.
 
 ## Phase 1: the basics
 
@@ -146,22 +105,19 @@ Decided on 1 January 2027, a week after the move to Jazz below. Jazz is 9 to 10 
 work to host than we want, and its native part fails Google's 16 KB check. From **1 February 2027** Google refuses updates that
 fail it.
 
-- The library is in SQLite. At its first start the new version copies everything out of Jazz, with what Trakt knows, in one
-  transaction. It checks that every row arrived. If that stops halfway, the next start does it again. Jazz's own data stays as it is.
-- This version still contains Jazz, for that copy only. So it has to be out before 1 February 2027.
+- **Jazz is taken out at once.** Nothing is copied over. Who updates from a version with Jazz starts with empty lists, unless they
+  make an export file in Settings **before** the update, and import it after. What was watched also comes back from Trakt.
+  Code that copies everything is in git, in commit `4f4e623`, in case testers can't be asked.
 - An import is all or nothing now. It was 50 rows at a time.
 
 **On the phone,** with a preview build, because SQLite is native code:
 
-- [ ] Install it over a version with Jazz: lists, progress, settings and the Trakt connection are the same
+- [ ] Export from a version with Jazz, install this one over it, and import: lists and progress are the same
 - [ ] The first sync with Trakt after that adds no second plays
 - [ ] How long the first start takes, and the ones after it
 - [ ] Ticking feels instant, also with a long history
 - [ ] The background check still finds new dates while the app is closed
 - [ ] `libexpo-sqlite.so` passes the 16 KB check
-
-**Next release:** take out `jazz-tools`, `jazz-rn`, `library/from-jazz` and `packages/db/jazz`. Who skips the version with both loses what is
-on the phone, so wait until the testers have it, or ask them to export first.
 
 ### Move to Jazz
 
@@ -618,8 +574,8 @@ Sources: [Letterboxd API](https://letterboxd.com/api-beta/),
 **Goal:** a tester shares a list with a friend, and both add, watch and rate titles in it, online or offline. Private
 lists keep working with no account.
 
-This needs a server: see "Our own server, later" and phase 2, which is on hold. Its code is there, and the rules are in `packages/db/jazz/schema.ts`, tried against
-a real Jazz server in `packages/db/test/jazz-permissions.test.ts`. What is left is invites, names and screens.
+**Replaced by [DATA-MODEL.md](DATA-MODEL.md)** on 1 January 2027: only the owner changes a list, and friends read along. What follows
+is the earlier plan with Jazz, in which friends could also add titles.
 
 ### A preview first, behind a flag
 

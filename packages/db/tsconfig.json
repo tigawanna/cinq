@@ -9,5 +9,5 @@
     "noEmit": true,
     "isolatedModules": true
   },
-  "include": ["src", "test", "jazz"]
+  "include": ["src"]
 }

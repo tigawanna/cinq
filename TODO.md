@@ -18,7 +18,7 @@ sturdier. None of this blocks the beta.
 
 ## Watchlists (replaces the single Collection)
 
-Watchlists are stored on the device (in Jazz; see `apps/mobile/src/data-access-layer/library`), and in
+Watchlists are stored on the device (in SQLite; see `apps/mobile/src/data-access-layer/library`), and in
 your account if you sign in. No Firestore. Without an account, moving to another phone is export/import of a file
 in Settings.
 The direction is many named watchlists that can be shared. We start small and grow in phases;
@@ -40,16 +40,15 @@ each phase should ship on its own and not need the next one.
 
 ### Public / private · `future`
 
-- [x] `visibility: "private" | "public"` per list in the Jazz schema; private by default. No screen uses it yet.
-- [ ] Public lists are readable by anyone with the link (needs the Jazz server of phase 2; planned in phase 5 of PLAN.md).
+- [x] `visibility` per list (`private`, `friends` or `public`); private by default. No screen uses it yet.
+- [ ] Public lists are readable by anyone with the link (the server can do it, and is not deployed; step 4 of DATA-MODEL.md).
 - [ ] Visibility toggle and share action on the list detail screen.
 
 ### Shared lists with friends · `future`
 
-The permissions are built, and phase 2 brings the server; invites and screens wait until after the first beta. Steps: phase 5 in [PLAN.md](PLAN.md).
+Friends read along, and only the owner changes a list. The server is built, the screens are not: see [DATA-MODEL.md](DATA-MODEL.md).
 
-- [ ] Invite a friend as a collaborator (`editor`) or `viewer`.
-- [ ] Show who added what. Jazz records it (`$createdBy`).
+- [ ] Invite a friend, who then sees the lists you share with friends.
 - [ ] Invite links and codes first; finding friends by handle comes later.
 
 ### Community lists · `future`
@@ -61,4 +60,4 @@ The permissions are built, and phase 2 brings the server; invites and screens wa
 
 ### Data model
 
-In `packages/db/jazz/schema.ts`, with the rules about who may do what.
+In [DATA-MODEL.md](DATA-MODEL.md).

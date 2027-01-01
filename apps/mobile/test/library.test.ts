@@ -22,6 +22,7 @@ import type { MediaLike } from "@/types/unified-media";
 import { openPhone, type Phone } from "./fake-sqlite";
 
 vi.mock("expo-sqlite", () => ({}));
+vi.mock("@/data-access-layer/api/client", () => ({}));
 vi.mock("@react-native-async-storage/async-storage", () => ({
   default: { getItem: async () => null, setItem: async () => undefined },
 }));

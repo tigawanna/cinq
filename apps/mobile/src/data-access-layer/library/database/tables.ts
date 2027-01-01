@@ -10,14 +10,19 @@ export const MIGRATIONS: readonly string[] = [
   `
   -- One row: which library this is. Trakt is combined with a library, not with a phone.
   CREATE TABLE library (id TEXT NOT NULL);
+  INSERT INTO library VALUES (lower(hex(randomblob(16))));
 
+  -- Every change to these two is recorded by the event log, see SYNCED.
   CREATE TABLE lists (
-    id TEXT PRIMARY KEY,                        -- a UUID, or 'watchlist' for the default list
+    id TEXT PRIMARY KEY NOT NULL,               -- a UUID, or 'watchlist' for the default list
     name TEXT,                                  -- null: the default list, never renamed
+    visibility TEXT NOT NULL,                   -- private | friends | public
+    show_status BOOLEAN NOT NULL,               -- may others see what you have watched?
     created_at INTEGER NOT NULL
   ) WITHOUT ROWID;
 
   CREATE TABLE list_items (
+    key TEXT PRIMARY KEY NOT NULL,              -- the event log needs one column as the key
     list_id TEXT NOT NULL,
     media_type TEXT NOT NULL,                   -- movie | tv
     tmdb_id INTEGER NOT NULL,
@@ -27,9 +32,12 @@ export const MIGRATIONS: readonly string[] = [
     release_date TEXT,
     vote_average REAL,
     added_at INTEGER NOT NULL,
-    PRIMARY KEY (list_id, media_type, tmdb_id)
+    status TEXT,                                -- null | watching | watched
+    status_at INTEGER,
+    CHECK (key = list_id || '/' || media_type || ':' || tmdb_id)
   ) WITHOUT ROWID;
   CREATE INDEX list_items_by_title ON list_items (media_type, tmdb_id);
+  CREATE INDEX list_items_by_list ON list_items (list_id);
 
   CREATE TABLE watched_episodes (
     show_id INTEGER NOT NULL,
@@ -96,6 +104,12 @@ export const MIGRATIONS: readonly string[] = [
 ];
 
 /**
+ * What goes to our server, once there are accounts. What was watched goes to Trakt instead, and the
+ * rest stays on this phone.
+ */
+export const SYNCED = { lists: {}, list_items: {} } as const;
+
+/**
  * What Trakt knows of something you watched.
  * - null: nothing yet, so it is still to be sent. It waits as long as it has to.
  * - `sent`: sent to Trakt, but not seen there yet. Trakt may not have that episode.
@@ -108,10 +122,18 @@ export interface ListRow {
   id: string;
   /** Null: the default list, never renamed. */
   name: string | null;
+  /** Who can see it, once lists leave the phone. */
+  visibility: "private" | "friends" | "public";
+  /** Whether they also see what you have watched. */
+  show_status: boolean;
   created_at: number;
 }
 
+export type ItemStatus = "watching" | "watched" | null;
+
 export interface ItemRow {
+  /** See `watchlistKey`. */
+  key: string;
   list_id: string;
   media_type: MediaType;
   tmdb_id: number;
@@ -121,6 +143,9 @@ export interface ItemRow {
   release_date: string | null;
   vote_average: number | null;
   added_at: number;
+  /** How far you are with it, for your other phones and friends. Follows from what was watched, see `list-status.ts`. */
+  status: ItemStatus;
+  status_at: number | null;
 }
 
 export interface EpisodeRow {
@@ -218,9 +243,10 @@ interface Table<Row> {
 }
 
 export const TABLES: { readonly [Name in TableName]: Table<TableRows[Name]> } = {
-  lists: { columns: ["id", "name", "created_at"], key: ["id"] },
+  lists: { columns: ["id", "name", "visibility", "show_status", "created_at"], key: ["id"], booleans: ["show_status"] },
   list_items: {
     columns: [
+      "key",
       "list_id",
       "media_type",
       "tmdb_id",
@@ -230,8 +256,10 @@ export const TABLES: { readonly [Name in TableName]: Table<TableRows[Name]> } = 
       "release_date",
       "vote_average",
       "added_at",
+      "status",
+      "status_at",
     ],
-    key: ["list_id", "media_type", "tmdb_id"],
+    key: ["key"],
   },
   watched_episodes: {
     columns: ["show_id", "season", "episode", "watched_at", "trakt"],

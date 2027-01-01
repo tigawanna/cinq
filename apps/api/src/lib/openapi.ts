@@ -16,6 +16,8 @@ export const commonErrorResponses = {
 
 export const notFoundResponse = { description: "No such movie or tv show", content: errorContent };
 
+export const noContent = { 204: { description: "Done" } } as const;
+
 /** `200 application/json` documented with `schema`. */
 export const jsonOk = (schema: z.ZodType, description = "OK") => ({
   200: { description, content: { "application/json": { schema: resolver(schema) } } },

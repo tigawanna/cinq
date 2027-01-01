@@ -26,6 +26,9 @@ export type ApiErrorCode =
   | "upstream_error"
   | "tmdb_not_configured"
   | "auth_unavailable"
+  | "lists_unavailable"
+  | "too_large"
+  | "busy"
   | "internal_error";
 
 export interface ApiErrorBody {
@@ -35,6 +38,76 @@ export interface ApiErrorBody {
     /** Seconds; present on 429. Also sent as the `Retry-After` header. */
     retryAfter?: number;
   };
+}
+
+/* ---------- lists ---------- */
+
+export type ListVisibility = "private" | "friends" | "public";
+
+/** A list as phones sync it. */
+export interface ListRow {
+  id: string;
+  /** Null: the default list, never renamed. */
+  name: string | null;
+  visibility: ListVisibility;
+  /** Whether others see what the owner has watched. */
+  show_status: boolean;
+  created_at: number;
+}
+
+export interface ListItemRow {
+  /** `${list_id}/${media_type}:${tmdb_id}` */
+  key: string;
+  list_id: string;
+  media_type: MediaType;
+  tmdb_id: number;
+  title: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  release_date: string | null;
+  vote_average: number | null;
+  added_at: number;
+  status: "watching" | "watched" | null;
+  status_at: number | null;
+}
+
+export interface Friend {
+  uid: string;
+  name: string;
+}
+
+export interface FriendInvite {
+  code: string;
+  expiresAt: number;
+}
+
+/** A friend's list in the overview: what it is and how much is new, without titles. */
+export interface FriendList {
+  owner: Friend;
+  id: string;
+  name: string | null;
+  /** Titles in it. */
+  count: number;
+  /** Changes since you last read it. Before the first time: everything in it. */
+  changes: number;
+  pinned: boolean;
+}
+
+export interface FriendListsResponse {
+  lists: FriendList[];
+  /** Pass as `after` for the next friends. Null: these were all. */
+  next: string | null;
+}
+
+/** One page of someone's list, as it looks to whoever asks. */
+export interface ReadListResponse {
+  list: Pick<ListRow, "id" | "name" | "visibility" | "show_status"> & { owner: Friend };
+  /** What was added or changed after `after`, oldest change first. */
+  items: ListItemRow[];
+  /** Keys of titles that were taken out. */
+  removed: string[];
+  cursor: number;
+  hasMore: boolean;
 }
 
 /** Path builders, handy for clients. */
@@ -49,4 +122,14 @@ export const apiPaths = {
   recommendations: (type: MediaType, id: number | string) =>
     `/v1/tmdb/${type}/${id}/recommendations`,
   genres: (type: MediaType) => `/v1/tmdb/genres/${type}`,
+  sync: () => `/v1/sync`,
+  friendLists: () => `/v1/lists/friends`,
+  list: (uid: string, listId: string) =>
+    `/v1/lists/${encodeURIComponent(uid)}/${encodeURIComponent(listId)}`,
+  readMark: (uid: string, listId: string) => `${apiPaths.list(uid, listId)}/read`,
+  friends: () => `/v1/friends`,
+  friend: (uid: string) => `/v1/friends/${encodeURIComponent(uid)}`,
+  friendInvites: () => `/v1/friends/invites`,
+  friendInvite: (code: string) => `/v1/friends/invites/${code}`,
+  account: () => `/v1/account`,
 } as const;

@@ -59,6 +59,7 @@ export async function verifyFirebaseIdToken(token: string, projectId: string): P
 
   const user: AuthUser = { uid: sub, expiresAt: payload.exp ?? now };
   if (typeof payload.email === "string" && payload.email) user.email = payload.email;
+  if (typeof payload.name === "string" && payload.name) user.name = payload.name;
   return user;
 }
 

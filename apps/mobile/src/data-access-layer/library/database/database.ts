@@ -1,5 +1,7 @@
-import type { SQLiteBindValue, SQLiteDatabase } from "expo-sqlite";
-import { decodeRow, encodeRow, MIGRATIONS, TABLES, type TableName, type TableRows } from "./tables";
+import { expoSqlite, openEventLog, type EventLog, type SyncTransport } from "event-sourced-sqlite";
+import type { openDatabaseSync, SQLiteBindValue, SQLiteDatabase } from "expo-sqlite";
+import { PUSH_BATCH } from "../sync/transport";
+import { decodeRow, encodeRow, MIGRATIONS, SYNCED, TABLES, type TableName, type TableRows } from "./tables";
 
 export interface Reader {
   /** The rows of one table. `rest` is what follows `SELECT * FROM …`. */
@@ -37,6 +39,12 @@ export interface LibraryDb extends Reader {
   /** Runs `work` while nothing is being written. */
   alone: <T>(work: () => Promise<T>) => Promise<T>;
   subscribe: (listener: Listener) => () => void;
+  /**
+   * Records every change to the lists, whoever makes it, until our server has it. Nothing calls `sync` yet:
+   * that waits for accounts, step 2 in `DATA-MODEL.md`. Never call it inside `write`.
+   */
+  events: EventLog;
+  close: () => Promise<void>;
 }
 
 const reader = (sqlite: SQLiteDatabase): Reader => ({
@@ -83,9 +91,7 @@ function transaction(sqlite: SQLiteDatabase, changes: Changes): Transaction {
 }
 
 /** Brings the tables up to date, each migration whole or not at all. */
-export async function migrate(sqlite: SQLiteDatabase) {
-  // So that reading doesn't wait for writing.
-  await sqlite.execAsync("PRAGMA journal_mode = WAL");
+async function migrate(sqlite: SQLiteDatabase) {
   const version = (await sqlite.getFirstAsync<{ user_version: number }>("PRAGMA user_version"))?.user_version ?? 0;
   for (const [index, sql] of MIGRATIONS.entries()) {
     if (index < version) continue;
@@ -96,20 +102,58 @@ export async function migrate(sqlite: SQLiteDatabase) {
   }
 }
 
-/** Null until the library has been filled for the first time, see `open-library.ts`. */
-export const readLibraryId = async (sqlite: SQLiteDatabase) =>
-  (await sqlite.getFirstAsync<{ id: string }>("SELECT id FROM library"))?.id ?? null;
+/** How long a write waits while a sync is storing what it got. */
+const BUSY_TIMEOUT_MS = 10_000;
 
-/** Stores the first content of a library together with its id, so a library with an id is complete. */
-export const fillLibrary = (sqlite: SQLiteDatabase, id: string, fill: (tx: Transaction) => Promise<void>) =>
-  sqlite.withExclusiveTransactionAsync(async (tx) => {
-    await fill(transaction(tx, new Map()));
-    await tx.runAsync("INSERT INTO library (id) VALUES (?)", [id]);
-  });
+/**
+ * Opens the library in this file. Open each file only once: it is what keeps writes apart.
+ *
+ * There are three connections to the file. One reads, one writes, and the event log has its own. So what isn't
+ * committed is never on screen, and a write never becomes part of a sync.
+ */
+export async function openLibraryDb({
+  fileName,
+  openSqlite,
+  transport,
+}: {
+  fileName: string;
+  /** `openDatabaseSync` of expo-sqlite. */
+  openSqlite: typeof openDatabaseSync;
+  transport: SyncTransport;
+}): Promise<LibraryDb> {
+  const sqlite = openSqlite(fileName);
+  const opened: { close: () => Promise<void> }[] = [{ close: () => sqlite.closeAsync() }];
+  const close = async () => {
+    for (const connection of opened.toReversed()) await connection.close();
+  };
+  try {
+    const events = await openEventLog({
+      db: expoSqlite(sqlite, openSqlite),
+      // Its triggers are taken off meanwhile: what a migration does, every phone does for itself.
+      migrate: { version: String(MIGRATIONS.length), run: () => migrate(sqlite) },
+      tables: SYNCED,
+      sync: transport,
+      pushBatchSize: PUSH_BATCH,
+      // So that the server can tell what was changed, and two phones can change different things of one list.
+      sendPrevious: true,
+      // So that it knows an edit was made on its newest version, and the clock of this phone doesn't matter then.
+      conflictDetection: true,
+    });
+    opened.push(events);
+    const writer = openSqlite(fileName, { useNewConnection: true });
+    opened.push({ close: () => writer.closeAsync() });
+    await writer.execAsync(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
+    const library = await sqlite.getFirstAsync<{ id: string }>("SELECT id FROM library");
+    return { ...createLibraryDb({ sqlite, writer, events }), id: library!.id, events, close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
 
-/** A migrated database as the library uses it. Make only one for each file: it is what keeps writes apart. */
-export function openLibraryDb(sqlite: SQLiteDatabase, id: string): LibraryDb {
+function createLibraryDb({ sqlite, writer, events }: { sqlite: SQLiteDatabase; writer: SQLiteDatabase; events: EventLog }) {
   const listeners = new Set<Listener>();
+  const announce = (changes: Changes) => Promise.all([...listeners].map((listener) => listener(changes)));
   let last: Promise<unknown> = Promise.resolve();
 
   const alone = <T,>(work: () => Promise<T>): Promise<T> => {
@@ -118,21 +162,32 @@ export function openLibraryDb(sqlite: SQLiteDatabase, id: string): LibraryDb {
     return done;
   };
 
+  // What a sync brought from your other phones. In the queue, so that screens never go back to an older read.
+  events.subscribe(({ collections }) =>
+    alone(async () => void (await announce(new Map([...collections.keys()].map((name) => [name as TableName, "all"]))))),
+  );
+
   return {
-    id,
     ...reader(sqlite),
     alone,
     write: <T,>(work: (tx: Transaction) => Promise<T>) =>
       alone(async () => {
         const changes: Changes = new Map();
         let result: T;
-        await sqlite.withExclusiveTransactionAsync(async (tx) => {
-          result = await work(transaction(tx, changes));
-        });
-        if (changes.size > 0) await Promise.all([...listeners].map((listener) => listener(changes)));
-        return result!;
+        // Immediate: a transaction that only finds out halfway that someone else is writing has to fail.
+        await writer.execAsync("BEGIN IMMEDIATE");
+        try {
+          result = await work(transaction(writer, changes));
+          await writer.execAsync("COMMIT");
+        } catch (error) {
+          // SQLite may have rolled back by itself. The first error is the one that matters.
+          await writer.execAsync("ROLLBACK").catch(() => undefined);
+          throw error;
+        }
+        if (changes.size > 0) await announce(changes);
+        return result;
       }),
-    subscribe: (listener) => {
+    subscribe: (listener: Listener) => {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },

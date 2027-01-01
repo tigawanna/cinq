@@ -1,28 +1,20 @@
-import { openDatabaseAsync } from "expo-sqlite";
+import { openDatabaseSync } from "expo-sqlite";
+import { apiGet, apiPost } from "@/data-access-layer/api/client";
 import { takeOldSettings } from "../settings/old-settings";
-import { fillLibrary, migrate, openLibraryDb, readLibraryId, type LibraryDb } from "./database";
+import { createTransport } from "../sync/transport";
+import { openLibraryDb, type LibraryDb } from "./database";
 
 const FILE_NAME = "cinq-library.db";
 
 async function open(): Promise<LibraryDb> {
-  const sqlite = await openDatabaseAsync(FILE_NAME);
-  try {
-    await migrate(sqlite);
-    let id = await readLibraryId(sqlite);
-    if (id === null) {
-      // Loaded only here: after the first start the app never needs Jazz again.
-      const { readJazzLibrary, storeJazzLibrary } = await import("../from-jazz/copy");
-      const old = await readJazzLibrary();
-      await fillLibrary(sqlite, old.account, (tx) => storeJazzLibrary(tx, old));
-      id = old.account;
-    }
-    const db = openLibraryDb(sqlite, id);
-    await takeOldSettings(db).catch((error: unknown) => console.warn("[settings] couldn't take the old ones along", error));
-    return db;
-  } catch (error) {
-    await sqlite.closeAsync();
-    throw error;
-  }
+  const db = await openLibraryDb({
+    fileName: FILE_NAME,
+    openSqlite: openDatabaseSync,
+    // Our server, as whoever is signed in.
+    transport: createTransport({ get: apiGet, post: apiPost }),
+  });
+  await takeOldSettings(db).catch((error: unknown) => console.warn("[settings] couldn't take the old ones along", error));
+  return db;
 }
 
 let opening: Promise<LibraryDb> | undefined;

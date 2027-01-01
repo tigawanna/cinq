@@ -1,10 +1,11 @@
 import { t } from "@/locales/text";
 import { setTraktInSync, useTrakt } from "@/store/trakt-store";
 import { BackupError } from "../backup/format";
-import type { LibraryDb } from "../database/database";
+import type { LibraryDb, Transaction } from "../database/database";
 import type { EpisodeRow, MovieRow } from "../database/tables";
 import { readLibrary } from "../library";
 import { episodeKey } from "../progress/keys";
+import { updateMovieStatus, updateShowStatus } from "../progress/list-status";
 import { mergeLibrary } from "../watchlist-rows";
 import { readActivity, readHistory, writeHistory, type TraktApi } from "./api";
 import { withTrakt } from "./connection";
@@ -51,7 +52,12 @@ const setRows = (db: LibraryDb, rows: readonly Row[], trakt: "sent" | "seen") =>
   });
 
 /** Taps can come in between, so these only change rows that are still in the state they were in. */
-const changeRows = (db: LibraryDb, rows: readonly Row[], change: (table: string) => string) =>
+const changeRows = (
+  db: LibraryDb,
+  rows: readonly Row[],
+  change: (table: string) => string,
+  then?: (tx: Transaction) => Promise<void>,
+) =>
   db.write(async (tx) => {
     const list = (kind: Row["kind"]) => JSON.stringify(rows.filter((row) => row.kind === kind));
     await tx.run(
@@ -65,6 +71,7 @@ const changeRows = (db: LibraryDb, rows: readonly Row[], change: (table: string)
       `${change("watched_movies")} AND tmdb_id IN (SELECT value ->> 'tmdb_id' FROM json_each(?))`,
       [list("movie")],
     );
+    await then?.(tx);
   });
 
 /** They are removed on Trakt, or it doesn't matter there. */
@@ -75,7 +82,15 @@ async function forgetRemoved(db: LibraryDb, rows: readonly Row[]) {
 }
 
 const deleteGone = (db: LibraryDb, rows: readonly Row[]) =>
-  changeRows(db, rows, (table) => `DELETE FROM ${table} WHERE trakt = 'seen'`);
+  changeRows(
+    db,
+    rows,
+    (table) => `DELETE FROM ${table} WHERE trakt = 'seen'`,
+    async (tx) => {
+      await updateShowStatus(tx, rows.flatMap((row) => (row.kind === "episode" ? [row.show_id] : [])), "exact");
+      await updateMovieStatus(tx, rows.flatMap((row) => (row.kind === "movie" ? [row.tmdb_id] : [])), "exact");
+    },
+  );
 
 /** Sends rows in parts, and stores what has arrived after each part. */
 async function send(api: TraktApi, change: "add" | "remove", rows: readonly Row[], onSent: (part: Row[]) => Promise<void>) {

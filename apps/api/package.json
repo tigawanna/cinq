@@ -4,10 +4,12 @@
   "type": "module",
   "exports": {
     "./contract": "./src/contract.ts",
-    "./app-type": "./src/app-type.ts"
+    "./app-type": "./src/app-type.ts",
+    "./test-server": "./test/server/start.ts"
   },
   "scripts": {
-    "dev": "wrangler dev --port 8787 --ip 0.0.0.0",
+    "dev": "pnpm db:migrate && wrangler dev --port 8787 --ip 0.0.0.0",
+    "db:migrate": "wrangler d1 migrations apply cinq --local",
     "deploy": "wrangler deploy",
     "deploy:tmdb": "wrangler deploy -c wrangler.tmdb.jsonc",
     "secret:tmdb": "sed -n 's/^TMDB_API_KEY=//p' .dev.vars | tr -d '\"\\r\\n' | wrangler secret put TMDB_API_KEY -c wrangler.tmdb.jsonc",
@@ -17,13 +19,10 @@
     "cf:typegen": "wrangler types --env-interface CloudflareBindings"
   },
   "dependencies": {
-    "@cinq/db": "workspace:*",
     "@cinq/tmdb": "workspace:*",
     "@scalar/hono-api-reference": "^0.12.34",
     "hono": "^4.13.27",
     "hono-openapi": "^1.7.0",
-    "jazz-tools": "2.0.0-beta.11",
-    "jazz-wasm": "2.0.0-beta.11",
     "jose": "^6.2.3",
     "zod": "^4.6.7"
   },

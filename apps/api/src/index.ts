@@ -7,7 +7,11 @@ import { firebaseAuth } from "./middleware/auth";
 import { edgeCacheMiddleware } from "./middleware/cache";
 import { onError, onNotFound } from "./middleware/errors";
 import { rateLimit } from "./middleware/rate-limit";
+import { accountRoutes } from "./routes/account";
+import { friendRoutes } from "./routes/friends";
 import { healthRoutes } from "./routes/health";
+import { listRoutes } from "./routes/lists";
+import { syncRoutes } from "./routes/sync";
 import { tmdbRoutes } from "./routes/tmdb";
 
 function allowedOrigins(raw: string | undefined): string[] {
@@ -23,7 +27,11 @@ const v1 = new Hono<AppEnv>()
   .use("*", rateLimit)
   .use("*", edgeCacheMiddleware)
   .route("/", healthRoutes)
-  .route("/tmdb", tmdbRoutes);
+  .route("/tmdb", tmdbRoutes)
+  .route("/sync", syncRoutes)
+  .route("/lists", listRoutes)
+  .route("/friends", friendRoutes)
+  .route("/account", accountRoutes);
 
 const app = new Hono<AppEnv>()
   .use(
@@ -31,7 +39,7 @@ const app = new Hono<AppEnv>()
     cors({
       // No Origin (native mobile clients): no CORS headers needed.
       origin: (origin, c) => (allowedOrigins(c.env.CORS_ORIGINS).includes(origin) ? origin : null),
-      allowMethods: ["GET", "OPTIONS"],
+      allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
       allowHeaders: ["Authorization", "Content-Type"],
       exposeHeaders: ["Retry-After", "X-Cache"],
       maxAge: 86400,
@@ -45,6 +53,7 @@ const tagGroups = {
   "x-tagGroups": [
     { name: "meta", tags: ["meta"] },
     { name: "tmdb", tags: ["discover", "search", "genres", "details"] },
+    { name: "lists", tags: ["sync", "lists", "friends", "account"] },
   ],
 };
 
@@ -55,7 +64,11 @@ app.get(
   openAPIRouteHandler(app, {
     documentation: {
       ...tagGroups,
-      info: { title: "cinq API", version: "1.0.0", description: "TMDB proxy for the cinq apps." },
+      info: {
+        title: "cinq API",
+        version: "1.0.0",
+        description: "TMDB proxy, lists and friends for the cinq apps.",
+      },
       components: {
         securitySchemes: {
           firebase: {

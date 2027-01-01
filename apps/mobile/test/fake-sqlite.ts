@@ -2,58 +2,74 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import type { SQLiteDatabase } from "expo-sqlite";
-import { fillLibrary, migrate, openLibraryDb } from "@/data-access-layer/library/database/database";
+import type { SyncTransport } from "event-sourced-sqlite";
+import type { openDatabaseSync, SQLiteDatabase } from "expo-sqlite";
+import { openLibraryDb } from "@/data-access-layer/library/database/database";
 
-/** The parts of expo-sqlite that the app uses, over Node's SQLite and a real file. */
-export function openFakeSqlite(path: string): SQLiteDatabase {
-  const sqlite = new DatabaseSync(path);
-  // The tests don't pull the plug.
-  sqlite.exec("PRAGMA synchronous = OFF");
-  const api = {
-    databasePath: path,
-    execAsync: async (sql: string) => sqlite.exec(sql),
-    getAllAsync: async (sql: string, params: SQLInputValue[] = []) =>
-      sqlite.prepare(sql).all(...params).map((row) => ({ ...row })),
-    getFirstAsync: async (sql: string, params: SQLInputValue[] = []) => sqlite.prepare(sql).get(...params) ?? null,
-    runAsync: async (sql: string, params: SQLInputValue[] = []) => sqlite.prepare(sql).run(...params),
-    // On a connection of its own, as in expo-sqlite: what isn't committed can't be read outside it.
-    withExclusiveTransactionAsync: async (task: (tx: SQLiteDatabase) => Promise<void>) => {
-      const tx = openFakeSqlite(path);
-      try {
-        await tx.execAsync("BEGIN");
-        await task(tx);
-        await tx.execAsync("COMMIT");
-      } catch (error) {
-        await tx.execAsync("ROLLBACK").catch(() => undefined);
-        throw error;
-      } finally {
-        await tx.closeAsync();
-      }
-    },
-    closeAsync: async () => sqlite.close(),
-  };
-  return api as unknown as SQLiteDatabase;
+/** The parts of expo-sqlite that the app uses, over Node's SQLite and real files in `folder`. */
+export function fakeExpoSqlite(folder: string): typeof openDatabaseSync {
+  function open(name: string, options: object = {}, directory = folder): SQLiteDatabase {
+    const path = join(directory, name);
+    const sqlite = new DatabaseSync(path);
+    // The tests don't pull the plug.
+    sqlite.exec("PRAGMA synchronous = OFF");
+    const all = (sql: string, params: SQLInputValue[] = []) => sqlite.prepare(sql).all(...params).map((row) => ({ ...row }));
+    const api = {
+      databasePath: path,
+      options,
+      execAsync: async (sql: string) => sqlite.exec(sql),
+      getAllSync: all,
+      getAllAsync: async (sql: string, params?: SQLInputValue[]) => all(sql, params),
+      getFirstAsync: async (sql: string, params: SQLInputValue[] = []) => sqlite.prepare(sql).get(...params) ?? null,
+      runAsync: async (sql: string, params: SQLInputValue[] = []) => sqlite.prepare(sql).run(...params),
+      // On a connection of its own, as in expo-sqlite: what isn't committed can't be read outside it.
+      withExclusiveTransactionAsync: async (task: (tx: SQLiteDatabase) => Promise<void>) => {
+        const tx = open(name, options, directory);
+        try {
+          await tx.execAsync("BEGIN");
+          await task(tx);
+          await tx.execAsync("COMMIT");
+        } catch (error) {
+          await tx.execAsync("ROLLBACK").catch(() => undefined);
+          throw error;
+        } finally {
+          await tx.closeAsync();
+        }
+      },
+      closeSync: () => sqlite.close(),
+      closeAsync: async () => sqlite.close(),
+    };
+    return api as unknown as SQLiteDatabase;
+  }
+  return open as unknown as typeof openDatabaseSync;
 }
 
-/** A folder for database files, gone after `remove`. */
-export function temporaryFolder() {
-  const folder = mkdtempSync(join(tmpdir(), "cinq-"));
-  return { folder, remove: () => rmSync(folder, { recursive: true, force: true }) };
-}
+const noServer: SyncTransport = {
+  push: () => Promise.reject(new TypeError("Network request failed")),
+  pull: () => Promise.reject(new TypeError("Network request failed")),
+};
 
 /** An empty library, as on a phone that was just set up. */
-export async function openPhone() {
-  const { folder, remove } = temporaryFolder();
-  const sqlite = openFakeSqlite(join(folder, "library.db"));
-  await migrate(sqlite);
-  const id = crypto.randomUUID();
-  await fillLibrary(sqlite, id, async () => undefined);
-  const close = async () => {
-    await sqlite.closeAsync();
-    remove();
+export async function openPhone(transport = noServer) {
+  const folder = mkdtempSync(join(tmpdir(), "cinq-"));
+  const openSqlite = fakeExpoSqlite(folder);
+  const open = () => openLibraryDb({ fileName: "library.db", openSqlite, transport });
+  const phone = {
+    db: await open(),
+    /** Looks at the file past the app. */
+    sqlite: openSqlite("library.db"),
+    /** Closes the app and opens it again. */
+    restart: async () => {
+      await phone.db.close();
+      phone.db = await open();
+    },
+    close: async () => {
+      await phone.db.close();
+      await phone.sqlite.closeAsync();
+      rmSync(folder, { recursive: true, force: true });
+    },
   };
-  return { db: openLibraryDb(sqlite, id), sqlite, close };
+  return phone;
 }
 
 export type Phone = Awaited<ReturnType<typeof openPhone>>;

@@ -6,24 +6,16 @@
   "exports": {
     ".": "./src/index.ts",
     "./schema": "./src/schema/index.ts",
-    "./types": "./src/types.ts",
-    "./jazz": "./jazz/jazz.generated.ts",
-    "./jazz/permissions": "./jazz/jazz.permissions.json"
+    "./types": "./src/types.ts"
   },
   "scripts": {
-    "check-types": "tsc --noEmit",
-    "jazz:generate": "jazz-tools generate --schema-dir jazz",
-    "jazz:migrate": "jazz-tools migrations create --schema-dir jazz --name",
-    "jazz:check": "jazz-tools generate --schema-dir jazz --check",
-    "test": "vp test run"
+    "check-types": "tsc --noEmit"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.2",
-    "jazz-tools": "2.0.0-beta.11",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescript": "7.1.2",
-    "ws": "^8.18.0"
+    "typescript": "7.1.2"
   }
 }

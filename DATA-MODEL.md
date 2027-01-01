@@ -1,17 +1,21 @@
-# Cinq: the data model without Jazz
+# Cinq: the data model
 
-Approved on 1 January 2027. It replaces the Jazz parts of [PLAN.md](PLAN.md). Step 1 of "The order" is built, and still has to
-be tried on a phone. The tables that exist now are in `apps/mobile/src/data-access-layer/library/database/tables.ts`.
+Approved on 1 January 2027, built and simulated the same day. It replaces everything about Jazz in [PLAN.md](PLAN.md).
+
+- **Jazz is gone** from the app, the server and the packages. Nothing is copied over from it.
+- **The phone** stores everything in SQLite. [event-sourced-sqlite](https://www.npmjs.com/package/event-sourced-sqlite) records
+  every change to the lists, until our server has it.
+- **The server** is a plain Worker with D1. It runs on a computer, and is not deployed. No screen uses it yet.
 
 ## The idea
 
 Cinq is about **lists**. Everything else supports them.
 
-| Kind of data  | What it is                                 | Where it lives                       | How it reaches your other phones    |
-| ------------- | ------------------------------------------ | ------------------------------------ | ----------------------------------- |
-| **Lists**     | What you want to watch, and its ticks      | SQLite on the phone                  | Our Worker, once you have an account |
-| **Tracked**   | Every episode and movie you have watched   | SQLite on the phone                  | Trakt                               |
-| **Catalogue** | Titles, episodes and dates from TMDB       | SQLite on the phone                  | It doesn't. Each phone fetches it   |
+| Kind of data  | What it is                               | Where it lives      | How it reaches your other phones     |
+| ------------- | ---------------------------------------- | ------------------- | ------------------------------------ |
+| **Lists**     | What you want to watch, and its ticks    | SQLite on the phone | Our Worker, once you have an account |
+| **Tracked**   | Every episode and movie you have watched | SQLite on the phone | Trakt                                |
+| **Catalogue** | Titles, episodes and dates from TMDB     | SQLite on the phone | It doesn't. Each phone fetches it    |
 
 - The phone is always complete by itself. No account, no Trakt and no internet: everything still works.
 - Each fact has **one** online home. Our server never stores episodes, and Trakt never gets your lists.
@@ -32,109 +36,34 @@ every change. A phone asks for "everything after number 120, 50 at a time", exac
 We lose only the history of a row: we know that you watched it and when, not that you first unticked it. "Ann finished
 Severance" still works, because the row has a status and a time.
 
+So there is an event log **on the phone**, for what the server still has to hear, and newest rows **on the server**.
+
 ## On the phone
 
-Our own tables in `expo-sqlite`. Times are milliseconds, dates are `YYYY-MM-DD`.
+The tables are in `apps/mobile/src/data-access-layer/library/database/tables.ts`. Only `lists` and `list_items` are in the event log
+(`SYNCED`). Triggers record every insert, update and delete there, in the same transaction, whoever makes it.
 
-```sql
-CREATE TABLE lists (
-  id TEXT PRIMARY KEY,                          -- a UUID made on the phone
-  name TEXT NOT NULL,
-  visibility TEXT NOT NULL DEFAULT 'private',   -- private | friends | public
-  show_status INTEGER NOT NULL DEFAULT 0,       -- may others see what you have watched?
-  created_at INTEGER NOT NULL,
-  deleted_at INTEGER,
-  edited_at INTEGER NOT NULL
-);
+Ticking a movie is one transaction that changes:
 
-CREATE TABLE list_items (
-  list_id TEXT NOT NULL,
-  media_type TEXT NOT NULL,                     -- movie | tv. Never an episode
-  tmdb_id INTEGER NOT NULL,
-  title TEXT NOT NULL,
-  poster_path TEXT,
-  release_date TEXT,
-  added_at INTEGER NOT NULL,
-  status TEXT,                                  -- null | watching | watched
-  status_at INTEGER,
-  removed_at INTEGER,                           -- kept, so that other phones hear about it
-  edited_at INTEGER NOT NULL,
-  PRIMARY KEY (list_id, media_type, tmdb_id)
-) WITHOUT ROWID;
+1. `watched_movies`, with `trakt` empty: still to send to Trakt.
+2. `status` of that movie in every list that has it.
+3. The event log, by itself: two lists, two events.
 
-CREATE TABLE watched_episodes (
-  show_id INTEGER NOT NULL,
-  season INTEGER NOT NULL,
-  episode INTEGER NOT NULL,
-  watched_at INTEGER NOT NULL,
-  trakt TEXT,                                   -- null: still to send | sent | seen | removed: still to remove
-  PRIMARY KEY (show_id, season, episode)
-) WITHOUT ROWID;
+A show in a list is `watching` after its first episode, and `watched` once every episode that is out was seen. Specials
+don't count. The rules are in `progress/list-status.ts`.
 
-CREATE TABLE watched_movies (
-  tmdb_id INTEGER PRIMARY KEY,
-  watched_at INTEGER NOT NULL,
-  trakt TEXT
-);
-
--- What our server still has to hear. One row per thing, however often it changed.
-CREATE TABLE outbox (
-  key TEXT PRIMARY KEY,                         -- list/<id> or item/<list>/<type>/<tmdb>
-  rev INTEGER NOT NULL
-) WITHOUT ROWID;
-```
-
-`muted_titles`, `settings` and the catalogue tables keep the columns they have now.
-
-**What step 1 built of this.** All tables except `outbox`. The columns that only matter once lists leave the phone come with
-step 4: `visibility`, `show_status`, `status`, `status_at`, `edited_at`, `deleted_at` and `removed_at`. Until then nothing would read
-them, and adding a column is one line. On the first sign-in every list goes in the outbox once, with the status worked out from what
-was watched. Two things differ from the SQL above:
-
-- `list_items` also has `backdrop_path` and `vote_average`, because the app and the export file use them.
-- `lists.name` can be empty: that is the default list, never renamed. Its id is `watchlist` on **every** phone, so the server has to
-  tell lists apart by owner and id, or give that list a new id at the first sign-in.
-
-**One row per episode again, instead of one per season.** The season rows were needed because 12,000 rows were slow in
-Jazz. In SQLite, 12,000 episodes are 328 KB, and the summary per show takes 1.4 ms (measured on the laptop, not yet on a
-phone). Trakt also works per episode, so this removes the five arrays that had to stay in step.
-
-### Ticking something
-
-One function and one transaction, so a tick can never be half saved:
+One event, as the phone sends it:
 
 ```ts
-type Tx = SQLiteDatabase;
-
-export const markMovieWatched = (db: SQLiteDatabase, tmdbId: number, now: number) =>
-  db.withExclusiveTransactionAsync(async (tx) => {
-    // 1. Tracked. `trakt` is null, which means: still to send. Unticked and ticked again before a sync:
-    //    Trakt still has it, so it must not be sent again.
-    await tx.runAsync(
-      `INSERT INTO watched_movies (tmdb_id, watched_at) VALUES (?, ?)
-       ON CONFLICT DO UPDATE SET watched_at = excluded.watched_at, trakt = 'sent' WHERE trakt = 'removed'`,
-      [tmdbId, now],
-    );
-    // 2. Every list that has it.
-    await setItemStatus(tx, "movie", tmdbId, "watched", now);
-  });
-
-async function setItemStatus(tx: Tx, type: MediaType, tmdbId: number, status: ItemStatus, now: number) {
-  const items = await tx.getAllAsync<{ list_id: string }>(
-    `UPDATE list_items SET status = ?, status_at = ?, edited_at = ?
-     WHERE media_type = ? AND tmdb_id = ? AND removed_at IS NULL RETURNING list_id`,
-    [status, now, now, type, tmdbId],
-  );
-  // 3. Our server still has to hear about those.
-  for (const { list_id } of items) await touch(tx, `item/${list_id}/${type}/${tmdbId}`);
+{
+  eventId: "0199…", collectionId: "list_items", type: "update",
+  key: "watchlist/movie:603",
+  payload: { title: "The Matrix", status: "watched", status_at: 1798827765625, … }, // the whole row
+  previous: { title: "The Matrix", status: null, status_at: null, … },              // so we see what changed
+  baseVersion: "seq:41",                                                            // the version it was made on
+  timestamp: 1798827765700,
 }
-
-const touch = (tx: Tx, key: string) =>
-  tx.runAsync("INSERT INTO outbox VALUES (?, 1) ON CONFLICT DO UPDATE SET rev = rev + 1", [key]);
 ```
-
-Ticking an episode does the same with `watched_episodes`, and sets the show to `watching`, or to `watched` when every
-episode that is out has been seen.
 
 ## Tracked and Trakt
 
@@ -149,7 +78,7 @@ sends the rest. So `trakt/sync.ts` keeps its rules, and only its storage changes
 single episodes. For that we ask people to connect Trakt, and don't build a second copy of it.
 
 - A movie in a list shows as watched when this phone tracked it, **or** when the list says so.
-- A phone only writes a status after a real change: a tap, or news from Trakt. Never because it opened a list, or a phone
+- A phone only lowers a status after a real change: a tap, or news from Trakt. Never because it opened a list, or a phone
   that knows less would erase the ticks of the other.
 
 **The Tracked tab** sits between Lists and Calendar, and groups by show and movie:
@@ -167,129 +96,68 @@ GROUP BY show_id ORDER BY last_watched DESC;
 
 ## On the server: a Worker and D1
 
-```sql
-CREATE TABLE users (
-  uid TEXT PRIMARY KEY,                         -- from Firebase sign-in
-  name TEXT NOT NULL,
-  seq INTEGER NOT NULL DEFAULT 0                -- goes up with every change this person makes
-) WITHOUT ROWID;
+The tables are in `apps/api/migrations/0001_lists.sql`: `users`, `lists`, `list_items`, `friends`, `friend_invites` and `list_reads`.
+**Only the owner changes a list.** The owner comes from the sign-in and is part of every key, so there is no request with which
+one person can write in the list of another.
 
--- Two rows per friendship, one for each side.
-CREATE TABLE friends (
-  uid TEXT NOT NULL, friend_uid TEXT NOT NULL, created_at INTEGER NOT NULL,
-  PRIMARY KEY (uid, friend_uid)
-) WITHOUT ROWID;
+| Route                                 | What it does                                                   |
+| ------------------------------------- | -------------------------------------------------------------- |
+| `POST /v1/sync`                       | Up to 50 changes from your phone. Each gets its own answer     |
+| `GET /v1/sync?since=`                 | What your other phones changed, 50 at a time                   |
+| `GET /v1/lists/friends`               | Friends' lists with how much is new, 50 friends at a time      |
+| `GET /v1/lists/:uid/:listId?after=`   | One list, or what changed in it. A public one needs no account |
+| `PUT /v1/lists/:uid/:listId/read`     | You have seen it up to here, or pin it                         |
+| `/v1/friends`, `/v1/friends/invites`  | Your friends, invites (one person, 7 days), stop being friends |
+| `DELETE /v1/account`                  | Deletes everything we have of you                              |
 
--- `lists` and `list_items` as on the phone, plus:
---   lists:       owner_uid, seq     index (owner_uid)
---   list_items:  seq                index (list_id, seq)
+### When two phones disagree
 
--- What a reader has seen of somebody's list, and whether they pinned it.
-CREATE TABLE list_reads (
-  uid TEXT NOT NULL, list_id TEXT NOT NULL, seen_seq INTEGER NOT NULL, pinned_at INTEGER,
-  PRIMARY KEY (uid, list_id)
-) WITHOUT ROWID;
-```
+- **The newest change wins, per field.** Rename a list on one phone and make it public on the other: both happen.
+- **Being in the list is a field too.** Ticking a movie never brings back one that you removed. Adding it again does.
+- **A deleted list stays deleted,** with everything that another phone added to it in the meantime.
+- **Clocks may be wrong.** A change made on our newest version always counts. A time in the future becomes now.
+- **Sending twice does nothing.**
+- **A phone belongs to one library.** After another person signs in, or the account was deleted, it stops and sends nothing.
 
-**Only the owner changes a list.** So there are no conflicts between people, only between your own phones, and there the
-newest edit wins.
+## What the simulation showed
 
-### What the phone sends
+`apps/mobile/test/sync` starts the real Worker in Cloudflare's own runtime with a local D1, and opens phones that run the
+app's own code. It covers 17 cases for one person with several phones, 13 for friends and privacy, and a random test: three phones
+with wrong clocks do 120 things each run, lose their connection and lose answers. After that all phones, the server and a friend who
+only asked for what was new must have exactly the same. About 150 of those runs were done.
 
-Not "what happened" but "how it is now". Sending it twice does no harm.
+**What it found, now fixed:**
 
-```ts
-type Change =
-  | {
-      type: "list";
-      id: string;
-      name: string;
-      visibility: "private" | "friends" | "public";
-      show_status: boolean;
-      created_at: number;
-      deleted_at: number | null;
-      edited_at: number;
-    }
-  | {
-      type: "item";
-      list_id: string;
-      media_type: "movie" | "tv";
-      tmdb_id: number;
-      title: string;
-      poster_path: string | null;
-      release_date: string | null;
-      added_at: number;
-      status: "watching" | "watched" | null;
-      status_at: number | null;
-      removed_at: number | null;
-      edited_at: number;
-    };
-```
+- A friend could miss a status for good, when "show what I watched" was switched on in the same request as a repeated change.
+- The friends overview read every title of every list: 10,547 rows for 50 friends with 200 titles each. It is under 600 now.
+- A phone with a slow clock could lose the second of two changes in a row. Seen in the event library before the test ran.
 
-Your example, three movies of which you watch one:
+**What it costs,** counted by the local D1 for 1,000 titles:
 
-| You do                | Sent                                                 | `seq`     |
-| --------------------- | ---------------------------------------------------- | --------- |
-| Make "Weekend"        | `{ type: "list", visibility: "friends", … }`         | 1         |
-| Add three movies      | 3 × `{ type: "item", status: null, … }`              | 2, 3, 4   |
-| Tick the first        | `{ type: "item", status: "watched", status_at, … }`  | 5         |
+| Action                        | Requests | Rows read | Rows written |
+| ----------------------------- | -------- | --------- | ------------ |
+| Open the app, nothing new     | 1        | 3         | 0            |
+| Tick a movie                  | 3        | 16        | 4            |
+| First sync of 1,000 titles    | 43       | 14,776    | 3,044        |
+| The same on a second phone    | 21       | 1,065     | 0            |
+| Delete a list of 1,000 titles | 43       | 27,327    | 3,044        |
 
-Trakt gets the tick too, from `watched_movies`. A friend who was at 4 asks for what came after, and gets one row.
+The free plan allows 5 million rows read, 100,000 rows written and 100,000 requests a day. **Writing is the tightest:** about
+33 people a day can bring in 1,000 titles, or people can tick 25,000 times. Over the limit, requests fail until midnight UTC, and
+phones keep what they have to send. There is no bill.
 
-| Route                         | What it does                                                        |
-| ----------------------------- | ------------------------------------------------------------------- |
-| `POST /v1/lists/push`         | Up to 50 changes from the outbox, all or nothing                     |
-| `GET /v1/lists/pull?after=`   | Your own changes from your other phones, 50 at a time                |
-| `GET /v1/friends/lists`       | Friends' lists with the number of changes. No titles yet             |
-| `GET /v1/lists/:id?after=`    | One list, 50 at a time. Also for pinned and public lists             |
-| `POST /v1/lists/:id/read`     | You have seen it up to here. Also pins it                            |
+**What I think of it:**
 
-### Friends: counts first, titles when you tap
+- **The model holds.** I would build on it as it is.
+- **Get more than 50 at a time.** With 500 a second phone needs 3 requests instead of 21. The server allows it already
+  (`limit=500`). Sending stays at 50.
+- **A second phone without Trakt knows less.** Tick one episode there, and a show you had finished goes back to "watching" in your
+  lists. So ask for Trakt at the moment someone signs in on a second phone.
+- **A change that is refused stays on that phone,** and nobody hears about it. It only happens to rows that our own app can't make,
+  such as a name of over 200 characters, but the account screen should say so.
 
-```sql
--- The overview: who has which list, and how much is new.
-SELECT l.id, l.owner_uid, u.name AS owner_name, l.name, r.pinned_at,
-  (SELECT count(*) FROM list_items i WHERE i.list_id = l.id AND i.seq > coalesce(r.seen_seq, 0)) AS changes
-FROM friends f
-CROSS JOIN lists l ON l.owner_uid = f.friend_uid
-JOIN users u ON u.uid = l.owner_uid
-LEFT JOIN list_reads r ON r.uid = f.uid AND r.list_id = l.id
-WHERE f.uid = ?1 AND l.visibility <> 'private' AND l.deleted_at IS NULL;
-
--- One list, after the tap. This is the only place that decides who may read.
-SELECT i.* FROM lists l JOIN list_items i ON i.list_id = l.id
-WHERE l.id = ?2 AND l.deleted_at IS NULL AND i.seq > ?3
-  AND (l.owner_uid = ?1 OR l.visibility = 'public'
-    OR (l.visibility = 'friends' AND EXISTS (
-      SELECT 1 FROM friends f WHERE f.uid = l.owner_uid AND f.friend_uid = ?1)))
-ORDER BY i.seq LIMIT 51;
-```
-
-- When `show_status` is off, the Worker leaves out `status` and `status_at` for everyone but the owner.
-- When you make a list private again, it is gone from the overview, and friends' phones delete their copy.
-- Friends go inside the **Lists** tab, as "Mine" and "Friends". With Tracked there are already five tabs, the most that
-  Material advises.
-
-### What it costs
-
-Measured on a local D1 with 1,000 friends, 3,000 lists and 150,000 titles:
-
-| Action                               | Rows read | Rows written | Times a day on the free plan |
-| ------------------------------------ | --------- | ------------ | ---------------------------- |
-| Overview with 20 friends             | 281       | 0            | about 17,800                 |
-| Overview with 1,000 friends          | 14,000    | 0            | about 350                    |
-| The same, 50 friends at a time       | 700       | 0            | about 7,100                  |
-| Open a list of 50 titles             | 53        | 0            | about 94,000                 |
-| Open it again with 2 changes         | 5         | 0            | limited by requests instead  |
-| Add or tick one title                | –         | 4            | 25,000                       |
-
-Each number assumes nothing else uses the limit. The free plan allows 5 million rows read, 100,000 rows written and 100,000
-requests a day. Over the limit, requests fail until midnight UTC. **There is no bill**, which was your worry with Firestore.
-
-The same test also checked that a stranger can't read a friends list, a friend can't read a private one, a stranger can't
-write, sending twice changes nothing, and an older edit doesn't replace a newer one.
-
-**Durable Objects:** not needed. They are for live things, such as two people editing one list at the same moment.
+**Not known yet:** how fast this is on a phone and on a real network, and whether 50 changes stay within the 10 ms of
+computing time that the free plan gives each request. A local Worker doesn't enforce that.
 
 ## Where TanStack DB fits
 
@@ -300,9 +168,9 @@ export const createListItems = (db: SQLiteDatabase, queryClient: QueryClient) =>
   createCollection(
     queryCollectionOptions({
       queryKey: ["library", "list_items"],
-      queryFn: () => db.getAllAsync<ListItem>("SELECT * FROM list_items WHERE removed_at IS NULL"),
+      queryFn: () => db.getAllAsync<ListItem>("SELECT * FROM list_items"),
       queryClient,
-      getKey: (item) => `${item.list_id}/${item.media_type}/${item.tmdb_id}`,
+      getKey: (item) => item.key,
       networkMode: "always", // it is on the phone, so also without internet
       staleTime: Infinity, // only our own writes change it
     }),
@@ -318,26 +186,43 @@ TanStack also has a package that stores a collection in Expo's SQLite. I would n
 
 It is a good fit for friends' lists, which are a copy of what the server has and can be fetched again.
 
+## The screens
+
+None of these are built. The tabs become **Discover, Lists, Tracked, Calendar, Settings**. Five is the most that Material
+advises, so friends go inside Lists.
+
+| Screen                     | What it is                                                                                                       | Step |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---- |
+| **Tracked** (new tab)      | What you watched, grouped by show and movie, newest first. Empty: what it is for, and **Connect Trakt**           | 1    |
+| **Lists** (changes)        | Each list shows how far you are: "3 of 12 watched"                                                               | 1    |
+| **A list** (changes)       | What is left first, what you watched below it                                                                    | 1    |
+| **Trakt** (changes)        | An import fills Tracked, and no longer makes a "Watching" list                                                   | 1    |
+| **Introduction** (changes) | Starts with making a list. Trakt comes after it                                                                  | 1    |
+| **Account** (changes)      | Sign in to have your lists on all your phones. Shows when they were last synced, and what couldn't be sent        | 2    |
+| **Other account** (new)    | The lists on this phone belong to someone else: sign back in, or start this phone again with the new account     | 2    |
+| **Sharing** (new sheet)    | On a list: only me, friends, or anyone with the link. And "show what I have watched", off at first                | 3    |
+| **Lists, "Friends"** (new) | Friends' lists with how many changes, pinned ones first. No titles yet. Empty: invite a friend                   | 3    |
+| **A friend's list** (new)  | Read only. What is new is marked. Pin it, or add a title to a list of your own                                   | 3    |
+| **Invite** (new sheet)     | A code and a link for one person                                                                                 | 3    |
+| **Join** (new)             | "Ann wants to share lists with you", from the link or by typing the code                                         | 3    |
+| **Friends** (new)          | Who they are, and stop being friends                                                                             | 3    |
+| **Public list** (web)      | A page for a public link, for people without Cinq                                                                | 4    |
+
 ## The order
 
-1. **SQLite in, and everything copied over from Jazz.** Built on 1 January 2027, not yet tried on a phone. This release still contains Jazz, which fails Google's 16 KB check, so
-   it must be out **before 1 February 2027**.
-2. **Jazz out.** About 20 MB smaller. Needs step 1 to have reached the testers.
-3. **The Tracked tab**, and the Trakt import without the "Watching" list.
-4. **Accounts, and your lists on all your phones:** push and pull, private lists only.
-5. **Friends:** invites, the overview, pins. Then public lists.
-
-Steps 1 to 3 need no server.
+- [x] **SQLite in, Jazz out, the server and its simulation.** Not tried on a phone yet.
+- [ ] **1. Lists first:** the Tracked tab and the other screens of step 1. Needs no server.
+- [ ] **2. Accounts:** deploy the Worker, sign in, and your lists on all your phones.
+- [ ] **3. Friends:** sharing, invites, the overview, pins.
+- [ ] **4. Public lists** on the web.
 
 ## To decide
 
-My choice is in the second column. Tell me what you want different.
-
-| Question                                          | My choice                                                                                    |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Who can see a list marked "friends"?              | All your friends. Choosing people per list can come later, with one more table                |
-| Do friends see what you have watched?             | Only if you turn it on for that list. Off at first                                            |
-| Can friends add to your list?                     | No, as you said. This replaces the editors from the earlier plan                              |
-| Is an account needed?                             | Only for lists on several phones, and for friends                                             |
-| Keep the steps in between, as a real event log?   | No. It can be added later as an extra table without changing these                            |
-| Name of the tab                                   | "Tracked", because it also works without Trakt                                                |
+| Question                                         | My choice                                                                                         |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Which tab does Cinq open on?                     | Lists, once you have one. Now it is always Discover                                               |
+| Who can see a list marked "friends"?             | All your friends. Choosing people per list can come later, with one more table                    |
+| Do friends see what you have watched?            | Only if you turn it on for that list. Off at first                                                |
+| Can friends add to your list?                    | No, as you said                                                                                   |
+| Is an account needed?                            | Only for lists on several phones, and for friends                                                 |
+| Name of the tab                                  | "Tracked", because it also works without Trakt                                                    |

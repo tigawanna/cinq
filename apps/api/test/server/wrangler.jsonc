@@ -1,0 +1,11 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Only for tests, never deployed. The whole API with a local D1, see `start.ts`.
+  "name": "cinq-api-test",
+  "main": "entry.ts",
+  "compatibility_date": "2026-04-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "alias": { "zod-to-json-schema": "../../src/lib/zod-to-json-schema-stub.ts" },
+  // No rate limits: a simulation sends in a minute what people send in a day.
+  "d1_databases": [{ "binding": "DB", "database_name": "cinq-test", "migrations_dir": "../../migrations" }],
+}

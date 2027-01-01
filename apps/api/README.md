@@ -3,19 +3,21 @@
 Cloudflare Worker with two jobs:
 
 - **TMDB proxy** for the mobile app and, later, the web app (Hono). The TMDB key lives only in the Worker.
-- **Jazz server** for people with an account: it keeps their lists and syncs them between their phones.
+- **Lists and friends** for people with an account, in D1. Not deployed. The model is in [DATA-MODEL.md](../../DATA-MODEL.md).
 
 ```
 src/
-  worker.ts                 what is deployed: Jazz on /jazz and /v1/account, the Hono app for the rest
-  jazz.ts                   Jazz with Firebase as the sign-in
   index.ts                  the Hono app: CORS, /v1 mount, error handlers; exports default + AppType
   contract.ts               API-only types and paths; re-exports the @cinq/tmdb types, for clients
   app-type.ts               re-exports AppType (for hono/client)
-  routes/                   health.ts, tmdb.ts, account.ts (delete an account)
-  middleware/               auth.ts (Firebase JWT), rate-limit.ts, cache.ts, errors.ts
-  lib/                      env.ts (bindings), errors.ts (ApiError), json-columns.ts and no-inspector-ui.ts (Jazz on Workers)
+  routes/                   health.ts, tmdb.ts, sync.ts (your own lists), lists.ts (other people's), friends.ts, account.ts
+  lists/                    push.ts and pull.ts (a phone's sync), merge.ts (when phones disagree), read.ts (who may see what), rows.ts
+  friends/                  invites, friends, deleting an account
+  middleware/               auth.ts (Firebase JWT), signed-in.ts, rate-limit.ts, cache.ts, errors.ts
+  lib/                      env.ts (bindings), errors.ts (ApiError), database.ts (D1)
+migrations/                 the D1 tables
 test/                       vitest (node) tests + optional live smoke test
+test/server/                the real Worker on this computer, for the simulation in apps/mobile/test/sync
 ```
 
 TMDB access itself (client, key handling, types, response schemas) is `@cinq/tmdb` in
@@ -28,7 +30,7 @@ import type { DiscoverResponse, MovieResult } from "@cinq/api/contract";
 import type { AppType } from "@cinq/api/app-type"; // for hono/client hc<AppType>()
 ```
 
-## Endpoints (`/v1`, all GET)
+## TMDB endpoints (`/v1`, all GET)
 
 | Route                                          | TMDB                           | Notes                                                                                                                                                                                                                            |
 | ---------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -62,18 +64,19 @@ Optional. Send `Authorization: Bearer <Firebase ID token>`.
 - Verified with `jose` against Google's securetoken JWKS (cached per isolate), RS256 only,
   `iss = https://securetoken.google.com/<FIREBASE_PROJECT_ID>`, `aud = FIREBASE_PROJECT_ID`.
 
-For the TMDB routes signing in only buys a higher rate limit. Jazz needs it.
+For the TMDB routes signing in only buys a higher rate limit. Lists and friends need it, except a public list.
 
-## Jazz
+## Lists and friends
 
-- `/jazz*` is Jazz's own API, with its WebSocket. The data is in one Durable Object, `JazzCore`, which sleeps while
-  nothing happens. **Never rename the classes or bindings in `wrangler.jsonc`**: the data would be gone.
-- An invalid or expired token means nobody is signed in. When Google can't be reached it is an error, so that phones
-  try again instead of signing out.
-- `DELETE /v1/account` deletes every row of the account with its history. The app then deletes the Firebase user.
-  Other phones of that person are signed out when their token expires, within an hour.
-- `lib/json-columns.ts` checks JSON columns, which Jazz on Workers can't do by itself. `lib/no-inspector-ui.ts` leaves out
-  Jazz's inspector page (43 MB), or the Worker is close to Cloudflare's limit of 64 MB.
+The routes are in [DATA-MODEL.md](../../DATA-MODEL.md) and at `/docs`. Keep in mind:
+
+- `pnpm dev` makes the tables in a local D1. After changing a table, add a file in `migrations/`.
+- D1 has no transaction around a read and a write. `push.ts` reads, decides, and writes in one batch that fails when
+  another phone of the same person was first. Then it starts over.
+- Who may see a list is decided in one place, `MAY_READ` in `lists/read.ts`.
+- `seq` is for the phones of the owner, `shared_seq` for other people. A tick that a list doesn't show changes only the first:
+  otherwise friends could see that something happened.
+- Test it with `pnpm --filter mobile test test/sync`. `SEEDS=50` runs more of the random test, and `FIRST_SEED=306 SEEDS=1` one of them.
 
 ## Rate limiting
 
@@ -153,7 +156,7 @@ There are two workers:
 | Config                | Worker      | What it is                                                                       |
 | --------------------- | ----------- | -------------------------------------------------------------------------------- |
 | `wrangler.tmdb.jsonc` | `cinq-tmdb` | Only the TMDB proxy, what the beta uses. 0.2 MB, fits Cloudflare's free plan     |
-| `wrangler.jsonc`      | `cinq-api`  | With Jazz and accounts. 8.2 MB, so it needs the paid plan. Not deployed           |
+| `wrangler.jsonc`      | `cinq-api`  | Everything, with lists and friends. Also 0.2 MB. Not deployed                    |
 
 ```sh
 cd apps/api
@@ -161,5 +164,8 @@ pnpm exec wrangler login                                                        
 pnpm run secret:tmdb   # once: sends the key in .dev.vars to Cloudflare
 pnpm run deploy:tmdb
 ```
+
+`cinq-api` needs a database first: `wrangler d1 create cinq`, its `database_id` in `wrangler.jsonc`, and
+`wrangler d1 migrations apply cinq --remote`.
 
 `cinq-tmdb` is at https://cinq-tmdb.denniskinuthiaw.workers.dev, which `apps/mobile/eas.json` has too. It keeps no log of requests, and the privacy policy says so: leave `invocation_logs` off.

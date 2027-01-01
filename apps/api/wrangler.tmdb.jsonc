@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Only the TMDB proxy, without Jazz: small enough for Cloudflare's free plan. This is what the beta uses.
-  // `wrangler.jsonc` is the whole server, with accounts, and is not deployed. They are two workers.
+  // Only the TMDB proxy, without a database. This is what the beta uses.
+  // `wrangler.jsonc` is the whole server, with accounts and lists, and is not deployed. They are two workers.
   "name": "cinq-tmdb",
   "main": "src/index.ts",
   "compatibility_date": "2026-04-01",

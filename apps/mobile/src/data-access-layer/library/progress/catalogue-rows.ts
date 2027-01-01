@@ -12,6 +12,7 @@ import type { CatalogueSeason, CatalogueTitle } from "../database/tables";
 import { toItems, toTitles } from "../library";
 import { isInAList } from "../watchlist-rows";
 import { titleKey } from "./keys";
+import { updateShowStatus } from "./list-status";
 import { missingSeasons } from "./progress-rows";
 
 /** What TMDB says about titles, next to what the user did with them. */
@@ -94,6 +95,8 @@ async function storeSeasons(
     if (!row || !isSame(row, facts)) changed.push(facts);
   }
   await tx.put("catalogue_seasons", changed);
+  // Watched before we knew its episodes, for example by an import.
+  if (changed.length > 0) await updateShowStatus(tx, [showId], "raise");
 }
 
 /** Saves what TMDB said about a title, with the episodes that were fetched along with it. */

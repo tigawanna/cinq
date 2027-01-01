@@ -28,7 +28,6 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@cinq/db": "workspace:*",
     "@cinq/tmdb": "workspace:*",
     "@expo/dom-webview": "~58.0.2",
     "@expo/log-box": "^58.0.16",
@@ -53,6 +52,7 @@
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-query-persist-client": "^5.108.9",
     "babel-preset-expo": "~58.0.31",
+    "event-sourced-sqlite": "^0.1.1",
     "expo": "~58.1.4",
     "expo-background-task": "~58.0.16",
     "expo-build-properties": "~58.0.12",
@@ -77,8 +77,6 @@
     "expo-updates": "~58.0.24",
     "expo-web-browser": "~58.1.0",
     "fflate": "0.8.4",
-    "jazz-rn": "2.0.0-beta.11",
-    "jazz-tools": "2.0.0-beta.11",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -98,14 +96,14 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
+    "@cinq/api": "workspace:*",
     "@types/node": "^26.6.6",
     "@types/react": "~19.3.4",
     "@typescript/native-preview": "7.0.0-dev.20260519.1",
     "babel-plugin-transform-remove-console": "^6.9.4",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~58.0.4",
-    "typescript": "~6.0.3",
-    "ws": "^8.18.0"
+    "typescript": "~6.0.3"
   },
   "private": true
 }

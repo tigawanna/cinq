@@ -2,10 +2,11 @@ import type { MediaType } from "@cinq/tmdb";
 import type { MediaLike } from "@/types/unified-media";
 import type { LibraryData } from "./backup/format";
 import type { LibraryDb, Reader, Transaction } from "./database/database";
-import type { ItemRow } from "./database/tables";
+import type { ItemRow, ListRow } from "./database/tables";
 import { toItems, toLists } from "./library";
-import { DEFAULT_LIST_ID, summarizeLists, toWatchlistItem, type Watchlist, type WatchlistItem } from "./lists";
-import { tickEpisodes, tickMovies } from "./progress/ticks";
+import { DEFAULT_LIST_ID, summarizeLists, toWatchlistItem, watchlistKey, type Watchlist, type WatchlistItem } from "./lists";
+import { updateMovieStatus, updateShowStatus } from "./progress/list-status";
+import { insertEpisodeTicks, insertMovieTicks } from "./progress/ticks";
 
 /* ---------- part of a larger change ---------- */
 
@@ -13,13 +14,35 @@ import { tickEpisodes, tickMovies } from "./progress/ticks";
 export const isInAList = async (reader: Reader, type: MediaType, id: number) =>
   (await reader.rows("list_items", "WHERE media_type = ? AND tmdb_id = ? LIMIT 1", [type, id])).length > 0;
 
-const toItemRow = ({ key: _, id: tmdb_id, ...item }: WatchlistItem): ItemRow => ({ tmdb_id, ...item });
+const toItemRow = ({ id: tmdb_id, ...item }: WatchlistItem): ItemRow => ({
+  tmdb_id,
+  ...item,
+  key: watchlistKey(item.media_type, tmdb_id, item.list_id),
+  status: null,
+  status_at: null,
+});
+
+/** Yours alone, until you say otherwise. */
+const toListRow = ({ id, name, created_at }: Pick<ListRow, "id" | "name" | "created_at">): ListRow => ({
+  id,
+  name,
+  visibility: "private",
+  show_status: false,
+  created_at,
+});
+
+/** Gives titles that were just added the status that follows from what was watched. */
+async function updateStatus(tx: Transaction, titles: readonly Pick<WatchlistItem, "media_type" | "id">[], mode: "exact" | "raise") {
+  const ids = (type: MediaType) => titles.filter((title) => title.media_type === type).map((title) => title.id);
+  await updateMovieStatus(tx, ids("movie"), mode);
+  await updateShowStatus(tx, ids("tv"), mode);
+}
 
 /** The default list gets its row here, when something is first put in it. */
 async function needList(tx: Transaction, id: string) {
   if ((await tx.rows("lists", "WHERE id = ?", [id])).length > 0) return;
   if (id !== DEFAULT_LIST_ID) throw new Error("This list doesn't exist any more.");
-  await tx.insert("lists", [{ id, name: null, created_at: 0 }]);
+  await tx.insert("lists", [toListRow({ id, name: null, created_at: 0 })]);
 }
 
 /** Where a title goes when nobody picked a list: the default list or, once that is deleted, the one added to last. */
@@ -32,6 +55,7 @@ export async function pickList(tx: Transaction): Promise<string> {
 export async function addToList(tx: Transaction, item: WatchlistItem) {
   await needList(tx, item.list_id);
   await tx.insert("list_items", [toItemRow(item)]);
+  await updateStatus(tx, [item], "raise");
 }
 
 /* ---------- writes ---------- */
@@ -57,7 +81,7 @@ export function restoreToList({ db, item }: { db: LibraryDb; item: WatchlistItem
 export async function createWatchlist({ db, name, media }: { db: LibraryDb; name: string; media?: MediaLike }) {
   const list: Watchlist = { id: crypto.randomUUID(), name, created_at: Date.now() };
   await db.write(async (tx) => {
-    await tx.insert("lists", [list]);
+    await tx.insert("lists", [toListRow(list)]);
     if (media) await addToList(tx, toWatchlistItem(media, list.id));
   });
   return list;
@@ -83,7 +107,7 @@ async function mergeLists(tx: Transaction, incoming: LibraryData) {
   const names = new Map((await tx.rows("lists")).map((list) => [list.id, list.name]));
   // The default list can be here without a name, and then it gets this one.
   const added = incoming.lists.filter((list) => !names.get(list.id));
-  await tx.insert("lists", added, "DO UPDATE SET name = excluded.name WHERE name IS NULL");
+  await tx.insert("lists", added.map(toListRow), "DO UPDATE SET name = excluded.name WHERE name IS NULL");
   for (const id of new Set(incoming.items.map((item) => item.list_id))) await needList(tx, id);
   return added.length;
 }
@@ -129,14 +153,19 @@ export function mergeLibrary({
     const added = await add(items, (part) => tx.insert("list_items", part.map(toItemRow)));
     // What was unticked here and is still to be removed on Trakt stays that way when Trakt is who says it.
     const episodes = await add(incoming.watched_episodes, (part) =>
-      trakt ? tx.insert("watched_episodes", part.map((row) => ({ ...row, trakt }))) : tickEpisodes(tx, part),
+      trakt ? tx.insert("watched_episodes", part.map((row) => ({ ...row, trakt }))) : insertEpisodeTicks(tx, part),
     );
     const watchedMovies = await add(movies, (part) =>
-      trakt ? tx.insert("watched_movies", part.map((row) => ({ ...row, trakt }))) : tickMovies(tx, part),
+      trakt ? tx.insert("watched_movies", part.map((row) => ({ ...row, trakt }))) : insertMovieTicks(tx, part),
     );
     await add(muted_titles, (part) =>
       tx.insert("muted_titles", part.map(({ id: tmdb_id, media_type, muted_at }) => ({ media_type, tmdb_id, muted_at }))),
     );
+    await updateStatus(tx, items, "raise");
+    // Trakt has all of the history. A file can be older than what a list says already.
+    const mode = trakt ? "exact" : "raise";
+    await updateShowStatus(tx, incoming.watched_episodes.map((row) => row.show_id), mode);
+    await updateMovieStatus(tx, movies.map((row) => row.tmdb_id), mode);
     return { lists, added, skipped: items.length - added, watched: episodes + watchedMovies };
   });
 }

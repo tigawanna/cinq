@@ -9,7 +9,7 @@ Cinema companion monorepo — track movies and shows, build watchlists, and shar
   for Firebase Hosting. Texts are in `src/content`. For Google Play, see [store/play](store/play/README.md)
 - **Mobile** (`apps/mobile`): Expo, local first: everything you save is in SQLite on the phone. See its
   [library](apps/mobile/src/data-access-layer/library/README.md)
-- **DB** (`packages/db`): the Jazz schema and permissions, and Drizzle schemas for the servers
+- **DB** (`packages/db`): Drizzle schemas for Postgres. Nothing uses them now
 
 ## Data architecture
 

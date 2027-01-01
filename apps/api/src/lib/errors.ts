@@ -1,7 +1,7 @@
 import type { TmdbError } from "@cinq/tmdb";
 import type { ApiErrorCode } from "../contract";
 
-export type ApiErrorStatus = 400 | 401 | 404 | 429 | 500 | 502 | 503;
+export type ApiErrorStatus = 400 | 401 | 404 | 409 | 413 | 429 | 500 | 502 | 503;
 
 export class ApiError extends Error {
   constructor(
