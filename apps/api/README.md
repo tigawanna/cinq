@@ -148,9 +148,18 @@ pair, injected via `setFirebaseKeySource()`.
 
 ## Deploy
 
+There are two workers:
+
+| Config                | Worker      | What it is                                                                       |
+| --------------------- | ----------- | -------------------------------------------------------------------------------- |
+| `wrangler.tmdb.jsonc` | `cinq-tmdb` | Only the TMDB proxy, what the beta uses. 0.2 MB, fits Cloudflare's free plan     |
+| `wrangler.jsonc`      | `cinq-api`  | With Jazz and accounts. 8.2 MB, so it needs the paid plan. Not deployed           |
+
 ```sh
 cd apps/api
-pnpm exec wrangler login                    # once
-pnpm exec wrangler secret put TMDB_API_KEY  # paste the key
-pnpm run deploy
+pnpm exec wrangler login                                                          # once
+pnpm run secret:tmdb   # once: sends the key in .dev.vars to Cloudflare
+pnpm run deploy:tmdb
 ```
+
+`cinq-tmdb` is at https://cinq-tmdb.denniskinuthiaw.workers.dev, which `apps/mobile/eas.json` has too. It keeps no log of requests, and the privacy policy says so: leave `invocation_logs` off.

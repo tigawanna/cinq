@@ -1,24 +1,26 @@
 # The user's library
 
-Everything Cinq keeps on the phone is in **Jazz**: what the user did (lists, titles, watched, muted) and what TMDB said
-about those titles. There is no other store and no copy. The tables and the rules about who may do what are in
-`packages/db/jazz/schema.ts`. Why Jazz: "Move to Jazz" in `PLAN.md`.
+Everything Cinq keeps on the phone is in **SQLite** (`expo-sqlite`): what the user did (lists, titles, watched, muted) and
+what TMDB said about those titles. There is no other store and no copy. The model, and what comes next, is in
+[DATA-MODEL.md](../../../../../DATA-MODEL.md).
 
-Without an account nothing leaves the phone. Signed in, the same tables sync with the server in `apps/api`.
+Nothing leaves the phone, except what was watched, to people's own Trakt.
 
 ```
-jazz.ts               which Jazz session is open: the one of this phone, or the one of an account
-account/              signing in, signing out and deleting an account, as far as the data goes
-settings/             theme, accent and country, shared by your phones or for this phone alone
-provider.tsx          reads everything with `useAll`: `useLibrary` to read, `useLibraryDb` to write
-library.ts            Jazz rows to the shape the app reads (`Library`), and `readLibrary` for outside React
-lists.ts              what a list and a title in it are. No Jazz, no React
+database/             tables.ts (the schema and its migrations), database.ts (reading, and one write at a time),
+                      collections.ts (each table as a TanStack DB collection), open-library.ts
+from-jazz/            copies the library of a version with Jazz, at the first start. Goes when Jazz goes
+account/              deleting an account. Accounts are off in every build
+settings/             theme, accent and country
+provider.tsx          opens the library and reads everything: `useLibrary` to read, `useLibraryDb` to write
+library.ts            rows to the shape the app reads (`Library`), and `readLibrary` for outside React
+lists.ts              what a list and a title in it are. No SQLite, no React
 watchlist-rows.ts     every write to the lists
 watchlist-queries.ts  what screens import: hooks and mutations
 saved-titles.ts       which lists hold a title, for the bookmark on every poster
 backup/               the export file
 trakt/                the connection to Trakt, importing from it or from its ZIP, and keeping what was watched in sync
-progress/             what was watched (one row per season), TMDB's episodes and dates, and what comes next
+progress/             what was watched, TMDB's episodes and dates, and what comes next
 alerts/               plans the notifications, and checks for new dates in the background
 ```
 
@@ -30,43 +32,36 @@ const shows = useMemo(() => readShowProgress(library, today), [library, today]);
 ```
 
 - `LibraryProvider` holds everything, so a screen never waits. Write a plain function over `Library` and put it in
-  `useMemo`. Don't add a `useAll` per row or per poster.
+  `useMemo`. Don't add a query per row or per poster.
 - Each table is mapped on its own, so `items` is the same array until a list changes. Use that in dependencies.
-- Data of other people (shared and public lists, later) doesn't belong in here. Use `useAll` on the screen that shows it.
+- For rows that `Library` leaves out, use `useLiveQuery` on a table from `useLibraryCollections`, as `TraktSync` does.
 
 ## Write
 
 ```ts
-await write(db, async (tx) => {
-  const rows = await tx.all(app.watched_movies.where({ tmdb_id: id }));
-  if (rows.length === 0) tx.insert(app.watched_movies, { tmdb_id: id, watched_at: new Date() });
+await db.write(async (tx) => {
+  await tx.insert("lists", [{ id, name, created_at: Date.now() }]);
+  await tx.run("list_items", "DELETE FROM list_items WHERE list_id = ?", [id]);
 });
 ```
 
-- `write` is `db.transaction` and waits until it is stored. Use `tx` for everything inside it. Fetch first, then write.
-- More than about 50 rows: use `writeInParts`. One large transaction freezes the app on a phone, and Node doesn't show it.
-- Read before you add. Two phones can still add the same thing while they are apart, so read **all** rows for it, delete
-  all of them when it goes, and let `library.ts` show them as one.
-- `write` runs one at a time. Never call it inside another `write`: it would wait forever.
-- One row per fact, because changes from two phones to one row replace each other. Watched episodes are the exception: one
-  row per season, with the episode numbers in an array. Why, and what it costs: "Decisions" in `PLAN.md`.
-- Change watched episodes only with `changeSeason` (`progress/season-rows.ts`). It reads the season again, joins double rows, and
-  takes the rows of older versions along. An episode that Trakt has must be removed there too, and stays in `trakt_removed`
-  until then. Movies still have a row each, which is marked the same way.
+- `db.write` is one transaction: all of it is stored, or nothing. Use `tx` for everything inside it.
+- It runs one at a time. Never call it inside another `write`: it would wait forever.
+- The first argument names the table, and that is how screens know what to read again. So one call writes to one table.
+- `insert` sends any number of rows as one statement and keeps what is there. `put` replaces it.
+- Never write to a collection. It only shows what is in the table.
+- Tick and untick only with `progress/ticks.ts`. What Trakt has must be removed there too, so that row stays, as `removed`,
+  until the next sync. Ticked again before that, it is not sent again: Trakt would count it twice.
 - The default list is a list like any other, and can be deleted. It only shows up by itself while there is no other list.
   Use `pickList` for a title that has to go somewhere without the user choosing.
-- Mutations that only write to Jazz use `onDevice`: they run offline, and one after the other.
-- Jazz's `s.int()` has 32 bits. Times are `s.timestamp()`. A JSON column is replaced as a whole.
-- What only this phone needs, such as which alerts it planned, goes in AsyncStorage: Jazz will sync.
+- Mutations that only write to the phone use `onDevice`: they run offline, and one after the other.
 
 ## Add or change a table
 
-1. Edit `packages/db/jazz/schema.ts`, **with permissions**, and test those in `jazz-permissions.test.ts`.
-2. Run `pnpm --filter @cinq/db jazz:migrate <name>` and then `pnpm --filter @cinq/db jazz:generate`, and commit what they
-   write. Phones have data in the old shape, so never skip the migration.
-3. Add it to `Library`, in `library.ts` and `provider.tsx`.
+1. Add a migration at the end of `MIGRATIONS` in `database/tables.ts`. Never change one that was in a build.
+2. Change its row type and its entry in `TABLES`, in the same file. A column that isn't in there isn't stored.
+3. Add a new table to `database/collections.ts`, to `Library`, and to `library.ts` and `provider.tsx`.
 4. If it holds something the user did, add it to `backup/format.ts` and `mergeLibrary`.
-5. Add it to `OWN_TABLES` in `account/move.ts`, and to `apps/api/src/routes/account.ts`, which deletes accounts.
 
 ## Shows, movies and their dates
 
@@ -85,6 +80,6 @@ await write(db, async (tx) => {
 
 ## Test
 
-- `test/fake-jazz.ts` opens a real Jazz in memory, with or without a test server. Tests run the real code.
-- Jazz needs real timers. In a test, fake only `Date`: `vi.useFakeTimers({ toFake: ["Date"] })`.
-- Node can't show that Jazz keeps its data after a restart. Check that on a phone.
+- `test/fake-sqlite.ts` is expo-sqlite over Node's own SQLite, with a real file. Tests run the real code.
+- `test/from-jazz.test.ts` fills a real Jazz store and copies it.
+- Node can't show how fast it is on a phone, or that the native part works. Check that on a phone.

@@ -12,7 +12,7 @@ What Play Console asks for, and where it is. Rules checked on 26 December 2026.
 | Tablet and Chromebook screenshots, at least 4        | `tablet-*.png`, 1920 x 1080 |
 | Foldable screenshots, 3 to 8                         | `foldable-*.png`: 1 and 5 are 1:1, 2 and 4 are 4:3, 3 and 6 are 10:16. Google wants one of each |
 | Ads                                                  | No                                                                                                        |
-| Sign-in details for the reviewer                     | No account, but the app needs a TMDB key. **Give the reviewer one, or the app looks empty**               |
+| Sign-in details for the reviewer                     | None: no account, and movies and shows come from our server                                                |
 | Target audience                                      | 13 and older                                                                                              |
 | Content rating                                       | A form in Play Console                                                                                    |
 
@@ -23,6 +23,9 @@ there and export again. The tablet and foldable ones are plain screenshots of th
 Fold, in the dark theme and the Cinq colour, with `adb shell wm size` for the exact shape. Google asks for no "best",
 "new", "free" or "install now" in them.
 
+The tablet and foldable images with titles are in [designed](designed/): six for tablets and Chromebooks, 1920 x 1080, and
+two for each foldable shape. They come from the same Assets Toolbox project, which has a strip for each size.
+
 ## Data safety form
 
 Must say the same as the privacy policy.
@@ -32,7 +35,7 @@ Must say the same as the privacy policy.
 | App interactions         | yes                             | Analytics          | Firebase Analytics    |
 | Crash logs, diagnostics  | yes                             | Analytics (fixing) | Firebase Crashlytics  |
 | Device or other IDs      | yes                             | Analytics          | Firebase installation |
-| In-app search history    | sent to TMDB, not kept by us    | App functionality  | TMDB                  |
+| In-app search history    | to our server and TMDB, not kept| App functionality  | Cloudflare, TMDB      |
 | Lists, watched, settings | no: they stay on the phone      |                    |                       |
 | What was watched         | to Trakt, if the person asks it | App functionality  | Trakt                 |
 
@@ -58,7 +61,7 @@ Must say the same as the privacy policy.
 >
 > There is no account to make. Your lists are on your phone, work offline, and can be exported to a file.
 >
-> Cinq gets its data from TMDB with your own key. Making one costs nothing, and the app shows you how.
+> Movies and shows come from TMDB. You need no key, but you can use your own in Settings.
 >
 > This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Cinq uses Trakt but is not endorsed or certified by Trakt.
 

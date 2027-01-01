@@ -1,8 +1,7 @@
-import { app } from "@cinq/db/jazz";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { seasonSections } from "@/components/progress/season-sections";
 import { DEFAULT_LIST_ID } from "@/data-access-layer/library/lists";
-import type { LibraryDb } from "@/data-access-layer/library/jazz";
+import type { LibraryDb } from "@/data-access-layer/library/database/database";
 import { readLibrary } from "@/data-access-layer/library/library";
 import { pruneCatalogue, storeTitle } from "@/data-access-layer/library/progress/catalogue-rows";
 import {
@@ -33,7 +32,7 @@ import {
 import { createWatchlist, deleteWatchlist, restoreToList, toggleInList } from "@/data-access-layer/library/watchlist-rows";
 import { changeSettings, phoneRegion } from "@/data-access-layer/library/settings/settings-rows";
 import { useDataSource } from "@/store/data-source-store";
-import { openPhone, type Phone } from "./fake-jazz";
+import { openPhone, type Phone } from "./fake-sqlite";
 import { addMovie, addShow, sameDay, weekly } from "./progress-world";
 
 const tmdb = await vi.hoisted(async () => (await import("./progress-world")).createFakeTmdb());
@@ -49,7 +48,7 @@ let phone: Phone;
 let db: LibraryDb;
 
 beforeEach(async () => {
-  // Only the clock, so that Jazz and promises still work.
+  // Only the clock, so that promises still work.
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(2027, 0, 15, 12) });
   tmdb.reset();
   useDataSource.setState({ source: "device", tmdbKey: "test" });
@@ -291,7 +290,7 @@ describe("where you are in a show", () => {
     await watch(1, 1);
     await watchUpTo(1, 1);
     expect((await read()).watchedEpisodes).toEqual(before);
-    expect(await db.db.all(app.watched_seasons)).toMatchObject([{ episodes: [1] }]);
+    expect(await db.rows("watched_episodes")).toHaveLength(1);
   });
 
   it("watching an episode saves a show that was only opened", async () => {
@@ -444,7 +443,6 @@ describe("refreshing", () => {
       addMovie(tmdb, id, {});
       await save("movie", id);
     }
-    // After saving: Jazz needs real timers.
     vi.useFakeTimers({ now: new Date(2027, 0, 15, 12) });
     const refresh = refreshCatalogue(db);
     await vi.advanceTimersByTimeAsync(1000);
@@ -478,17 +476,12 @@ describe("refreshing", () => {
 
   it("writes only the seasons that changed", async () => {
     await follow(1, { 1: sameDay("2024-01-01", 3), 2: weekly("2027-01-08", 3) });
-    const written = async () => {
-      const rows = await db.db.all(app.catalogue_seasons.select("season", "$updatedAt"));
-      return new Map(rows.map((row) => [row.season, row.$updatedAt.getTime()]));
-    };
-    const before = await written();
+    await phone.sqlite.execAsync(`CREATE TABLE written (season);
+      CREATE TRIGGER watch_seasons AFTER UPDATE ON catalogue_seasons BEGIN INSERT INTO written VALUES (new.season); END`);
     vi.setSystemTime(Date.now() + DAY);
     addShow(tmdb, 1, { 1: sameDay("2024-01-01", 3), 2: weekly("2027-02-08", 3) });
     await refreshCatalogue(db, { force: true });
-    const after = await written();
-    expect(after.get(1)).toBe(before.get(1));
-    expect(after.get(2)).toBeGreaterThan(before.get(2)!);
+    expect(await phone.sqlite.getAllAsync("SELECT season FROM written")).toEqual([{ season: 2 }]);
   });
 });
 

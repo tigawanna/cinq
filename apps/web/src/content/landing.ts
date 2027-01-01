@@ -30,8 +30,7 @@ export const features = {
 export const questions = [
   {
     question: "What do I need to get started?",
-    answer:
-      "An Android phone, a Google account to join the beta, and a free TMDB key. TMDB is where Cinq gets its movies and shows from. Never made a key before? Cinq walks you through it.",
+    answer: "An Android phone, and a Google account to join the beta.",
   },
   {
     question: "Do I need a Cinq account?",

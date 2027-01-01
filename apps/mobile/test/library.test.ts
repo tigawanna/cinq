@@ -1,10 +1,7 @@
-import { app } from "@cinq/db/jazz";
-import permissions from "@cinq/db/jazz/permissions" with { type: "json" };
 import { QueryClient } from "@tanstack/react-query";
-import { startTestJazz, type TestJazz } from "jazz-tools/testing";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { BackupError, parseBackup, serializeBackup } from "@/data-access-layer/library/backup/format";
-import type { LibraryDb } from "@/data-access-layer/library/jazz";
+import type { LibraryDb } from "@/data-access-layer/library/database/database";
 import { readLibrary, toLibraryData } from "@/data-access-layer/library/library";
 import { DEFAULT_LIST_ID, summarizeLists, watchlistKey, type WatchlistItem } from "@/data-access-layer/library/lists";
 import {
@@ -22,10 +19,9 @@ import {
   toggleInList,
 } from "@/data-access-layer/library/watchlist-rows";
 import type { MediaLike } from "@/types/unified-media";
-import { openPhone, type Phone } from "./fake-jazz";
+import { openPhone, type Phone } from "./fake-sqlite";
 
-vi.mock("jazz-tools/expo", () => ({}));
-vi.mock("@/data-access-layer/auth/auth-api", () => ({}));
+vi.mock("expo-sqlite", () => ({}));
 vi.mock("@react-native-async-storage/async-storage", () => ({
   default: { getItem: async () => null, setItem: async () => undefined },
 }));
@@ -90,7 +86,7 @@ describe("on this phone", () => {
       vote_average: 7.8,
       release_date: "2021-09-15",
     });
-    expect(await db.db.all(app.watchlists)).toHaveLength(1);
+    expect(await db.rows("lists")).toHaveLength(1);
   });
 
   it("takes a double tap as two taps", async () => {
@@ -113,7 +109,7 @@ describe("on this phone", () => {
     await deleteWatchlist({ db, id: weekend.id });
     expect(await summaries(db)).toMatchObject([{ id: DEFAULT_LIST_ID, name: "Later", count: 1, posters: ["/p.jpg"] }]);
     expect(await saved(db)).toEqual({ "movie:1": [DEFAULT_LIST_ID] });
-    expect(await db.db.all(app.watchlist_items)).toHaveLength(1);
+    expect(await db.rows("list_items")).toHaveLength(1);
     await expect(toggle(db, dune, weekend.id)).rejects.toThrow("doesn't exist");
   });
 
@@ -217,56 +213,5 @@ describe("export and import", () => {
   ])("rejects %s", (_, text, message) => {
     expect(() => parseBackup(text)).toThrow(BackupError);
     expect(() => parseBackup(text)).toThrow(message);
-  });
-});
-
-/** For later: the app has no server yet. */
-describe("with a server", () => {
-  let server: TestJazz;
-  const phones: Phone[] = [];
-  beforeAll(async () => {
-    server = await startTestJazz({ app, permissions });
-  });
-  afterAll(() => server.stop());
-  afterEach(async () => {
-    for (const phone of phones.splice(0)) await phone.close();
-  });
-  async function signIn(user: string) {
-    const phone = await openPhone({ url: server.url, token: server.bearer(user) });
-    phones.push(phone);
-    return phone.db;
-  }
-  const inSync = (one: LibraryDb, two: LibraryDb) =>
-    vi.waitFor(async () => expect(await contents(one)).toEqual(await contents(two)), { timeout: 5000, interval: 50 });
-
-  it("two phones of one account end up the same", async () => {
-    const [one, two] = [await signIn("ann"), await signIn("ann")];
-    // Both save the same title before they hear from each other.
-    await Promise.all([useTheApp(one), toggle(two, dune)]);
-    await setEpisodeWatched({ db: two, showId: 9, season: 1, episode: 1, watched: true });
-    await vi.waitFor(async () => {
-      for (const db of [one, two]) {
-        const { items, lists, watchedEpisodes } = await readLibrary(db);
-        expect(items.map((item) => item.title).sort()).toEqual(["Dune", "Show"]);
-        expect(lists.map((list) => list.name).sort()).toEqual(["Watchlist", "Weekend"]);
-        expect([...watchedEpisodes.keys()].sort()).toEqual([1, 9]);
-      }
-    }, 5000);
-
-    // Taking it out removes it everywhere, also if both had added it.
-    await toggle(two, dune);
-    await vi.waitFor(async () => expect(Object.keys(await saved(one))).toEqual(["tv:1"]), 5000);
-    await toggle(one, dune);
-    await inSync(one, two);
-    expect((await readLibrary(two)).items).toHaveLength(2);
-  });
-
-  it("leaves public lists of other people out of the library", async () => {
-    const [eve, finn] = [await signIn("eve"), await signIn("finn")];
-    await createWatchlist({ db: eve, name: "Everyone", media: dune });
-    const [row] = await eve.db.all(app.watchlists);
-    await eve.db.update(app.watchlists, row!.id, { visibility: "public" }).wait({ tier: "global" });
-    expect(await finn.db.all(app.watchlists, { tier: "remote" })).toHaveLength(1);
-    expect(await readLibrary(finn)).toMatchObject({ lists: [], items: [] });
   });
 });

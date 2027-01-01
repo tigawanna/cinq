@@ -6,7 +6,7 @@ import {
   type PlannedAlerts,
 } from "@/data-access-layer/library/alerts/plan-alerts";
 import { DEFAULT_LIST_ID } from "@/data-access-layer/library/lists";
-import type { LibraryDb } from "@/data-access-layer/library/jazz";
+import type { LibraryDb } from "@/data-access-layer/library/database/database";
 import { readLibrary } from "@/data-access-layer/library/library";
 import { refreshCatalogue } from "@/data-access-layer/library/progress/refresh-catalogue";
 import {
@@ -17,7 +17,7 @@ import {
 import { toggleInList } from "@/data-access-layer/library/watchlist-rows";
 import { changeSettings } from "@/data-access-layer/library/settings/settings-rows";
 import { useDataSource } from "@/store/data-source-store";
-import { openPhone, type Phone } from "./fake-jazz";
+import { openPhone, type Phone } from "./fake-sqlite";
 import { addMovie, addShow, sameDay, weekly } from "./progress-world";
 
 const tmdb = await vi.hoisted(async () => (await import("./progress-world")).createFakeTmdb());

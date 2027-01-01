@@ -1,6 +1,6 @@
 import * as BackgroundTask from "expo-background-task";
 import * as TaskManager from "expo-task-manager";
-import { openLibrary } from "../jazz";
+import { openLibrary } from "../database/open-library";
 import { refreshCatalogue } from "../progress/refresh-catalogue";
 import { updateAlerts } from "./release-alerts";
 

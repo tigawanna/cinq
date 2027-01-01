@@ -77,7 +77,7 @@ const SetLookContext = createContext<((look: Look) => void) | null>(null);
  * Compose chrome always match. The wallpaper palette is re-read when the app
  * returns to the foreground.
  *
- * The settings are in Jazz, which opens below this. Until `useApplyLook` hands them over, the
+ * The settings are in the library, which opens below this. Until `useApplyLook` hands them over, the
  * startup screen covers everything.
  */
 export function AppThemeProvider({ children }: { children: ReactNode }) {

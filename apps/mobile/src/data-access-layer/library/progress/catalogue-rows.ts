@@ -1,4 +1,3 @@
-import { app, type CatalogueSeason } from "@cinq/db/jazz";
 import {
   resolveReleases,
   type MediaDetails,
@@ -8,13 +7,14 @@ import {
 } from "@cinq/tmdb";
 import { addDays, localToday } from "@/lib/calendar-date";
 import { getDisplayTitle, getReleaseDate } from "@/types/unified-media";
-import type { LibraryDb } from "../jazz";
-import { ownLists, toListsAndItems, toTitles } from "../library";
-import { readItemRows, write, type Transaction } from "../watchlist-rows";
+import type { LibraryDb, Transaction } from "../database/database";
+import type { CatalogueSeason, CatalogueTitle } from "../database/tables";
+import { toItems, toTitles } from "../library";
+import { isInAList } from "../watchlist-rows";
 import { titleKey } from "./keys";
 import { missingSeasons } from "./progress-rows";
 
-/** What TMDB says about titles, kept in Jazz next to what the user did with them. */
+/** What TMDB says about titles, next to what the user did with them. */
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -34,13 +34,11 @@ export function refreshAfter(details: MediaDetails, now: number): number {
   return now + (isOld ? 30 * DAY : 20 * HOUR);
 }
 
-type SeasonFacts = Omit<CatalogueSeason, "id">;
-
 const toEpisodes = (episodes: ShowEpisodes["seasons"][number]["episodes"]): CatalogueSeason["episodes"] =>
   episodes.map(({ episode_number, name, air_date, runtime }) => ({ episode: episode_number, name, air_date, runtime }));
 
 /** The same content, whatever the order of the fields. */
-const isSame = (row: CatalogueSeason, facts: SeasonFacts) =>
+const isSame = (row: CatalogueSeason, facts: CatalogueSeason) =>
   row.name === facts.name &&
   row.episode_count === facts.episode_count &&
   row.air_date === facts.air_date &&
@@ -62,12 +60,15 @@ async function storeSeasons(
   showId: number,
   { listed, episodes }: { listed?: NonNullable<TvDetails["seasons"]>; episodes?: ShowEpisodes },
 ) {
-  const known = new Map<number, CatalogueSeason>();
-  for (const row of await tx.all(app.catalogue_seasons.where({ show_id: showId }))) {
-    // TMDB sometimes merges or renumbers seasons.
-    const isListed = !listed || listed.some((season) => season.season_number === row.season);
-    if (isListed && !known.has(row.season)) known.set(row.season, row);
-    else tx.delete(app.catalogue_seasons, row.id);
+  const known = new Map(
+    (await tx.rows("catalogue_seasons", "WHERE show_id = ? ORDER BY season", [showId])).map((row) => [row.season, row]),
+  );
+  // TMDB sometimes merges or renumbers seasons.
+  for (const season of known.keys()) {
+    if (!listed || listed.some((row) => row.season_number === season)) continue;
+    known.delete(season);
+    const params = [showId, season];
+    await tx.run("catalogue_seasons", "DELETE FROM catalogue_seasons WHERE show_id = ? AND season = ?", params, showId);
   }
   const loaded = new Map(episodes?.seasons.map((season) => [season.season_number, toEpisodes(season.episodes)]));
   const seasons = listed
@@ -79,19 +80,20 @@ async function storeSeasons(
       }))
     : [...known.values()].map(({ season, name, episode_count, air_date }) => ({ season, name, episode_count, air_date }));
 
+  const changed: CatalogueSeason[] = [];
   for (const season of seasons) {
     const row = known.get(season.season);
     const fresh = loaded.get(season.season);
-    const facts: SeasonFacts = {
+    const facts: CatalogueSeason = {
       show_id: showId,
       ...season,
       // Another number of episodes: the ones we have are out of date.
       is_loaded: fresh !== undefined || (row?.is_loaded === true && row.episode_count === season.episode_count),
       episodes: fresh ?? row?.episodes ?? [],
     };
-    if (!row) tx.insert(app.catalogue_seasons, facts);
-    else if (!isSame(row, facts)) tx.update(app.catalogue_seasons, row.id, facts);
+    if (!row || !isSame(row, facts)) changed.push(facts);
   }
+  await tx.put("catalogue_seasons", changed);
 }
 
 /** Saves what TMDB said about a title, with the episodes that were fetched along with it. */
@@ -109,7 +111,7 @@ export function storeTitle({
   now?: number;
 }) {
   const releases = details.media_type === "movie" ? resolveReleases(details.release_dates?.results ?? [], region) : null;
-  const facts = {
+  const facts: CatalogueTitle = {
     tmdb_id: details.id,
     media_type: details.media_type,
     title: getDisplayTitle(details),
@@ -123,32 +125,30 @@ export function storeTitle({
     digital_date: releases?.digital?.date ?? null,
     digital_country: releases?.digital?.country ?? null,
     region,
-    refreshed_at: new Date(now),
-    refresh_after: new Date(refreshAfter(details, now)),
+    refreshed_at: now,
+    refresh_after: refreshAfter(details, now),
   };
-  return write(db, async (tx) => {
-    const { media_type, id: tmdb_id } = details;
-    const [row, ...others] = await tx.all(app.catalogue_titles.where({ media_type, tmdb_id }));
-    if (row) tx.update(app.catalogue_titles, row.id, facts);
-    else tx.insert(app.catalogue_titles, facts);
-    for (const other of others) tx.delete(app.catalogue_titles, other.id);
+  return db.write(async (tx) => {
+    await tx.put("catalogue_titles", [facts]);
     // Titles from Trakt come without these.
-    const { poster_path, backdrop_path, vote_average } = facts;
-    for (const item of poster_path ? await readItemRows(tx, db.account, media_type, tmdb_id) : []) {
-      if (item.poster_path) continue;
-      const release_date = facts.first_date;
-      tx.update(app.watchlist_items, item.id, { poster_path, backdrop_path, vote_average, release_date });
+    if (facts.poster_path) {
+      await tx.run(
+        "list_items",
+        `UPDATE list_items SET poster_path = ?, backdrop_path = ?, vote_average = ?, release_date = ?
+         WHERE media_type = ? AND tmdb_id = ? AND poster_path IS NULL`,
+        [facts.poster_path, facts.backdrop_path, facts.vote_average, facts.first_date, facts.media_type, facts.tmdb_id],
+      );
     }
     if (details.media_type === "tv") await storeSeasons(tx, details.id, { listed: details.seasons ?? [], episodes });
   });
 }
 
 export const storeEpisodes = ({ db, episodes }: { db: LibraryDb; episodes: ShowEpisodes }) =>
-  write(db, (tx) => storeSeasons(tx, episodes.id, { episodes }));
+  db.write((tx) => storeSeasons(tx, episodes.id, { episodes }));
 
 /** The seasons of a show that TMDB listed before. */
-export const readKnownSeasons = ({ db }: LibraryDb, showId: number) =>
-  db.all(app.catalogue_seasons.where({ show_id: showId }));
+export const readKnownSeasons = (db: LibraryDb, showId: number) =>
+  db.rows("catalogue_seasons", "WHERE show_id = ? ORDER BY season", [showId]);
 
 /**
  * Which seasons of a show to fetch: those that are not here yet, that have another number of
@@ -174,27 +174,26 @@ export interface TitleRef {
   id: number;
 }
 
-export const isSaved = async ({ db, account }: LibraryDb, { media_type, id }: TitleRef) =>
-  (await readItemRows(db, account, media_type, id)).length > 0;
+export const isSaved = (db: LibraryDb, { media_type, id }: TitleRef) => isInAList(db, media_type, id);
 
 /** Saved titles whose dates or episodes are missing, old, or for another country. New ones first. */
 export async function readTitlesToRefresh(
-  { db, account }: LibraryDb,
+  db: LibraryDb,
   { region, now = Date.now() }: { region: string; now?: number },
 ): Promise<TitleRef[]> {
-  const [lists, titleRows, unloaded] = await Promise.all([
-    db.all(ownLists(account)),
-    db.all(app.catalogue_titles),
-    db.all(app.catalogue_seasons.where({ is_loaded: false })),
+  const [items, titleRows, unloaded] = await Promise.all([
+    db.rows("list_items"),
+    db.rows("catalogue_titles"),
+    db.rows("catalogue_seasons", "WHERE is_loaded = 0"),
   ]);
   const titles = toTitles(titleRows);
   const incomplete = new Set(missingSeasons(unloaded).map((season) => season.show_id));
   const saved = new Map<string, TitleRef>();
-  for (const { media_type, id } of toListsAndItems(lists).items) saved.set(titleKey(media_type, id), { media_type, id });
+  for (const { media_type, id } of toItems(items)) saved.set(titleKey(media_type, id), { media_type, id });
 
   const isDue = ([key, { media_type, id }]: [string, TitleRef]) => {
     const facts = titles.get(key);
-    if (!facts || facts.refresh_after.getTime() <= now) return true;
+    if (!facts || facts.refresh_after <= now) return true;
     return media_type === "movie" ? facts.region !== region : incomplete.has(id);
   };
   // `items` are newest first, and sorting keeps that.
@@ -206,33 +205,36 @@ export async function readTitlesToRefresh(
 
 /** Makes every saved title that can still change due, for pull-to-refresh. */
 export function expireTitles(db: LibraryDb, now = Date.now()) {
-  return write(db, async (tx) => {
+  return db.write((tx) =>
     // More than a week from now means that nothing is expected to change.
-    const soon = app.catalogue_titles.where({ refresh_after: { lt: new Date(now + 7 * DAY) } });
-    for (const row of await tx.all(soon)) tx.update(app.catalogue_titles, row.id, { refresh_after: new Date(now) });
-  });
+    tx.run("catalogue_titles", "UPDATE catalogue_titles SET refresh_after = ? WHERE refresh_after < ?", [now, now + 7 * DAY]),
+  );
 }
 
 /** For a title TMDB doesn't have any more. What we know about it stays. */
 export function postponeRefresh(db: LibraryDb, { media_type, id }: TitleRef, now = Date.now()) {
-  return write(db, async (tx) => {
-    const rows = await tx.all(app.catalogue_titles.where({ media_type, tmdb_id: id }));
-    for (const row of rows) tx.update(app.catalogue_titles, row.id, { refresh_after: new Date(now + 7 * DAY) });
-  });
+  return db.write((tx) =>
+    tx.run(
+      "catalogue_titles",
+      "UPDATE catalogue_titles SET refresh_after = ? WHERE media_type = ? AND tmdb_id = ?",
+      [now + 7 * DAY, media_type, id],
+    ),
+  );
 }
 
 /** Forgets titles that were only looked at, a month ago. */
-export async function pruneCatalogue(db: LibraryDb, now = Date.now()) {
-  const old = app.catalogue_titles.where({ refreshed_at: { lt: new Date(now - 30 * DAY) } });
-  // Most of the time there is nothing to do.
-  if (!(await db.db.one(old))) return;
-  await write(db, async (tx) => {
-    for (const { id, media_type, tmdb_id } of await tx.all(old)) {
-      if ((await readItemRows(tx, db.account, media_type, tmdb_id)).length > 0) continue;
-      tx.delete(app.catalogue_titles, id);
-      if (media_type === "movie") continue;
-      const seasons = await tx.all(app.catalogue_seasons.where({ show_id: tmdb_id }));
-      for (const season of seasons) tx.delete(app.catalogue_seasons, season.id);
-    }
+export function pruneCatalogue(db: LibraryDb, now = Date.now()) {
+  return db.write(async (tx) => {
+    const forgotten = await tx.run(
+      "catalogue_titles",
+      `DELETE FROM catalogue_titles WHERE refreshed_at < ? AND NOT EXISTS (
+         SELECT 1 FROM list_items i WHERE i.media_type = catalogue_titles.media_type AND i.tmdb_id = catalogue_titles.tmdb_id)`,
+      [now - 30 * DAY],
+    );
+    if (forgotten === 0) return;
+    await tx.run(
+      "catalogue_seasons",
+      "DELETE FROM catalogue_seasons WHERE show_id NOT IN (SELECT tmdb_id FROM catalogue_titles WHERE media_type = 'tv')",
+    );
   });
 }

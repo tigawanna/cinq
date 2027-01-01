@@ -5,13 +5,12 @@ import { AppState } from "react-native";
 import { ApiError } from "@/data-access-layer/api/errors";
 import { useToday } from "@/hooks/use-today";
 import { useDataSource } from "@/store/data-source-store";
-import type { LibraryDb } from "../jazz";
+import type { LibraryDb } from "../database/database";
 import { useLibrary, useLibraryDb } from "../provider";
 import { useRegion } from "../settings/queries";
 import { onDevice } from "../watchlist-queries";
 import { readKnownSeasons } from "./catalogue-rows";
 import { titleKey } from "./keys";
-import { moveOldEpisodes } from "./old-episodes";
 import {
   readAnnouncedSeasons,
   readEpisodes,
@@ -129,17 +128,6 @@ export function CatalogueRefresher() {
 
   // At the start, when a title was saved, and when another country was chosen. Below the effect above, which sets the ref.
   useEffect(() => refreshRef.current?.(), [db, items, region]);
-  return null;
-}
-
-/** Moves the watched episodes of older versions into one row per season. Renders nothing. */
-export function OldEpisodesMover() {
-  const db = useLibraryDb();
-  useEffect(() => {
-    const ending = new AbortController();
-    moveOldEpisodes(db, ending.signal).catch((error: unknown) => console.warn("[progress] couldn't move old episodes", error));
-    return () => ending.abort();
-  }, [db]);
   return null;
 }
 

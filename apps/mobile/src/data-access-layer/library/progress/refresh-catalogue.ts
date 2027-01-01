@@ -3,7 +3,7 @@ import { ApiError } from "@/data-access-layer/api/errors";
 import { fetchDetails, fetchEpisodes } from "@/data-access-layer/tmdb/api";
 import { localToday } from "@/lib/calendar-date";
 import { dataSourceReady, useDataSource } from "@/store/data-source-store";
-import type { LibraryDb } from "../jazz";
+import type { LibraryDb } from "../database/database";
 import { readRegion } from "../settings/settings-rows";
 import {
   expireTitles,

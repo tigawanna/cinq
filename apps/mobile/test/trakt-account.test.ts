@@ -7,7 +7,7 @@ import { isEmptyPlan, readTraktAccount } from "@/data-access-layer/library/trakt
 import { WATCHING_LIST_ID } from "@/data-access-layer/library/trakt/read-export";
 import { mergeLibrary } from "@/data-access-layer/library/watchlist-rows";
 import { useTrakt } from "@/store/trakt-store";
-import { openPhone, type Phone } from "./fake-jazz";
+import { openPhone, type Phone } from "./fake-sqlite";
 
 vi.mock("expo-file-system", () => ({ File: class {} }));
 const keystore = vi.hoisted(() => new Map<string, string>());
@@ -16,8 +16,6 @@ vi.mock("expo-secure-store", () => ({
   setItemAsync: async (key: string, value: string) => void keystore.set(key, value),
   deleteItemAsync: async (key: string) => void keystore.delete(key),
 }));
-vi.mock("jazz-tools/expo", () => ({}));
-vi.mock("@/data-access-layer/auth/auth-api", () => ({}));
 vi.mock("@react-native-async-storage/async-storage", () => ({
   default: { getItem: async () => null, setItem: async () => undefined },
 }));

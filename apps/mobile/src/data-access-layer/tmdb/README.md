@@ -6,7 +6,7 @@ collection's state or call the API directly.
 
 ```
 api.ts            the requests, sent through ./sources
-sources.ts        who answers: TMDB directly (default) or the Cinq API; errors become ApiError
+sources.ts        who answers: the Cinq API or TMDB directly; errors become ApiError
 paging.ts         pure helpers: subset window (rank) -> TMDB page numbers
 collections.ts    the on-demand collections, created once at module scope
 live-queries.ts   useDiscoverFeed / useTitleDetails / useRecommendations
@@ -21,8 +21,9 @@ prefetch.ts       loads details before the title is opened
 interface has two implementations in `sources.ts`, picked per request from
 `useDataSource` (Settings > Movie data):
 
-- **device** (default): the SDK client, with the user's own key from SecureStore.
-- **server**: the same operations over `/v1/tmdb/*`, via `../api/client.ts`.
+- **server**: the same operations over `/v1/tmdb/*`, via `../api/client.ts`. The default when the build has
+  `EXPO_PUBLIC_API_URL`.
+- **device**: the SDK client, with the user's own key from SecureStore. The default, and the only one, without it.
 
 Both return the same shapes, so query keys and cached rows are shared. Changing
 the source or key bumps `revision`, which makes a visible `ErrorScreen` retry.

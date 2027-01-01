@@ -14,7 +14,7 @@ export const ownSettingsReady = new Promise<void>((resolve) => {
   onHydrated = resolve;
 });
 
-/** Which settings this phone uses. Not in Jazz, which would tell it to every phone. */
+/** Which settings this phone uses. Apart from the library, because it is about this phone only. */
 export const useOwnSettings = create<OwnSettingsState>()(
   persist(
     (set) => ({

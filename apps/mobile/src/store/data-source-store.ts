@@ -7,7 +7,7 @@ import { hasCinqServer } from "@/lib/env/client-env";
 /**
  * Who answers catalogue requests.
  * - `device`: the phone calls TMDB itself, with the user's own key.
- * - `server`: the Cinq API does it, with its key.
+ * - `server`: the Cinq API does it, with its key. The default in a build that knows a server.
  */
 export type DataSource = "device" | "server";
 
@@ -34,7 +34,7 @@ const hydrated = new Promise<void>((resolve) => {
 export const useDataSource = create<DataSourceState>()(
   persist(
     (set) => ({
-      source: "device",
+      source: hasCinqServer ? "server" : "device",
       tmdbKey: null,
       revision: 0,
       ready: false,
@@ -49,6 +49,9 @@ export const useDataSource = create<DataSourceState>()(
       name: "data-source",
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ source }) => ({ source }),
+      // Version 0 saved "device" for everybody, before there was a server to choose: not a choice to keep.
+      version: 1,
+      migrate: () => ({}) as DataSourceState,
       // Chosen in an earlier build that had a server: this one can only ask TMDB itself.
       merge: (saved, current) => {
         const merged = { ...current, ...(saved as Partial<DataSourceState> | undefined) };

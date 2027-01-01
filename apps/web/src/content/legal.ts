@@ -10,7 +10,7 @@ export type LegalDocument = {
 };
 
 const email = `[${site.contactEmail}](mailto:${site.contactEmail})`;
-const updated = "27 December 2026";
+const updated = "31 December 2026";
 
 /** Google Play needs this page, in Play Console and linked in the app. It must match the Data safety form. */
 export const privacy: LegalDocument = {
@@ -18,7 +18,7 @@ export const privacy: LegalDocument = {
   description: "What Cinq keeps on your phone, what leaves it, and who receives it.",
   updated,
   intro:
-    "Cinq keeps your lists and what you watched on your phone. There is no Cinq account and no Cinq server. This page says what does leave your phone, and why.",
+    "Cinq keeps your lists and what you watched on your phone. There is no Cinq account. A small Cinq server fetches movie and show data for the app, and keeps nothing about you. This page says what does leave your phone, and why.",
   sections: [
     {
       id: "who",
@@ -36,7 +36,7 @@ export const privacy: LegalDocument = {
           "your lists and the movies and shows in them",
           "the episodes and movies you marked as watched, and when",
           "your settings, filters and release alerts",
-          "your TMDB key and your Trakt sign-in, in the phone's secure storage",
+          "your Trakt sign-in, and your TMDB key if you added one, in the phone's secure storage",
         ],
         "Alerts are planned on the phone itself. If backup is on in your phone's settings, Android may keep a copy of the app's data in your own Google account. The secure storage is not part of that copy. An export file goes only where you choose to save it.",
       ],
@@ -47,7 +47,8 @@ export const privacy: LegalDocument = {
       body: [
         "Every service below also sees your IP address, as with any connection to the internet.",
         [
-          "TMDB, for movie and show data and images. Cinq sends your TMDB key, what you search for, and which titles it needs. See [TMDB's privacy policy](https://www.themoviedb.org/privacy-policy).",
+          "The Cinq server, for movie and show data. Cinq sends what you search for and which titles it needs, and our server asks TMDB for them. We don't log or store these requests. Your IP address is only used for a moment, to limit how many requests one connection can make. The server runs on Cloudflare. See [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/).",
+          "TMDB, for images. If you turn off “Use the Cinq server” in Settings, the movie and show data also comes straight from TMDB: Cinq then sends it your TMDB key, what you search for, and which titles it needs. See [TMDB's privacy policy](https://www.themoviedb.org/privacy-policy).",
           "Trakt, only if you connect your account. Cinq reads your lists and history when you import them. If you turn on “Keep in sync”, it also sends what you mark as watched or not watched. See [Trakt's privacy policy](https://trakt.tv/privacy).",
           "Google Firebase Crashlytics, for crash reports: what went wrong in the code, your phone model, Android version, app version, and a random ID for this installation. We use them to fix crashes.",
           "Google Analytics for Firebase, for how the app is used: which screens are opened, phone model, app version, language, country, and a random ID for this installation. The address of a screen contains the number of the title or list that is open. We use it to see what is worth improving, not for ads. See [Google's privacy policy](https://policies.google.com/privacy).",
@@ -122,7 +123,7 @@ export const dataDeletion: LegalDocument = {
       id: "phone",
       heading: "On your phone",
       body: [
-        "Uninstall Cinq, or open Android's Settings, Apps, Cinq, Storage, and choose “Clear data”. This deletes your lists, what you watched, your settings, your TMDB key and your Trakt sign-in. It can't be undone, so export your lists first in Cinq's Settings if you may want them back.",
+        "Uninstall Cinq, or open Android's Settings, Apps, Cinq, Storage, and choose “Clear data”. This deletes your lists, what you watched, your settings, your Trakt sign-in and any TMDB key you added. It can't be undone, so export your lists first in Cinq's Settings if you may want them back.",
         "Do you use Android backup? Then a copy may also be in your Google account. You can delete it in the Google Drive app, under Backups.",
       ],
     },
@@ -169,14 +170,14 @@ export const terms: LegalDocument = {
       heading: "TMDB and Trakt",
       body: [
         `${credits.tmdb} ${credits.trakt}`,
-        "Their own terms apply when you use your TMDB key or your Trakt account in Cinq. Posters, images and titles belong to their owners.",
+        "Their own terms apply when you use your own TMDB key or your Trakt account in Cinq. Posters, images and titles belong to their owners.",
       ],
     },
     {
       id: "fair-use",
       heading: "What you may not do",
       body: [
-        "Don't use Cinq to break the law, to overload TMDB or Trakt, or to get at data that isn't yours.",
+        "Don't use Cinq to break the law, to overload TMDB, Trakt or our server, or to get at data that isn't yours.",
       ],
     },
     {

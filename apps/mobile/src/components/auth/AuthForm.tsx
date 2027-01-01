@@ -1,5 +1,5 @@
 import { revalidateLogic } from "@tanstack/react-form";
-import { Link } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Button, HelperText, Text } from "react-native-paper";
@@ -10,7 +10,6 @@ import {
   signUpWithEmail,
 } from "@/data-access-layer/auth/auth-api";
 import { useAuthUser } from "@/data-access-layer/auth/use-auth-user";
-import { AccountError, joinAccount } from "@/data-access-layer/library/account/account-session";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { contentWidth } from "@/hooks/use-window-size";
 import { useAppForm } from "@/lib/tanstack/form";
@@ -24,11 +23,12 @@ const authSchema = z.object({
 });
 
 /**
- * Email/password auth against Firebase, and then the account opens in Jazz. react-native-paper is kept here
- * only, themed from the Material 3 palette.
+ * Email/password auth against Firebase. react-native-paper is kept here only, themed from the Material 3
+ * palette.
  */
 export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
   const { colors } = useAppTheme();
+  const router = useRouter();
   const { available } = useAuthUser();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const isSignUp = mode === "signup";
@@ -47,9 +47,9 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
           await signInWithEmail(email, password);
         }
         // Shows the account, on a fresh start of all screens.
-        await joinAccount();
+        router.back();
       } catch (error) {
-        setSubmitError(error instanceof AccountError ? error.message : describeAuthError(error));
+        setSubmitError(describeAuthError(error));
       }
     },
   });

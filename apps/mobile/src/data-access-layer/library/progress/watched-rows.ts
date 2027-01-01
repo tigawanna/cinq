@@ -1,17 +1,15 @@
-import { app } from "@cinq/db/jazz";
 import type { MediaType } from "@cinq/tmdb";
-import type { LibraryDb } from "../jazz";
-import { toSeasons } from "../library";
+import type { LibraryDb, Transaction } from "../database/database";
 import { toWatchlistItem } from "../lists";
-import { addToList, pickList, readItemRows, write, type Transaction } from "../watchlist-rows";
-import { changeSeason, unwatch } from "./season-rows";
+import { addToList, isInAList, pickList } from "../watchlist-rows";
+import { tickEpisodes, tickMovies, untickEpisodes, untickMovie } from "./ticks";
 
 /** What the user did with a title. Each function is one transaction. */
 
 /** Watching a show is following it: without this it would never appear in the watchlist. */
-async function saveShow(tx: Transaction, account: string, showId: number) {
-  if ((await readItemRows(tx, account, "tv", showId)).length > 0) return;
-  const show = await tx.one(app.catalogue_titles.where({ media_type: "tv", tmdb_id: showId }));
+async function saveShow(tx: Transaction, showId: number) {
+  if (await isInAList(tx, "tv", showId)) return;
+  const [show] = await tx.rows("catalogue_titles", "WHERE media_type = 'tv' AND tmdb_id = ?", [showId]);
   if (!show) return;
   const media = {
     id: showId,
@@ -22,10 +20,8 @@ async function saveShow(tx: Transaction, account: string, showId: number) {
     first_air_date: show.first_date ?? undefined,
     vote_average: show.vote_average ?? undefined,
   };
-  await addToList(tx, account, toWatchlistItem(media, await pickList(tx, account)));
+  await addToList(tx, toWatchlistItem(media, await pickList(tx)));
 }
-
-const isWatched = (row: { trakt: string | null }) => row.trakt !== "removed";
 
 interface EpisodeRef {
   showId: number;
@@ -41,12 +37,10 @@ export function setEpisodeWatched({
   episode,
   watched,
 }: EpisodeRef & { db: LibraryDb; watched: boolean }) {
-  return write(db, async (tx) => {
-    await changeSeason(tx, showId, season, (marks) => {
-      if (!watched) unwatch(marks, episode);
-      else if (!marks.watched.has(episode)) marks.watched.set(episode, { watched_at: Date.now(), trakt: null });
-    });
-    if (watched) await saveShow(tx, db.account, showId);
+  return db.write(async (tx) => {
+    if (!watched) return untickEpisodes(tx, showId, season, episode);
+    await tickEpisodes(tx, [{ show_id: showId, season, episode, watched_at: Date.now() }]);
+    await saveShow(tx, showId);
   });
 }
 
@@ -57,19 +51,15 @@ function markAired(
   today: string,
   isWanted: (episode: { season: number; episode: number }) => boolean,
 ) {
-  return write(db, async (tx) => {
-    const seasons = toSeasons(await tx.all(app.catalogue_seasons.where({ show_id: showId }))).get(showId) ?? [];
+  return db.write(async (tx) => {
     const watched_at = Date.now();
-    for (const { season, episodes } of seasons) {
-      const wanted = episodes.filter(
-        ({ episode, air_date }) => air_date !== null && air_date <= today && isWanted({ season, episode }),
-      );
-      if (wanted.length === 0) continue;
-      await changeSeason(tx, showId, season, ({ watched }) => {
-        for (const { episode } of wanted) if (!watched.has(episode)) watched.set(episode, { watched_at, trakt: null });
-      });
-    }
-    await saveShow(tx, db.account, showId);
+    const rows = (await tx.rows("catalogue_seasons", "WHERE show_id = ?", [showId])).flatMap(({ season, episodes }) =>
+      episodes
+        .filter(({ episode, air_date }) => air_date !== null && air_date <= today && isWanted({ season, episode }))
+        .map(({ episode }) => ({ show_id: showId, season, episode, watched_at })),
+    );
+    await tickEpisodes(tx, rows);
+    await saveShow(tx, showId);
   });
 }
 
@@ -88,11 +78,7 @@ export function setSeasonWatched({
   watched: boolean;
 }) {
   if (watched) return markAired(db, showId, today, (row) => row.season === season);
-  return write(db, (tx) =>
-    changeSeason(tx, showId, season, (marks) => {
-      for (const episode of [...marks.watched.keys()]) unwatch(marks, episode);
-    }),
-  );
+  return db.write((tx) => untickEpisodes(tx, showId, season));
 }
 
 /** Marks this episode and every earlier one that is out. Specials are left alone. */
@@ -112,16 +98,9 @@ export function setWatchedUpTo({
 }
 
 export function setMovieWatched({ db, id, watched }: { db: LibraryDb; id: number; watched: boolean }) {
-  return write(db, async (tx) => {
-    const rows = await tx.all(app.watched_movies.where({ tmdb_id: id }));
-    if (watched) {
-      if (!rows.some(isWatched)) tx.insert(app.watched_movies, { tmdb_id: id, watched_at: new Date() });
-      return;
-    }
-    for (const row of rows) {
-      if (row.trakt === null) tx.delete(app.watched_movies, row.id);
-      else if (isWatched(row)) tx.update(app.watched_movies, row.id, { trakt: "removed" });
-    }
+  return db.write(async (tx) => {
+    if (watched) await tickMovies(tx, [{ tmdb_id: id, watched_at: Date.now() }]);
+    else await untickMovie(tx, id);
   });
 }
 
@@ -137,9 +116,8 @@ export function setTitleMuted({
   id: number;
   muted: boolean;
 }) {
-  return write(db, async (tx) => {
-    const rows = await tx.all(app.muted_titles.where({ media_type: type, tmdb_id: id }));
-    if (!muted) for (const row of rows) tx.delete(app.muted_titles, row.id);
-    else if (rows.length === 0) tx.insert(app.muted_titles, { media_type: type, tmdb_id: id, muted_at: new Date() });
+  return db.write(async (tx) => {
+    if (muted) await tx.insert("muted_titles", [{ media_type: type, tmdb_id: id, muted_at: Date.now() }]);
+    else await tx.run("muted_titles", "DELETE FROM muted_titles WHERE media_type = ? AND tmdb_id = ?", [type, id]);
   });
 }

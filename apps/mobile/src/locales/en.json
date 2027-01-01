@@ -86,8 +86,6 @@
     "countryDate": "({{country}} date)"
   },
   "errors": {
-    "youWereSignedOut": "You were signed out",
-    "signedOutHint": "Your lists are still in your account. Sign in again in Settings to see them.",
     "couldntOpenLibrary": "Couldn't open your library",
     "couldntOpenLibraryHint": "It's stored on this phone. Try again, or restart the app.",
     "nothingHere": "Nothing here",
@@ -145,13 +143,6 @@
   "account": {
     "notSignedIn": "Not signed in",
     "notSignedInHint": "Your lists are on this phone only. Sign in to have them on all your phones.",
-    "allSaved": "Everything is saved to your account.",
-    "offlineAllSaved": "Offline. Nothing is waiting to be saved.",
-    "connecting": "Connecting…",
-    "offlineChanges_one": "Offline. {{count}} change will be saved to your account later.",
-    "offlineChanges_other": "Offline. {{count}} changes will be saved to your account later.",
-    "savingChanges_one": "Saving {{count}} change…",
-    "savingChanges_other": "Saving {{count}} changes…",
     "yourAccount": "Your account",
     "sameSettings": "Same settings on all your phones",
     "sameSettingsHint": "Theme, colours and country. Turn it off to give this phone its own.",
@@ -162,9 +153,7 @@
     "deleteYourAccount": "Delete your account?",
     "deleteWarning": "Your lists, what you watched and your settings are deleted everywhere. This can't be undone. To keep a copy, export your lists first.",
     "yourPassword": "Your password",
-    "deleteEverything": "Delete everything",
-    "couldntReach": "Couldn't reach your Cinq account, so nothing changed. Check your connection and try again.",
-    "unsavedChanges": "Some changes aren't in your account yet. Connect to the internet, then sign out."
+    "deleteEverything": "Delete everything"
   },
   "onboarding": {
     "s1E5IsNext": "S1 E5 is next",
@@ -189,6 +178,7 @@
     "calendarText": "Save a title and it lands in your calendar. One glance shows the new seasons and movies coming your way, month by month.",
     "yoursWithOrWithoutUs": "Yours, with or without us",
     "privateText": "No account and no subscription. Your lists are on your phone, work offline and can be saved to a file. Movie data comes from TMDB, with a free key you make in the next step.",
+    "privateTextServer": "No account and no subscription. Your lists are on your phone, work offline and can be saved to a file.",
     "betterWithFriends": "Better with friends",
     "sharingText": "Share a list, add titles together, and see what your friends are watching.",
     "keyStepAccount": "Make a free account on themoviedb.org, or sign in.",

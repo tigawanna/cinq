@@ -65,15 +65,6 @@ export async function getAuthToken(forceRefresh = false): Promise<string | null>
   }
 }
 
-/**
- * The token for Jazz. Unlike `getAuthToken` it throws when there is a user but no token, for
- * example offline: "nobody" would make Jazz sign them out.
- */
-export async function getAccountToken(): Promise<string | null> {
-  const user = getCurrentUser();
-  return user ? getIdToken(user) : null;
-}
-
 /** Firebase only deletes a user who signed in moments ago. */
 export async function confirmPassword(password: string) {
   const user = getCurrentUser();

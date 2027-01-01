@@ -1,11 +1,10 @@
-import { app } from "@cinq/db/jazz";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { readLibrary } from "@/data-access-layer/library/library";
 import { setEpisodeWatched, setMovieWatched, setSeasonWatched } from "@/data-access-layer/library/progress/watched-rows";
 import { syncWithTrakt } from "@/data-access-layer/library/trakt/sync";
 import { deleteWatchlist, mergeLibrary } from "@/data-access-layer/library/watchlist-rows";
 import { setTraktConnected, setTraktInSync, useTrakt } from "@/store/trakt-store";
-import { openPhone, type Phone } from "./fake-jazz";
+import { openPhone, type Phone } from "./fake-sqlite";
 
 const TOKENS = JSON.stringify({ access: "a", refresh: "r", expiresAt: Date.now() + 86_400_000 });
 vi.mock("expo-secure-store", () => ({
@@ -14,8 +13,6 @@ vi.mock("expo-secure-store", () => ({
   deleteItemAsync: async () => undefined,
 }));
 vi.mock("expo-file-system", () => ({ File: class {} }));
-vi.mock("jazz-tools/expo", () => ({}));
-vi.mock("@/data-access-layer/auth/auth-api", () => ({}));
 vi.mock("@react-native-async-storage/async-storage", () => ({
   default: { getItem: async () => null, setItem: async () => undefined },
 }));
@@ -152,7 +149,7 @@ it("takes later changes along, both ways", async () => {
   await setSeasonWatched({ db: phone.db, showId: 5, season: 1, today: "2026-12-25", watched: false });
   await sync();
   expect(await both()).toEqual([]);
-  expect(await phone.db.db.all(app.watched_seasons)).toEqual([]);
+  expect(await phone.db.rows("watched_episodes")).toEqual([]);
 });
 
 it("asks one short question when nothing changed, and sends a new episode without reading everything", async () => {
@@ -194,8 +191,29 @@ it("handles an episode that was unmarked and marked again", async () => {
   await episode(1, false);
   expect(await cinq()).toEqual([]);
   await episode(1);
+  trakt.calls = [];
   await sync();
-  expect(await both()).toEqual(["5/1/1"]);
+  // Trakt still has it, and sending it again would count as watching it a third time.
+  expect(posts()).toEqual([]);
+  expect(await cinq()).toEqual(["5/1/1"]);
+  expect(trakt.keys).toEqual(["5/1/1", "5/1/1"]);
+});
+
+it("sends an episode again that was marked again while it was being removed", async () => {
+  trakt.watch("5/1/1");
+  await sync();
+  await episode(1, false);
+  const send = trakt.fetch;
+  vi.stubGlobal("fetch", async (address: string, init: RequestInit) => {
+    const answer = await send(address, init);
+    if (init.method === "POST") {
+      vi.stubGlobal("fetch", send);
+      await episode(1);
+    }
+    return answer;
+  });
+  await sync();
+  expect(trakt.keys).toEqual([]);
   await sync();
   expect(await both()).toEqual(["5/1/1"]);
 });

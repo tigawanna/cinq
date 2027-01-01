@@ -104,7 +104,6 @@ function JoinGroup({ groupUrl }: { groupUrl: string }) {
               "When the beta opens, we send the Google Play link to the group."
             )}
           </li>
-          <li>Cinq helps you make a free TMDB key, which it needs to show you movies and shows.</li>
         </ol>
         <p className="text-sm">
           Can't join? <a href={mailto}>Send us an email</a>. We see the address you join with.{" "}

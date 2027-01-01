@@ -12,9 +12,10 @@ import { useAlertsSwitch } from "@/data-access-layer/library/alerts/queries";
 import { useLibrary } from "@/data-access-layer/library/provider";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { useWindowSize } from "@/hooks/use-window-size";
+import { hasCinqServer } from "@/lib/env/client-env";
 import { t } from "@/locales/text";
 import { useCatalogueAccess } from "@/store/data-source-store";
-import { FEATURE_STEPS, ONBOARDING_STEPS, useOnboarding, type OnboardingScreenName } from "@/store/onboarding-store";
+import { FEATURE_STEPS, ONBOARDING_STEPS, SETUP_STEPS, useOnboarding, type OnboardingScreenName } from "@/store/onboarding-store";
 import { useTrakt } from "@/store/trakt-store";
 import { OnboardingArt } from "./OnboardingArt";
 
@@ -45,7 +46,7 @@ export function OnboardingScreen() {
   // The phone asks for permission after "Turn on". Either answer ends the introduction.
   const answerAlerts = (isOn: boolean) => alerts.setIsOn(isOn, { onSettled: next });
   const wayOut = isFeature
-    ? { label: t("onboarding.skip"), onPress: () => goTo("tmdb") }
+    ? { label: t("onboarding.skip"), onPress: () => goTo(SETUP_STEPS[0]!) }
     : step === "tmdb" && !hasAccess
       ? { label: t("onboarding.doThisLater"), onPress: next }
       : step === "alerts"
@@ -192,7 +193,7 @@ const FEATURES: Record<Exclude<OnboardingScreenName, "tmdb" | "trakt" | "alerts"
   },
   yours: {
     title: t("onboarding.yoursWithOrWithoutUs"),
-    text: t("onboarding.privateText"),
+    text: hasCinqServer ? t("onboarding.privateTextServer") : t("onboarding.privateText"),
   },
   // Not shown yet, see `OnboardingScreenName`.
   sharing: {

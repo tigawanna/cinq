@@ -2,11 +2,11 @@
 
 Five phases, in this order. Sharing is **not** in the first beta.
 
-On 25 December 2026 we switched the data layer to [Jazz](https://jazz.tools) and took SQLite out. Jazz adds 18.5 MB to the
-app, and in return it does accounts, sync, permissions and history. So we use what it has, and only build what it
-doesn't have.
+**Jazz goes, SQLite is back** (decided on 1 January 2027). The library is in `expo-sqlite` again, and sharing will run on a plain
+Cloudflare Worker with D1. The model and the order of the steps are in [DATA-MODEL.md](DATA-MODEL.md), and why is under "Back to
+SQLite". Where this plan still says that Jazz does something, that file wins.
 
-**Trakt is the only sync for now** (decided on 25 December 2026). Jazz stays, as the database on the phone. There is no Cinq
+**Trakt is the only sync for now** (decided on 25 December 2026). There is no Cinq
 server and no Cinq account in the beta: nobody knows the app yet, so it isn't worth $5 a month or a second copy of what
 Trakt already keeps. Until we know how Cinq earns money, as much as possible stays in Trakt. See "What syncs, and where".
 
@@ -26,7 +26,7 @@ Where we stopped on 27 December 2026. The branch `phase-1-watch-tracking` is wid
 hold) and 3, the website, and what Google Play asks for. Nothing of it is in `main` yet.
 
 1. **First release on Google Play:** what is open under "Before the Play Store" in phase 1.
-2. **Look at the season rows on the phone:** start the app with the old data, and check that progress is the same.
+2. **Before 1 February 2027: a release with SQLite.** Do the phone check of "Back to SQLite" first.
 3. **Phase 3: run the Trakt sync with a real account.** It is the only sync, so everything else rests on it.
 4. **Merge the branch into `main`.** From then on a branch for each phase, named after it.
 5. **Use Cinq for a while**, and fix what lands under "Rough edges".
@@ -34,7 +34,13 @@ hold) and 3, the website, and what Google Play asks for. Nothing of it is in `ma
 7. **Phase 4: ratings**, which also go to Trakt.
 8. **Phase 5: the sharing preview**, and then our own Jazz server. See "Our own server, later".
 
-Phase 2 waits. Don't deploy `apps/api` or set `EXPO_PUBLIC_API_URL`: without that address the app doesn't offer accounts.
+Phase 2 waits. Don't deploy the whole server (`apps/api/wrangler.jsonc`) or set `EXPO_PUBLIC_ACCOUNTS`: without that the app
+doesn't offer accounts.
+
+**The beta uses our TMDB server** (31 December 2026), so testers don't need a key of their own. It is a second, smaller worker,
+`cinq-tmdb`, with only the TMDB proxy (`apps/api/wrangler.tmdb.jsonc`, `pnpm --filter @cinq/api run deploy:tmdb`). It fits
+Cloudflare's free plan; with Jazz the worker is 8.2 MB, and that plan allows 3. `EXPO_PUBLIC_API_URL` in a build makes it the
+default source. A key of your own is still possible in Settings.
 
 The hardening round in [TODO.md](TODO.md) comes after the first beta.
 
@@ -134,7 +140,32 @@ does the signing in.
 - [x] Paste the list you kept in your notes, one title per line, and pick the right movie or show line by line. It goes on
       where you stopped. Cinq has no AI: for a messy list it shares a prompt with an AI app of your own (30 December)
 
+### Back to SQLite
+
+Decided on 1 January 2027, a week after the move to Jazz below. Jazz is 9 to 10 MB of a download of 32 MB, its server is more
+work to host than we want, and its native part fails Google's 16 KB check. From **1 February 2027** Google refuses updates that
+fail it.
+
+- The library is in SQLite. At its first start the new version copies everything out of Jazz, with what Trakt knows, in one
+  transaction. It checks that every row arrived. If that stops halfway, the next start does it again. Jazz's own data stays as it is.
+- This version still contains Jazz, for that copy only. So it has to be out before 1 February 2027.
+- An import is all or nothing now. It was 50 rows at a time.
+
+**On the phone,** with a preview build, because SQLite is native code:
+
+- [ ] Install it over a version with Jazz: lists, progress, settings and the Trakt connection are the same
+- [ ] The first sync with Trakt after that adds no second plays
+- [ ] How long the first start takes, and the ones after it
+- [ ] Ticking feels instant, also with a long history
+- [ ] The background check still finds new dates while the app is closed
+- [ ] `libexpo-sqlite.so` passes the 16 KB check
+
+**Next release:** take out `jazz-tools`, `jazz-rn`, `library/from-jazz` and `packages/db/jazz`. Who skips the version with both loses what is
+on the phone, so wait until the testers have it, or ask them to export first.
+
 ### Move to Jazz
+
+Replaced by "Back to SQLite" above. Kept for why it was done.
 
 **Why:** sharing needs rules about who may read and change what. With `event-sourced-sqlite` we wrote those ourselves,
 in SQL on the server. Jazz has them as part of the schema, together with accounts, sync and invites.
@@ -199,7 +230,7 @@ What comes up while using the app. Fix these before starting phase 2, or move th
 
 ### Before the first beta goes out
 
-- [ ] The phone check of "Move to Jazz"
+- [ ] The phone check of "Back to SQLite"
 - [x] Send crash reports from preview builds
 - [x] Let cloud preview builds receive `google-services.json`
 - [x] Stop a tester build that has no public API address
@@ -258,7 +289,7 @@ Before the Play Store (the answers for its forms are in [store/play](store/play/
 - [ ] Watch for an empty Discover after the display changes. Seen once on the emulator with the old list, never since
 - [ ] Turn the tablet with a preview APK. The numbers in "Turning the screen" come from the development app, with production JavaScript
 - [x] Screenshots of a phone, a tablet and a foldable, in `store/play`
-- [ ] Give Google's reviewer a TMDB key, or the app looks empty
+- [x] Google's reviewer needs no TMDB key any more: the app uses our server
 - [ ] `pnpm build:store`, and upload the AAB to closed testing
 
 ### Decisions
@@ -511,7 +542,7 @@ What we know:
 - Off until you turn it on. It covers watched episodes and movies, not lists and not ratings.
 - The first time, both histories are added together and nothing is removed. After that, marking and unmarking go both ways.
   Unmarking in Cinq removes every play of that episode on Trakt, because Cinq keeps one time per episode.
-- Every watched row in Jazz has a `trakt` column: `sent`, `seen` or `removed`. So there is no second copy of the history.
+- Every watched row has a `trakt` column: `sent`, `seen` or `removed`. So there is no second copy of the history.
   Only what was `seen` on Trakt can later be removed here.
 - It runs 10 seconds after the last change, and when the app opens if the last time was over 15 minutes ago. It first asks
   Trakt whether anything changed, and only then reads the history. That also happens once a day.
@@ -534,8 +565,8 @@ What we know:
   already or were dropped on Trakt. Finished ones only when they were watched in the last two years: the file doesn't say
   whether a show will come back.
 - It shows what will be added first, and never changes or removes anything. Importing twice adds nothing.
-- It writes 50 rows at a time, as Jazz advises, and lets the screen update in between. With 1,000 at a time the app froze
-  on the phone. 3,000 episodes take about half a minute on the phone (dev build), and the app can be used meanwhile.
+- It is one transaction, 1,000 rows at a time. With Jazz 3,000 episodes took about half a minute on the phone. Not measured yet
+  with SQLite.
 - Trakt has no TMDB posters. They come with the dates, when Cinq asks TMDB for each saved title.
 
 **Steps**

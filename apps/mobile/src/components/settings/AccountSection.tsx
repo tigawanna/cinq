@@ -1,31 +1,28 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useSyncStatus } from "jazz-tools/expo";
 import { useState } from "react";
 import { Keyboard, StyleSheet, Switch, Text, View } from "react-native";
 import { Button, Dialog, HelperText, Portal, TextInput } from "react-native-paper";
 import { AppDialog, useAboveKeyboard } from "@/components/shared/ui/AppDialog";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
-import { describeAuthError } from "@/data-access-layer/auth/auth-api";
+import { describeAuthError, signOutUser } from "@/data-access-layer/auth/auth-api";
 import { useAuthUser } from "@/data-access-layer/auth/use-auth-user";
-import { AccountError, deleteAccount, leaveAccount } from "@/data-access-layer/library/account/account-session";
+import { deleteAccount } from "@/data-access-layer/library/account/account-session";
 import { useSharedSettingsSwitch } from "@/data-access-layer/library/settings/queries";
 import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { MutationButton } from "@/lib/tanstack/query/MutationButton";
 import { t } from "@/locales/text";
-import { useSignedIn } from "@/store/signed-in-store";
 import { Divider, Row, settingsStyles } from "./settings-ui";
 
 /** The account: offered where there is a server, and never needed. */
 export function AccountSection() {
   const { colors } = useAppTheme();
   const router = useRouter();
-  const { available } = useAuthUser();
-  const isSignedIn = useSignedIn((s) => s.isSignedIn);
-  if (!isSignedIn && !available) return null;
+  const { available, user } = useAuthUser();
+  if (!available) return null;
   return (
     <View style={[settingsStyles.card, { backgroundColor: colors.surfaceContainerLow }]}>
-      {isSignedIn ? (
+      {user ? (
         <SignedIn />
       ) : (
         <Row
@@ -39,23 +36,12 @@ export function AccountSection() {
   );
 }
 
-function useSyncText() {
-  const { link, pendingUploads, synced } = useSyncStatus();
-  if (synced) return t("account.allSaved");
-  const isOffline = link.state === "offline";
-  if (pendingUploads === 0) return isOffline ? t("account.offlineAllSaved") : t("account.connecting");
-  return isOffline
-    ? t("account.offlineChanges", { count: pendingUploads })
-    : t("account.savingChanges", { count: pendingUploads });
-}
-
 function SignedIn() {
   const { colors } = useAppTheme();
   const { user } = useAuthUser();
-  const syncText = useSyncText();
   const shared = useSharedSettingsSwitch();
   const [isDeleting, setIsDeleting] = useState(false);
-  const leaving = useMutation({ networkMode: "always", mutationFn: leaveAccount });
+  const leaving = useMutation({ networkMode: "always", mutationFn: signOutUser });
   const name = user?.displayName || user?.email || t("account.yourAccount");
 
   return (
@@ -68,7 +54,7 @@ function SignedIn() {
           <Text numberOfLines={1} style={[styles.accountName, { color: colors.onSurface }]}>
             {name}
           </Text>
-          <Text style={[settingsStyles.rowSubtitle, { color: colors.onSurfaceVariant }]}>{syncText}</Text>
+          <Text style={[settingsStyles.rowSubtitle, { color: colors.onSurfaceVariant }]}>{user?.email}</Text>
         </View>
       </View>
       <Divider />
@@ -91,11 +77,7 @@ function SignedIn() {
       <Row
         icon="logout"
         title={t("common.signOut")}
-        subtitle={
-          leaving.error instanceof AccountError
-            ? leaving.error.message
-            : t("account.signOutHint")
-        }
+        subtitle={t("account.signOutHint")}
         trailing={
           <MutationButton
             mutation={leaving}

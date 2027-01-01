@@ -2,7 +2,7 @@ import { mutationOptions } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { MediaLike } from "@/types/unified-media";
 import { exportWatchlists, importWatchlists } from "./backup/file";
-import type { LibraryDb } from "./jazz";
+import type { LibraryDb } from "./database/database";
 import { readLibrary, toLibraryData } from "./library";
 import { summarizeLists, type WatchlistItem } from "./lists";
 import { useLibrary } from "./provider";
@@ -28,7 +28,7 @@ export function useWatchlistItems(listId: string) {
 }
 
 /**
- * For writes to Jazz. They only touch the device, so they must also run offline: by default React
+ * For writes to the library. They only touch the device, so they must also run offline: by default React
  * Query pauses mutations until there is a connection. The scope runs them one after the other, so
  * that the second tap of a double tap sees what the first one did.
  */

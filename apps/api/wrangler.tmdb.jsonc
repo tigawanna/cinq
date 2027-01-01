@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Only the TMDB proxy, without Jazz: small enough for Cloudflare's free plan. This is what the beta uses.
+  // `wrangler.jsonc` is the whole server, with accounts, and is not deployed. They are two workers.
+  "name": "cinq-tmdb",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-04-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Errors only. A log line for each request would hold what people search for, and their IP address.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+  "alias": {
+    "zod-to-json-schema": "./src/lib/zod-to-json-schema-stub.ts",
+  },
+  // TMDB_API_KEY is a secret, see the README.
+  "vars": {
+    "FIREBASE_PROJECT_ID": "cinq-8ecc6",
+    "CORS_ORIGINS": "http://localhost:3074,http://localhost:3072",
+  },
+  "ratelimits": [
+    {
+      "name": "ANON_RATE_LIMITER",
+      "namespace_id": "1003",
+      // Per IP address, and phones on mobile data can share one. Nobody can sign in, so everyone has this limit.
+      "simple": { "limit": 120, "period": 60 },
+    },
+  ],
+}

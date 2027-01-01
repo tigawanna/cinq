@@ -7,7 +7,7 @@ Cinema companion monorepo — track movies and shows, build watchlists, and shar
 - **Monorepo**: pnpm workspaces + Turborepo + vite-plus (oxlint/oxfmt)
 - **Web** (`apps/web`): the landing page, privacy policy, terms and data deletion page. TanStack Start, built to plain HTML
   for Firebase Hosting. Texts are in `src/content`. For Google Play, see [store/play](store/play/README.md)
-- **Mobile** (`apps/mobile`): Expo, local first: everything you save is in Jazz on the phone. See its
+- **Mobile** (`apps/mobile`): Expo, local first: everything you save is in SQLite on the phone. See its
   [library](apps/mobile/src/data-access-layer/library/README.md)
 - **DB** (`packages/db`): the Jazz schema and permissions, and Drizzle schemas for the servers
 
@@ -17,7 +17,7 @@ Cinema companion monorepo — track movies and shows, build watchlists, and shar
 | -------------- | ------------------------------ | ----------------------------------------------- |
 | Live metadata  | TMDB via `/api/tmdb/*`         | Posters, ratings, discover, search              |
 | Server library | Postgres + Drizzle             | Source of truth for watchlists, watched, social |
-| Mobile library | Jazz                           | Lists, watched and TMDB's dates, on the phone   |
+| Mobile library | SQLite                         | Lists, watched and TMDB's dates, on the phone   |
 | Glue           | Manual REST (`/api/library/*`) | Pull snapshot, push rows — you extend as needed |
 | Auth           | Better Auth + Postgres         | Email/password and Google OAuth                 |
 

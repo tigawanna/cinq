@@ -1,6 +1,6 @@
-import type { CatalogueSeason, CatalogueTitle } from "@cinq/db/jazz";
 import type { MediaType } from "@cinq/tmdb";
 import { addDays, daysBetween } from "@/lib/calendar-date";
+import type { CatalogueSeason, CatalogueTitle } from "../database/tables";
 import type { Library } from "../library";
 import { episodeKey, titleKey } from "./keys";
 

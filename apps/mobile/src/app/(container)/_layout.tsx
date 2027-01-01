@@ -9,14 +9,13 @@ import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { StartupScreen } from "@/components/state-screens/StartupScreen";
 import { QuickAdd } from "@/components/watchlist/quick-add/QuickAdd";
-import { forgetAccount } from "@/data-access-layer/library/account/account-session";
-import { CatalogueRefresher, OldEpisodesMover } from "@/data-access-layer/library/progress/queries";
+import { CatalogueRefresher } from "@/data-access-layer/library/progress/queries";
 import { LibraryProvider, useSettings } from "@/data-access-layer/library/provider";
 import { TraktSync } from "@/data-access-layer/library/trakt/queries";
 import { useAppTheme, useApplyLook } from "@/hooks/theme/use-app-theme";
 import { t } from "@/locales/text";
 
-/** Where the app starts, also after signing in or out. Without it that is the sign-in form. */
+/** Where the app starts. Without it that is the sign-in form. */
 export const unstable_settings = { anchor: "(tabs)" };
 
 /**
@@ -76,21 +75,6 @@ export default function ContainerLayout() {
             </SafeSides>
           ) : null
         }
-        signedOut={
-          <>
-            <SafeSides>
-              <EmptyScreen
-                icon="person"
-                title={t("errors.youWereSignedOut")}
-                message={t("errors.signedOutHint")}
-                actionLabel={t("common.continue")}
-                onAction={() => void forgetAccount()}
-              />
-            </SafeSides>
-            <OnMount run={onOpened} />
-            {atRest ? <OnMount run={onMounted} /> : null}
-          </>
-        }
         errorFallback={({ error, retry }) => (
           <>
             <SafeSides>
@@ -131,7 +115,6 @@ export default function ContainerLayout() {
               <ReleaseAlerts />
             </OnboardingGate>
             {/* These also run during the introduction, where an import from Trakt can start. */}
-            <OldEpisodesMover />
             <CatalogueRefresher />
             <TraktSync />
             <OnMount run={onMounted} />

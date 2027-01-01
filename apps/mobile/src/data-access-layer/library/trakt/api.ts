@@ -243,16 +243,16 @@ export async function readAccount(api: TraktApi, onRows: (count: number) => void
 }
 
 export interface WatchedItems {
-  episodes: readonly { show_id: number; season: number; episode: number; watched_at: Date }[];
-  movies: readonly { tmdb_id: number; watched_at: Date }[];
+  episodes: readonly { show_id: number; season: number; episode: number; watched_at: number }[];
+  movies: readonly { tmdb_id: number; watched_at: number }[];
 }
 
 /** The import writes 1970 when Trakt didn't know the time, so send it back the same way. */
-const toTraktTime = (time: Date) => (time.getTime() === 0 ? "unknown" : time.toISOString());
+const toTraktTime = (time: number) => (time === 0 ? "unknown" : new Date(time).toISOString());
 
 /** Adds plays to the history on Trakt, or removes every play of these episodes and movies. */
 export async function writeHistory(api: TraktApi, change: "add" | "remove", { episodes, movies }: WatchedItems) {
-  const when = (watched_at: Date) => (change === "add" ? { watched_at: toTraktTime(watched_at) } : {});
+  const when = (watched_at: number) => (change === "add" ? { watched_at: toTraktTime(watched_at) } : {});
   const shows = new Map<number, Map<number, object[]>>();
   for (const { show_id, season, episode, watched_at } of episodes) {
     const seasons = shows.get(show_id) ?? new Map<number, object[]>();

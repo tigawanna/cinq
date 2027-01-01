@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { alertsReady, useAlerts } from "@/store/alerts-store";
-import type { LibraryDb } from "../jazz";
+import type { LibraryDb } from "../database/database";
 import { readLibrary } from "../library";
 import { readRegion } from "../settings/settings-rows";
 import { areNotificationsAllowed, askForNotifications, phoneNotifier } from "./notifications";
@@ -9,7 +9,7 @@ import { cancelPlanned, planAlerts, type PlannedAlerts } from "./plan-alerts";
 let last: Promise<void> = Promise.resolve();
 let isFirstTime = true;
 
-/** Not in Jazz, which will sync: every phone plans its own alerts. */
+/** Apart from the library: it is about this phone, and not worth a backup. */
 const STORAGE_KEY = "cinq-planned-alerts";
 
 async function update(db: LibraryDb) {

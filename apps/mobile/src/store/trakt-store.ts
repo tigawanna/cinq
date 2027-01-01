@@ -4,7 +4,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 /**
  * This phone's connection to Trakt. The tokens are in the device keystore, see
- * `library/trakt/connection.ts`. Not in Jazz: another phone needs its own connection.
+ * `library/trakt/connection.ts`. Another phone needs its own connection.
  */
 interface TraktState {
   isConnected: boolean;
@@ -12,7 +12,7 @@ interface TraktState {
   /** Whether watching something in Cinq also counts on Trakt, and the other way round. */
   isInSync: boolean;
   /**
-   * The Jazz account that was combined with this Trakt account. For any other one, and after sync was
+   * The library (`LibraryDb.id`) that was combined with this Trakt account. For any other one, and after sync was
    * off, the next sync adds what is missing on both sides and removes nothing.
    */
   combinedWith: string | null;

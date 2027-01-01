@@ -1,4 +1,3 @@
-import { app } from "@cinq/db/jazz";
 import { strToU8, zipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { BackupError } from "@/data-access-layer/library/backup/format";
@@ -9,12 +8,10 @@ import { setEpisodeWatched } from "@/data-access-layer/library/progress/watched-
 import { isEmptyPlan, planImport } from "@/data-access-layer/library/trakt/import";
 import { readTraktExport, WATCHING_LIST_ID } from "@/data-access-layer/library/trakt/read-export";
 import { mergeLibrary, toggleInList } from "@/data-access-layer/library/watchlist-rows";
-import { openPhone, type Phone } from "./fake-jazz";
+import { openPhone, type Phone } from "./fake-sqlite";
 
 vi.mock("expo-file-system", () => ({ File: class {} }));
 vi.mock("expo-secure-store", () => ({}));
-vi.mock("jazz-tools/expo", () => ({}));
-vi.mock("@/data-access-layer/auth/auth-api", () => ({}));
 vi.mock("@react-native-async-storage/async-storage", () => ({
   default: { getItem: async () => null, setItem: async () => undefined },
 }));
@@ -160,7 +157,7 @@ describe("adding it to Cinq", () => {
     expect(isEmptyPlan(await plan())).toBe(true);
   });
 
-  it("adds a long history in parts, and all of it after it was stopped", async () => {
+  it("adds a long history, and nothing of it when that was stopped", async () => {
     const history = Array.from({ length: 2300 }, (_, i) => watched(show(1 + Math.floor(i / 100), 200), 1 + (Math.floor(i / 10) % 10), 1 + (i % 10)));
     const all = { "watched-history.json": history, "lists-watchlist.json": [listed({ type: "movie", movie: movie(1) })] };
     const planned = async () => planImport(await readLibrary(phone.db), read(all));
@@ -173,11 +170,8 @@ describe("adding it to Cinq", () => {
     });
     await expect(stopped).rejects.toThrow("stopped");
     const left = (await planned()).data;
-    expect(left.items).toHaveLength(0);
-    // A part is 50 seasons of 10 episodes, or fewer: what was written is written whole.
-    expect(left.watched_episodes.length).toBeLessThan(2300);
-    expect(left.watched_episodes.length).toBeGreaterThan(0);
-    expect(left.watched_episodes.length % 10).toBe(0);
+    expect(left.items).toHaveLength(24);
+    expect(left.watched_episodes).toHaveLength(2300);
 
     const progress: number[] = [];
     await mergeLibrary({
@@ -187,14 +181,13 @@ describe("adding it to Cinq", () => {
     });
     expect(progress.at(-1)).toBe(1);
     expect(isEmptyPlan(await planned())).toBe(true);
-    // Thousands of rows, next to the other tests.
-  }, 30_000);
+  });
 
   it("gets the poster when TMDB is asked for the dates", async () => {
     await mergeLibrary({ db: phone.db, incoming: (await plan()).data });
     const details = { id: 1, media_type: "movie", title: "Movie 1", poster_path: "/p.jpg", backdrop_path: "/b.jpg", vote_average: 7, release_date: "2020-02-03" };
     await storeTitle({ db: phone.db, details: details as never, region: "KE" });
-    const [row] = await phone.db.db.all(app.watchlist_items.where({ tmdb_id: 1 }));
+    const [row] = await phone.db.rows("list_items", "WHERE tmdb_id = 1");
     expect(row).toMatchObject({ poster_path: "/p.jpg", backdrop_path: "/b.jpg", vote_average: 7, release_date: "2020-02-03" });
   });
 });

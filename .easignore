@@ -65,4 +65,9 @@ yarn-error.*
 /prototypes
 /.references
 /.assets-toolbox
+/store
+/blog
+/expo-icons
+/*.png
+/*.zip
 /apps/mobile/.refrences

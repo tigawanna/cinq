@@ -1,7 +1,7 @@
 import { File } from "expo-file-system";
 import { t } from "@/locales/text";
 import { BackupError, type LibraryData } from "../backup/format";
-import type { LibraryDb } from "../jazz";
+import type { LibraryDb } from "../database/database";
 import { readLibrary, type Library } from "../library";
 import { episodeKey, titleKey } from "../progress/keys";
 import { readAccount } from "./api";

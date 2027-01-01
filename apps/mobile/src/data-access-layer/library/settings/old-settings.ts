@@ -1,11 +1,10 @@
-import { app } from "@cinq/db/jazz";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { LibraryDb } from "../jazz";
+import type { LibraryDb } from "../database/database";
 import { changeSettings, type Settings } from "./settings-rows";
 
 /**
- * Settings were in AsyncStorage before they were in Jazz. This takes them along once, and can go
- * when nobody has a version from before 26 December 2026 any more.
+ * Settings were in AsyncStorage until 26 December 2026. This takes them along once, and can go
+ * when nobody has a version from before that any more.
  */
 const THEME = "theme-settings";
 // Read while the app loads: the store that had the country saves itself again without it.
@@ -19,6 +18,6 @@ export async function takeOldSettings(db: LibraryDb) {
   const { appearance, dynamicColor, accent } = stateOf(theme) ?? {};
   const old = { appearance, dynamicColor, accent, region: stateOf(source)?.region };
   const change = Object.fromEntries(Object.entries(old).filter(([, value]) => value !== undefined && value !== null));
-  if ((await db.db.all(app.settings)).length === 0) await changeSettings({ db, change });
+  if ((await db.rows("settings")).length === 0) await changeSettings({ db, change });
   await AsyncStorage.removeItem(THEME);
 }

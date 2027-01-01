@@ -26,7 +26,8 @@
       "env": {
         "EXPO_NO_CACHE": "true",
         "EXPO_NO_GIT_STATUS": "true",
-        "APP_VARIANT": "preview"
+        "APP_VARIANT": "preview",
+        "EXPO_PUBLIC_API_URL": "https://cinq-tmdb.denniskinuthiaw.workers.dev"
       }
     },
     "preview:local": {
@@ -65,7 +66,8 @@
       "env": {
         "EXPO_NO_CACHE": "true",
         "EXPO_NO_GIT_STATUS": "true",
-        "APP_VARIANT": "production"
+        "APP_VARIANT": "production",
+        "EXPO_PUBLIC_API_URL": "https://cinq-tmdb.denniskinuthiaw.workers.dev"
       },
       "android": {
         "buildType": "app-bundle"
