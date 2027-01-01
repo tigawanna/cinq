@@ -10,6 +10,7 @@ import { PosterWall } from "@/components/shared/ui/PosterWall";
 import { GetKeyButton, TmdbKeyField, useTmdbKeyForm } from "@/components/tmdb/TmdbKeyForm";
 import { useAlertsSwitch } from "@/data-access-layer/library/alerts/queries";
 import { useLibrary } from "@/data-access-layer/library/provider";
+import { useWatchlists } from "@/data-access-layer/library/watchlist-queries";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
 import { useWindowSize } from "@/hooks/use-window-size";
 import { hasCinqServer } from "@/lib/env/client-env";
@@ -17,12 +18,13 @@ import { t } from "@/locales/text";
 import { useCatalogueAccess } from "@/store/data-source-store";
 import { FEATURE_STEPS, ONBOARDING_STEPS, SETUP_STEPS, useOnboarding, type OnboardingScreenName } from "@/store/onboarding-store";
 import { useTrakt } from "@/store/trakt-store";
+import { FirstListFields, useFirstListForm } from "./FirstList";
 import { OnboardingArt } from "./OnboardingArt";
 
 const BAR_HEIGHT = 56;
 
 /**
- * What Cinq does, and the three things worth setting up. Only the first start shows it.
+ * What Cinq does, starting with a list of your own, and the three things worth setting up. Only the first start shows it.
  *
  * Every step has the dots and one wide button in the same place at the bottom, so that you can go through
  * it without looking for the button. The other way out is at the top right.
@@ -45,10 +47,12 @@ export function OnboardingScreen() {
   const hasAccess = useCatalogueAccess() === "ready";
   // The phone asks for permission after "Turn on". Either answer ends the introduction.
   const answerAlerts = (isOn: boolean) => alerts.setIsOn(isOn, { onSettled: next });
-  const wayOut = isFeature
-    ? { label: t("onboarding.skip"), onPress: () => goTo(SETUP_STEPS[0]!) }
-    : step === "tmdb" && !hasAccess
-      ? { label: t("onboarding.doThisLater"), onPress: next }
+  const hasList = useLibrary().lists.length > 0;
+  const canWait = (step === "list" && !hasList) || (step === "tmdb" && !hasAccess);
+  const wayOut = canWait
+    ? { label: t("onboarding.doThisLater"), onPress: next }
+    : isFeature
+      ? { label: t("onboarding.skip"), onPress: () => goTo(SETUP_STEPS[0]!) }
       : step === "alerts"
         ? { label: t("common.notNow"), onPress: () => answerAlerts(false), disabled: alerts.isPending }
         : null;
@@ -64,7 +68,7 @@ export function OnboardingScreen() {
 
   const paneWidth = isTwoPane ? width / 2 : width;
   // The forms need the room more than the artwork does.
-  const hasArt = isTwoPane || (!isShort && (isFeature || step === "alerts"));
+  const hasArt = isTwoPane || (!isShort && step !== "list" && (isFeature || step === "alerts"));
   return (
     // One tree for both shapes, so that opening or folding the phone keeps what was typed.
     <View style={[styles.screen, { flexDirection: isTwoPane ? "row" : "column", backgroundColor: colors.surface }]}>
@@ -91,6 +95,8 @@ export function OnboardingScreen() {
           ) : (
             <Tmdb key={step} />
           )
+        ) : step === "list" ? (
+          <FirstList key={step} onNext={next} />
         ) : step === "trakt" ? (
           <Trakt key={step} onNext={next} />
         ) : step === "alerts" ? (
@@ -174,7 +180,7 @@ function WideButton({
   );
 }
 
-const FEATURES: Record<Exclude<OnboardingScreenName, "tmdb" | "trakt" | "alerts">, { title: string; text: string }> = {
+const FEATURES: Record<Exclude<OnboardingScreenName, "list" | "tmdb" | "trakt" | "alerts">, { title: string; text: string }> = {
   welcome: {
     title: t("onboarding.welcomeTitle"),
     text: t("onboarding.welcomeText"),
@@ -211,6 +217,33 @@ function Heading({ title, children }: { title: string; children: ReactNode }) {
       </Text>
       <Text style={[styles.body, { color: colors.onSurfaceVariant }]}>{children}</Text>
     </View>
+  );
+}
+
+/** Cinq is about lists, so the first thing to do is to make one. */
+function FirstList({ onNext }: { onNext: () => void }) {
+  const [first] = useWatchlists();
+  const hasList = useLibrary().lists.length > 0;
+  const { form, isError } = useFirstListForm(onNext);
+  if (hasList && first && !form.state.isSubmitting) {
+    return (
+      <Page step="list" action={<WideButton label={t("common.continue")} onPress={onNext} />}>
+        <Heading title={t("onboarding.listReadyTitle", { list: first.name })}>{t("onboarding.listReadyText")}</Heading>
+      </Page>
+    );
+  }
+  return (
+    <Page
+      step="list"
+      action={
+        <form.AppForm>
+          <form.SubmitButton label={t("onboarding.createList")} {...wide} />
+        </form.AppForm>
+      }
+    >
+      <Heading title={t("onboarding.listTitle")}>{t("onboarding.listText")}</Heading>
+      <FirstListFields form={form} isError={isError} />
+    </Page>
   );
 }
 
@@ -253,8 +286,8 @@ function Tmdb() {
 
 function Trakt({ onNext }: { onNext: () => void }) {
   const isConnected = useTrakt((s) => s.isConnected);
-  const hasTitles = useLibrary().items.length > 0;
-  const hasUsedIt = isConnected || hasTitles;
+  const { items, watchedEpisodes, watchedMovies } = useLibrary();
+  const hasUsedIt = isConnected || items.length + watchedEpisodes.size + watchedMovies.size > 0;
   return (
     <Page
       step="trakt"

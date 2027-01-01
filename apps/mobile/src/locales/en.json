@@ -168,6 +168,13 @@
     "hearWhenItComesOut": "Hear when it comes out",
     "alertsHint": "Get an alert for new episodes, and when a movie you saved reaches theatres or digital. You can turn it off for any title.",
     "takeALook": "Take a look",
+    "listTitle": "Make your first list",
+    "listText": "For the weekend, for movie night, or for everything you still want to see. You can make as many as you like.",
+    "listReadyTitle": "“{{list}}” is ready",
+    "listReadyText": "Tap the bookmark on any poster to put it in. You can make more lists later.",
+    "createList": "Create list",
+    "ideaWeekend": "Weekend",
+    "ideaMovieNight": "Movie night",
     "welcomeTitle": "Always know what to watch next",
     "welcomeText": "Your movies and shows in one place, in as many lists as you like.",
     "seeWhatsOutAndWhere": "See what's out, and where",
@@ -274,6 +281,24 @@
     "couldntLoadThese": "Couldn't load these.",
     "reset": "Reset",
     "closeFilters": "Close filters"
+  },
+  "tracked": {
+    "nothingYet": "Nothing tracked yet",
+    "connectHint": "Tick what you watch, or connect Trakt to bring in your history. Cinq then keeps both the same.",
+    "turnOnSyncHint": "Tick what you watch, or turn on Keep in sync to bring in your Trakt history.",
+    "inSyncHint": "What you watch shows up here, also when you mark it on Trakt.",
+    "gettingHistory": "Getting your history from Trakt. Keep Cinq open.",
+    "openTraktSettings": "Open Trakt settings",
+    "noShows": "No shows tracked yet",
+    "noShowsHint": "Tick an episode, and its show is here with the next one.",
+    "noMovies": "No movies tracked yet",
+    "noMoviesHint": "Mark a movie as watched, and it is here.",
+    "noName": "Name not known yet",
+    "noDate": "No date",
+    "next": "Next: {{episode}}",
+    "episodes_one": "{{count}} episode watched",
+    "episodes_other": "{{count}} episodes watched",
+    "watchedAgo": "Watched: {{ago}}"
   },
   "calendar": {
     "calendar": "Calendar",
@@ -393,6 +418,7 @@
     "deletedHint": "It was deleted from this phone.",
     "yourLists": "Your lists",
     "addedToAgo": "Added to {{ago}}",
+    "watchedOf": "{{watched}} of {{total}} watched",
     "listOptions": "List options",
     "pasteTitles": "Paste titles",
     "renameList": "Rename list",
@@ -658,7 +684,6 @@
     "watchlist": "Watchlist",
     "favorites": "Favorites",
     "traktList": "Trakt list",
-    "watching": "Watching",
     "goneOnTrakt": "{{number}} things you watched are gone on Trakt, so Cinq stopped syncing and kept them. Turn it on again to send them back.",
     "syncFailed": "The sync didn't work. Cinq tries again later."
   },
@@ -667,6 +692,7 @@
     "undo": "Undo",
     "discover": "Discover",
     "lists": "Lists",
+    "tracked": "Tracked",
     "calendar": "Calendar"
   },
   "countries": {

@@ -3,7 +3,7 @@ import { addDays, atHour, formatDate, formatWeekday, localToday } from "@/lib/ca
 import { t } from "@/locales/text";
 import type { Library } from "../library";
 import { episodeKey, titleKey } from "../progress/keys";
-import { readEpisodes } from "../progress/progress-rows";
+import { followedShows, readEpisodes } from "../progress/progress-rows";
 
 /**
  * Release alerts are planned on the phone, from the dates it has, and handed to the system
@@ -77,15 +77,17 @@ interface SavedTitle {
   added_at: number;
 }
 
-/** Every saved title that isn't muted once, as it was first added. */
-function savedTitles({ items, muted }: Library): SavedTitle[] {
+/** Every saved title that isn't muted once, as it was first added, and the shows you are in the middle of. */
+function wantedTitles(library: Library): SavedTitle[] {
+  const { items, muted } = library;
   const titles = new Map<string, SavedTitle>();
   // Newest first, so the last one is the first one added.
   for (const item of items) {
     const key = titleKey(item.media_type, item.id);
     if (!muted.has(key)) titles.set(key, item);
   }
-  return [...titles.values()];
+  const followed = followedShows(library).map(({ id, title, added_at }) => ({ media_type: "tv" as const, id, title, added_at }));
+  return [...titles.values(), ...followed];
 }
 
 function movieAlerts({ titles, watchedMovies }: Library, { id, title, added_at }: SavedTitle): WantedAlert[] {
@@ -153,7 +155,7 @@ function episodeAlerts(library: Library, { id, title, added_at }: SavedTitle): W
 function readWanted(library: Library, today: string): WantedAlert[] {
   const [from, to] = [addDays(today, -DAYS_LATE), addDays(today, DAYS_AHEAD)];
   const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-  return savedTitles(library)
+  return wantedTitles(library)
     .flatMap((saved) => (saved.media_type === "movie" ? movieAlerts(library, saved) : episodeAlerts(library, saved)))
     .filter(({ date }) => date >= from && date <= to)
     .sort((a, b) => compare(a.date, b.date) || compare(a.title, b.title))

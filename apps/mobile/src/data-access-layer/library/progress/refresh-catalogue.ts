@@ -7,7 +7,7 @@ import type { LibraryDb } from "../database/database";
 import { readRegion } from "../settings/settings-rows";
 import {
   expireTitles,
-  isSaved,
+  needsEpisodes,
   postponeRefresh,
   pruneCatalogue,
   readKnownSeasons,
@@ -56,11 +56,11 @@ export async function saveToCatalogue(db: LibraryDb, details: MediaDetails) {
 }
 
 /**
- * Saves the details of a title that was opened. The episodes of a show follow when it is saved
- * to a list or a season is opened: most opened titles need none of that data.
+ * Saves the details of a title that was opened or watched. The episodes of a show follow when it is saved
+ * to a list, when you are in the middle of it, or when a season is opened: most titles need none of that data.
  */
 export async function saveOpenedTitle(db: LibraryDb, details: MediaDetails) {
-  if (await isSaved(db, details)) await saveToCatalogue(db, details);
+  if (details.media_type === "movie" || (await needsEpisodes(db, details))) await saveToCatalogue(db, details);
   else await storeTitle({ db, details, region: await readRegion(db) });
 }
 
@@ -78,7 +78,7 @@ export async function loadSeason({ db, showId, season }: { db: LibraryDb; showId
 
 async function refreshTitle(db: LibraryDb, title: TitleRef) {
   try {
-    await saveToCatalogue(db, await fetchDetails(title.media_type, title.id));
+    await saveOpenedTitle(db, await fetchDetails(title.media_type, title.id));
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 404) throw error;
     await postponeRefresh(db, title);
@@ -111,7 +111,7 @@ async function run(db: LibraryDb) {
 let running: Promise<void> | null = null;
 
 /**
- * Brings the dates of every saved title up to date, if they are due. Stops at the first
+ * Brings the dates of every title in your lists or in Tracked up to date, if they are due. Stops at the first
  * failure and rejects with it. Calling it while it runs joins the current run.
  */
 export async function refreshCatalogue(db: LibraryDb, { force = false } = {}): Promise<void> {

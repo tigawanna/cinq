@@ -3,10 +3,10 @@ import type { MediaLike } from "@/types/unified-media";
 import type { LibraryData } from "./backup/format";
 import type { LibraryDb, Reader, Transaction } from "./database/database";
 import type { ItemRow, ListRow } from "./database/tables";
-import { toItems, toLists } from "./library";
-import { DEFAULT_LIST_ID, summarizeLists, toWatchlistItem, watchlistKey, type Watchlist, type WatchlistItem } from "./lists";
+import { DEFAULT_LIST_ID, toWatchlistItem, watchlistKey, type Watchlist, type WatchlistItem } from "./lists";
 import { updateMovieStatus, updateShowStatus } from "./progress/list-status";
 import { insertEpisodeTicks, insertMovieTicks } from "./progress/ticks";
+import { keepNames, needEpisodes } from "./progress/tracked-rows";
 
 /* ---------- part of a larger change ---------- */
 
@@ -43,12 +43,6 @@ async function needList(tx: Transaction, id: string) {
   if ((await tx.rows("lists", "WHERE id = ?", [id])).length > 0) return;
   if (id !== DEFAULT_LIST_ID) throw new Error("This list doesn't exist any more.");
   await tx.insert("lists", [toListRow({ id, name: null, created_at: 0 })]);
-}
-
-/** Where a title goes when nobody picked a list: the default list or, once that is deleted, the one added to last. */
-export async function pickList(tx: Transaction): Promise<string> {
-  const summaries = summarizeLists(toLists(await tx.rows("lists")), toItems(await tx.rows("list_items")));
-  return (summaries.find((list) => list.id === DEFAULT_LIST_ID) ?? summaries[0])?.id ?? DEFAULT_LIST_ID;
 }
 
 /** Puts a title in its list. If it is there already, that one stays. */
@@ -150,6 +144,7 @@ export function mergeLibrary({
       return added;
     }
 
+    await keepNames(tx, incoming.names ?? []);
     const added = await add(items, (part) => tx.insert("list_items", part.map(toItemRow)));
     // What was unticked here and is still to be removed on Trakt stays that way when Trakt is who says it.
     const episodes = await add(incoming.watched_episodes, (part) =>
@@ -166,6 +161,7 @@ export function mergeLibrary({
     const mode = trakt ? "exact" : "raise";
     await updateShowStatus(tx, incoming.watched_episodes.map((row) => row.show_id), mode);
     await updateMovieStatus(tx, movies.map((row) => row.tmdb_id), mode);
+    await needEpisodes(tx, incoming.watched_episodes.map((row) => row.show_id));
     return { lists, added, skipped: items.length - added, watched: episodes + watchedMovies };
   });
 }

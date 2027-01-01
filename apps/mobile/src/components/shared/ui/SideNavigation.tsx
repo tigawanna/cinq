@@ -8,7 +8,7 @@ import { TabIcon } from "./TabIcon";
 
 /**
  * The tabs at the side, for a window that is wide but low: a tablet on its side, a Chromebook. It is always
- * there, because a drawer would hide four tabs behind a button while there is room for them.
+ * there, because a drawer would hide the tabs behind a button while there is room for them.
  */
 export function SideNavigation({
   state,

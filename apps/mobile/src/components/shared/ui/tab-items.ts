@@ -19,6 +19,7 @@ export interface TabIcons {
 export const TABS: { name: string; label: string; icons: TabIcons }[] = [
   { name: "index", label: t("app.discover"), icons: { filled: "compass", outline: "compass-outline" } },
   { name: "lists", label: t("app.lists"), icons: { filled: "bookmark", outline: "bookmark-outline" } },
+  { name: "tracked", label: t("app.tracked"), icons: { filled: "check-circle", outline: "check-circle-outline" } },
   { name: "calendar", label: t("app.calendar"), icons: { filled: "calendar", outline: "calendar-month-outline" } },
   { name: "settings", label: t("common.settings"), icons: { filled: "cog", outline: "cog-outline" } },
 ];

@@ -151,12 +151,9 @@ async function syncWatched(db: LibraryDb, api: TraktApi) {
     const isWanted = (key: string) => isFirst || !removedKeys.has(key);
     const watched_episodes = plan.watched_episodes.filter((row) => isWanted(episodeKey(row.show_id, row.season, row.episode)));
     const watched_movies = plan.watched_movies.filter((row) => isWanted(movieKey(row.id)));
-    // Only shows with something new: one that was taken out of the lists here must not come back.
-    const shows = new Set(watched_episodes.map((row) => row.show_id));
-    const items = plan.items.filter((item) => shows.has(item.id));
-    const lists = plan.lists.filter((list) => items.some((item) => item.list_id === list.id));
-    const incoming = { lists, items, watched_episodes, watched_movies, muted_titles: [] };
-    if (shows.size + watched_movies.length > 0) await mergeLibrary({ db, incoming, trakt: "seen" });
+    const { muted_titles, names } = plan;
+    const incoming = { lists: [], items: [], watched_episodes, watched_movies, muted_titles, names };
+    if (watched_episodes.length + watched_movies.length > 0) await mergeLibrary({ db, incoming, trakt: "seen" });
   }
 
   // What Cinq just sent is no reason to read everything again.

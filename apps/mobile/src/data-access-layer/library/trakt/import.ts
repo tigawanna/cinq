@@ -6,7 +6,7 @@ import { readLibrary, type Library } from "../library";
 import { episodeKey, titleKey } from "../progress/keys";
 import { readAccount } from "./api";
 import { withTrakt } from "./connection";
-import { readTraktExport, readTraktFiles, WATCHING_LIST_ID } from "./read-export";
+import { readTraktExport, readTraktFiles } from "./read-export";
 
 const MAX_FILE_BYTES = 60 * 1024 * 1024;
 
@@ -19,22 +19,27 @@ export interface TraktPlan {
 export function planImport(library: Library, { data, skipped }: TraktPlan): TraktPlan {
   const keys = new Set(library.items.map((item) => item.key));
   const saved = new Set(library.items.map((item) => titleKey(item.media_type, item.id)));
-  const items = data.items.filter(
-    // A show you follow already, in any list, doesn't have to be in "Watching" too.
-    (item) => !keys.has(item.key) && !(item.list_id === WATCHING_LIST_ID && saved.has(titleKey("tv", item.id))),
-  );
+  const items = data.items.filter((item) => !keys.has(item.key));
   const used = new Set(items.map((item) => item.list_id));
+  const watched_episodes = data.watched_episodes.filter(
+    ({ show_id, season, episode }) => !library.watchedEpisodes.get(show_id)?.has(episodeKey(show_id, season, episode)),
+  );
+  const watched_movies = data.watched_movies.filter(({ id }) => !library.watchedMovies.has(id));
+  const shows = new Set(watched_episodes.map((row) => row.show_id));
+  const movies = new Set(watched_movies.map((row) => row.id));
   return {
     skipped,
     data: {
       lists: data.lists.filter((list) => used.has(list.id)),
       items,
-      watched_episodes: data.watched_episodes.filter(
-        ({ show_id, season, episode }) =>
-          !library.watchedEpisodes.get(show_id)?.has(episodeKey(show_id, season, episode)),
-      ),
-      watched_movies: data.watched_movies.filter(({ id }) => !library.watchedMovies.has(id)),
-      muted_titles: [],
+      watched_episodes,
+      watched_movies,
+      // Dropped on Trakt. One that is in a list here is still wanted.
+      muted_titles: data.muted_titles.filter(({ id, media_type }) => {
+        const key = titleKey(media_type, id);
+        return shows.has(id) && !saved.has(key) && !library.muted.has(key);
+      }),
+      names: data.names?.filter(({ id, media_type }) => (media_type === "tv" ? shows : movies).has(id)),
     },
   };
 }

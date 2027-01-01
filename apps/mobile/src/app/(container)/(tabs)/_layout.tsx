@@ -9,7 +9,7 @@ import { NavigationContext } from "@/hooks/use-window-size";
 
 export const unstable_settings = { anchor: "index" };
 
-/** Discover | Lists | Calendar | Settings. The app opens on Discover. The tabs are at the side in a wide window. */
+/** Discover | Lists | Tracked | Calendar | Settings. The app opens on Discover. The tabs are at the side in a wide window. */
 export default function TabsLayout() {
   const { width, height } = useWindowDimensions();
   return (

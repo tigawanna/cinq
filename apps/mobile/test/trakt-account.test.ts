@@ -4,7 +4,6 @@ import { DEFAULT_LIST_ID } from "@/data-access-layer/library/lists";
 import type { TraktCode } from "@/data-access-layer/library/trakt/api";
 import { connect, disconnect } from "@/data-access-layer/library/trakt/connection";
 import { isEmptyPlan, readTraktAccount } from "@/data-access-layer/library/trakt/import";
-import { WATCHING_LIST_ID } from "@/data-access-layer/library/trakt/read-export";
 import { mergeLibrary } from "@/data-access-layer/library/watchlist-rows";
 import { useTrakt } from "@/store/trakt-store";
 import { openPhone, type Phone } from "./fake-sqlite";
@@ -21,7 +20,7 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
 }));
 
 const OLD = "2019-01-01T00:00:00.000Z";
-const title = (tmdb: number, rest: object = {}) => ({ title: `Title ${tmdb}`, ids: { trakt: tmdb, tmdb }, ...rest });
+const title = (tmdb: number) => ({ title: `Title ${tmdb}`, ids: { trakt: tmdb, tmdb } });
 const episode = (show: number, number: number) => ({
   watched_at: OLD,
   type: "episode",
@@ -36,12 +35,6 @@ const ACCOUNT: Record<string, unknown[]> = {
   "/users/me/lists/77/items/movie,show,season,episode": [{ listed_at: OLD, type: "show", show: title(2) }],
   "/users/hidden/progress_watched": [],
   "/users/hidden/dropped": [{ hidden_at: OLD, type: "show", show: title(13) }],
-  "/sync/watched/shows": [
-    { show: title(10, { aired_episodes: 1, status: "ended" }) },
-    { show: title(11, { aired_episodes: 1, status: "returning series" }) },
-    { show: title(12, { aired_episodes: 400, status: "ended" }) },
-    { show: title(13, { aired_episodes: 9, status: "returning series" }) },
-  ],
   "/sync/history": [
     episode(10, 1),
     episode(11, 1),
@@ -116,14 +109,14 @@ describe("reading a Trakt account", () => {
     expect(codes).toEqual(["https://auth.trakt.tv/activate?user_code=AB12CD34", undefined]);
     expect(plan.data.watched_episodes).toHaveLength(303);
     expect(plan.skipped).toBe(0);
-    expect(plan.data.lists.map((list) => list.name)).toEqual(["Watchlist", "Weekend", "Watching"]);
+    expect(plan.data.lists.map((list) => list.name)).toEqual(["Watchlist", "Weekend"]);
     expect(plan.data.items.map((item) => `${item.list_id} ${item.id}`)).toEqual([
       `${DEFAULT_LIST_ID} 1`,
       "trakt-77 2",
-      // 10 has ended and is finished, 13 was dropped.
-      `${WATCHING_LIST_ID} 11`,
-      `${WATCHING_LIST_ID} 12`,
     ]);
+    expect(plan.data.names?.map((name) => name.id)).toEqual([10, 11, 12, 13]);
+    // Dropped on Trakt.
+    expect(plan.data.muted_titles.map((row) => row.id)).toEqual([13]);
     expect(useTrakt.getState()).toMatchObject({ isConnected: true, username: "ann", isInSync: false });
     await disconnect();
     expect(revoked(calls)).toHaveLength(1);
@@ -137,7 +130,7 @@ describe("reading a Trakt account", () => {
     }
 
     await mergeLibrary({ db: phone.db, incoming: plan.data });
-    expect((await readLibrary(phone.db)).items).toHaveLength(4);
+    expect((await readLibrary(phone.db)).items).toHaveLength(2);
     fakeTrakt();
     expect(isEmptyPlan(await read())).toBe(true);
   });
@@ -153,9 +146,9 @@ describe("reading a Trakt account", () => {
   });
 
   it("doesn't ask forever when an answer isn't split in pages", async () => {
-    const calls = fakeTrakt((path) => (path === "/sync/watched/shows" ? [200, ACCOUNT[path]] : undefined));
+    const calls = fakeTrakt((path) => (path === "/users/hidden/dropped" ? [200, ACCOUNT[path]] : undefined));
     await read();
-    expect(calls.filter((call) => call.path === "/sync/watched/shows")).toHaveLength(1);
+    expect(calls.filter((call) => call.path === "/users/hidden/dropped")).toHaveLength(1);
   });
 
   it("says so when Trakt refuses, and stays connected", async () => {

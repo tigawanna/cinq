@@ -92,7 +92,9 @@ GROUP BY show_id ORDER BY last_watched DESC;
 - Empty and not connected: "Nothing tracked yet. Tick what you watch, or connect Trakt to bring in your history. Cinq then
   keeps both the same." with a **Connect Trakt** button.
 - A Trakt import fills this tab. It no longer makes a "Watching" list, so your lists stay yours.
-- The calendar follows shows in your lists, and shows you are in the middle of.
+- Ticking doesn't put a title into a list either. Only you do that.
+- The calendar and the alerts follow shows in your lists, and shows you are in the middle of: watched in the last two years,
+  or you had seen everything that was out. Not when the show is over and you have seen it all.
 
 ## On the server: a Worker and D1
 
@@ -188,7 +190,7 @@ It is a good fit for friends' lists, which are a copy of what the server has and
 
 ## The screens
 
-None of these are built. The tabs become **Discover, Lists, Tracked, Calendar, Settings**. Five is the most that Material
+Step 1 is built, the rest isn't. The tabs are **Discover, Lists, Tracked, Calendar, Settings**. Five is the most that Material
 advises, so friends go inside Lists.
 
 | Screen                     | What it is                                                                                                       | Step |
@@ -211,7 +213,8 @@ advises, so friends go inside Lists.
 ## The order
 
 - [x] **SQLite in, Jazz out, the server and its simulation.** Not tried on a phone yet.
-- [ ] **1. Lists first:** the Tracked tab and the other screens of step 1. Needs no server.
+- [x] **1. Lists first:** the Tracked tab and the other screens of step 1 (1 January 2027). Needs no server. Seen in the
+      simulator with a stand-in for SQLite, not on a phone yet.
 - [ ] **2. Accounts:** deploy the Worker, sign in, and your lists on all your phones.
 - [ ] **3. Friends:** sharing, invites, the overview, pins.
 - [ ] **4. Public lists** on the web.

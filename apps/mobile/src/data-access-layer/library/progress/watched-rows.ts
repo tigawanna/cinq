@@ -1,27 +1,12 @@
 import type { MediaType } from "@cinq/tmdb";
-import type { LibraryDb, Transaction } from "../database/database";
-import { toWatchlistItem } from "../lists";
-import { addToList, isInAList, pickList } from "../watchlist-rows";
+import type { LibraryDb } from "../database/database";
 import { tickEpisodes, tickMovies, untickEpisodes, untickMovie } from "./ticks";
+import { needEpisodes } from "./tracked-rows";
 
-/** What the user did with a title. Each function is one transaction. */
-
-/** Watching a show is following it: without this it would never appear in the watchlist. */
-async function saveShow(tx: Transaction, showId: number) {
-  if (await isInAList(tx, "tv", showId)) return;
-  const [show] = await tx.rows("catalogue_titles", "WHERE media_type = 'tv' AND tmdb_id = ?", [showId]);
-  if (!show) return;
-  const media = {
-    id: showId,
-    media_type: "tv" as const,
-    name: show.title,
-    poster_path: show.poster_path,
-    backdrop_path: show.backdrop_path,
-    first_air_date: show.first_date ?? undefined,
-    vote_average: show.vote_average ?? undefined,
-  };
-  await addToList(tx, toWatchlistItem(media, await pickList(tx)));
-}
+/**
+ * What the user did with a title. Each function is one transaction. None of them puts anything in a list:
+ * what was watched is in Tracked, and lists only have what somebody put there.
+ */
 
 interface EpisodeRef {
   showId: number;
@@ -40,7 +25,7 @@ export function setEpisodeWatched({
   return db.write(async (tx) => {
     if (!watched) return untickEpisodes(tx, showId, season, episode);
     await tickEpisodes(tx, [{ show_id: showId, season, episode, watched_at: Date.now() }]);
-    await saveShow(tx, showId);
+    await needEpisodes(tx, [showId]);
   });
 }
 
@@ -59,7 +44,7 @@ function markAired(
         .map(({ episode }) => ({ show_id: showId, season, episode, watched_at })),
     );
     await tickEpisodes(tx, rows);
-    await saveShow(tx, showId);
+    await needEpisodes(tx, [showId]);
   });
 }
 

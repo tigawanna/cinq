@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { readLibrary } from "@/data-access-layer/library/library";
 import { setEpisodeWatched, setMovieWatched, setSeasonWatched } from "@/data-access-layer/library/progress/watched-rows";
 import { syncWithTrakt } from "@/data-access-layer/library/trakt/sync";
-import { deleteWatchlist, mergeLibrary } from "@/data-access-layer/library/watchlist-rows";
+import { mergeLibrary } from "@/data-access-layer/library/watchlist-rows";
 import { setTraktConnected, setTraktInSync, useTrakt } from "@/store/trakt-store";
 import { openPhone, type Phone } from "./fake-sqlite";
 
@@ -131,8 +131,9 @@ it("adds both together the first time, and removes nothing", async () => {
   await sync();
   // Episode 2 was in both, and still has one play.
   expect(await both()).toEqual(["5/1/1", "5/1/2", "7/1/1", "m3", "m9"]);
-  // A show that was only watched on Trakt has to be in a list to be followed.
-  expect((await readLibrary(phone.db)).items.map((item) => item.id)).toEqual([7]);
+  // Lists only have what somebody put there.
+  expect((await readLibrary(phone.db)).items).toEqual([]);
+  expect((await readLibrary(phone.db)).lists).toEqual([]);
 });
 
 it("takes later changes along, both ways", async () => {
@@ -247,18 +248,6 @@ it("keeps an episode that Trakt doesn't have, and sends it once", async () => {
   await sync();
   expect(await cinq()).toEqual(["5/1/1", "m1"]);
   expect(posts()).toHaveLength(1);
-});
-
-it("doesn't bring back a show that was taken out of the lists", async () => {
-  trakt.watch("7/1/1");
-  await sync();
-  await deleteWatchlist({ db: phone.db, id: "trakt-watching" });
-  trakt.watch("m1");
-  await sync();
-  expect((await readLibrary(phone.db)).items).toEqual([]);
-  trakt.watch("7/1/2");
-  await sync();
-  expect((await readLibrary(phone.db)).items.map((item) => item.id)).toEqual([7]);
 });
 
 it("keeps everything here and stops when the history on Trakt is suddenly gone", async () => {

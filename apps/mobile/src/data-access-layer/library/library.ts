@@ -1,9 +1,10 @@
 import type { MediaType } from "@cinq/tmdb";
-import type { LibraryData } from "./backup/format";
+import type { LibraryData, TitleName } from "./backup/format";
 import type { Reader } from "./database/database";
 import type { CatalogueSeason, CatalogueTitle, EpisodeRow, ItemRow, ListRow, MovieRow, MutedRow } from "./database/tables";
 import { DEFAULT_LIST_NAME, watchlistKey, type Watchlist, type WatchlistItem } from "./lists";
 import { episodeKey, titleKey } from "./progress/keys";
+import { isOnlyAName } from "./progress/tracked-rows";
 
 export type WatchedEpisode = LibraryData["watched_episodes"][number];
 
@@ -19,6 +20,8 @@ export interface Library {
   watchedMovies: ReadonlyMap<number, number>;
   /** By `titleKey`. */
   muted: ReadonlyMap<string, LibraryData["muted_titles"][number]>;
+  /** What something is called that TMDB wasn't asked about yet, by `titleKey`. */
+  names: ReadonlyMap<string, string>;
   /** What TMDB says, by `titleKey`. */
   titles: ReadonlyMap<string, CatalogueTitle>;
   /** The seasons of each show in order, so specials first. */
@@ -56,7 +59,10 @@ export const toMuted = (rows: readonly MutedRow[]): Library["muted"] =>
   new Map(rows.map(({ tmdb_id: id, media_type, muted_at }) => [titleKey(media_type, id), { id, media_type, muted_at }]));
 
 export const toTitles = (rows: readonly CatalogueTitle[]): Library["titles"] =>
-  new Map(rows.map((row) => [titleKey(row.media_type, row.tmdb_id), row]));
+  new Map(rows.filter((row) => !isOnlyAName(row)).map((row) => [titleKey(row.media_type, row.tmdb_id), row]));
+
+export const toNames = (rows: readonly CatalogueTitle[]): Library["names"] =>
+  new Map(rows.filter(isOnlyAName).map((row) => [titleKey(row.media_type, row.tmdb_id), row.title]));
 
 export function toSeasons(rows: readonly CatalogueSeason[]): Library["seasons"] {
   const shows = new Map<number, CatalogueSeason[]>();
@@ -85,6 +91,7 @@ export async function readLibrary(db: Reader): Promise<Library> {
     watchedEpisodes: toWatchedEpisodes(episodes),
     watchedMovies: toWatchedMovies(movies),
     muted: toMuted(muted),
+    names: toNames(titles),
     titles: toTitles(titles),
     seasons: toSeasons(seasons),
   };
@@ -97,7 +104,19 @@ export const toLibraryData = (library: Library): LibraryData => ({
   watched_episodes: [...library.watchedEpisodes.values()].flatMap((show) => [...show.values()]),
   watched_movies: [...library.watchedMovies].map(([id, watched_at]) => ({ id, watched_at })),
   muted_titles: [...library.muted.values()],
+  names: namesOf(library),
 });
+
+/** The names of what was watched and is in no list. */
+function namesOf({ items, names, titles, watchedEpisodes, watchedMovies }: Library): TitleName[] {
+  const saved = new Set(items.map((item) => titleKey(item.media_type, item.id)));
+  const name = (media_type: MediaType) => (id: number) => {
+    const key = titleKey(media_type, id);
+    const title = titles.get(key)?.title ?? names.get(key);
+    return title && !saved.has(key) ? [{ id, media_type, title }] : [];
+  };
+  return [...[...watchedEpisodes.keys()].flatMap(name("tv")), ...[...watchedMovies.keys()].flatMap(name("movie"))];
+}
 
 /** The copy of a title in one of the lists, if it is in any. */
 export const savedTitle = ({ items }: Library, type: MediaType, id: number) =>

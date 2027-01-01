@@ -34,13 +34,19 @@ const tmdbId = z.number().int().positive();
 const number = z.number().int().nonnegative();
 const watchedEpisodeSchema = z.object({ show_id: tmdbId, season: number, episode: number, watched_at: time });
 const watchedMovieSchema = z.object({ id: tmdbId, watched_at: time });
+const nameSchema = z.object({ id: tmdbId, media_type: z.enum(["movie", "tv"]), title: z.string().min(1) });
 const mutedTitleSchema = z.object({ id: tmdbId, media_type: z.enum(["movie", "tv"]), muted_at: time });
+
+/** What something is called that was watched, and may be in no list. */
+export type TitleName = z.infer<typeof nameSchema>;
 
 /** What the user did with titles. The keys are left out: they follow from the rest. */
 export interface ProgressData {
   watched_episodes: z.infer<typeof watchedEpisodeSchema>[];
   watched_movies: z.infer<typeof watchedMovieSchema>[];
   muted_titles: z.infer<typeof mutedTitleSchema>[];
+  /** So that what was watched has a name before TMDB is asked about it. */
+  names?: TitleName[];
 }
 
 export type LibraryData = WatchlistData & ProgressData;
@@ -54,13 +60,14 @@ const backupSchema = z.object({
   watched_episodes: z.array(z.unknown()).default([]),
   watched_movies: z.array(z.unknown()).default([]),
   muted_titles: z.array(z.unknown()).default([]),
+  names: z.array(z.unknown()).default([]),
 });
 
 /** The message is safe to show to the user. */
 export class BackupError extends Error {}
 
 export function serializeBackup(
-  { lists, items, watched_episodes = [], watched_movies = [], muted_titles = [] }: WatchlistData & Partial<ProgressData>,
+  { lists, items, watched_episodes = [], watched_movies = [], muted_titles = [], names = [] }: WatchlistData & Partial<ProgressData>,
   now = new Date(),
 ): string {
   return JSON.stringify(
@@ -73,6 +80,7 @@ export function serializeBackup(
       watched_episodes: watched_episodes.map((row) => watchedEpisodeSchema.parse(row)),
       watched_movies: watched_movies.map((row) => watchedMovieSchema.parse(row)),
       muted_titles: muted_titles.map((row) => mutedTitleSchema.parse(row)),
+      names: names.map((row) => nameSchema.parse(row)),
     },
     null,
     2,
@@ -97,8 +105,9 @@ export function parseBackup(text: string): LibraryData {
   const watchedEpisodes = z.array(watchedEpisodeSchema).safeParse(backup.data.watched_episodes);
   const watchedMovies = z.array(watchedMovieSchema).safeParse(backup.data.watched_movies);
   const mutedTitles = z.array(mutedTitleSchema).safeParse(backup.data.muted_titles);
+  const names = z.array(nameSchema).safeParse(backup.data.names);
   const isProgressValid = watchedEpisodes.success && watchedMovies.success && mutedTitles.success;
-  if (!lists.success || !items.success || !isProgressValid) throw new BackupError(t("backup.thisWatchlistFileIsDamaged"));
+  if (!lists.success || !items.success || !isProgressValid || !names.success) throw new BackupError(t("backup.thisWatchlistFileIsDamaged"));
   const known = new Set([DEFAULT_LIST_ID, ...lists.data.map((list) => list.id)]);
   if (items.data.some((item) => !known.has(item.list_id))) {
     throw new BackupError(t("backup.thisWatchlistFileIsDamaged"));
@@ -112,5 +121,6 @@ export function parseBackup(text: string): LibraryData {
     watched_episodes: watchedEpisodes.data,
     watched_movies: watchedMovies.data,
     muted_titles: mutedTitles.data,
+    names: names.data,
   };
 }

@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
   },
   bar: {
     flexDirection: "row",
-    width: "86%",
+    width: "94%",
     maxWidth: 440,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 8,

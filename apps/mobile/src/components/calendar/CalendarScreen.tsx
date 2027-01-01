@@ -25,7 +25,7 @@ const TYPES = [
   { value: "movie", label: t("common.movies") },
 ] as const;
 
-/** The Calendar tab: when everything in your lists comes out, month by month. With room for both, shows and movies side by side. */
+/** The Calendar tab: when everything in your lists comes out, and the shows you are in the middle of, month by month. With room for both, shows and movies side by side. */
 export function CalendarScreen() {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();

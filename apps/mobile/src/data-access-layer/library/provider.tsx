@@ -4,7 +4,7 @@ import { useOwnSettings } from "@/store/own-settings-store";
 import { createLibraryCollections, type LibraryCollections } from "./database/collections";
 import type { LibraryDb } from "./database/database";
 import { openLibrary } from "./database/open-library";
-import { toItems, toLists, toMuted, toSeasons, toTitles, toWatchedEpisodes, toWatchedMovies, type Library } from "./library";
+import { toItems, toLists, toMuted, toNames, toSeasons, toTitles, toWatchedEpisodes, toWatchedMovies, type Library } from "./library";
 import { groupByTitle, SavedTitlesContext } from "./saved-titles";
 import { toSettings, type Settings } from "./settings/settings-rows";
 
@@ -84,12 +84,13 @@ function LibraryReader({ collections, children }: { collections: LibraryCollecti
   const watchedEpisodes = useMemo(() => toWatchedEpisodes(episodes), [episodes]);
   const watchedMovies = useMemo(() => toWatchedMovies(movies), [movies]);
   const muted = useMemo(() => toMuted(mutedRows), [mutedRows]);
+  const names = useMemo(() => toNames(titleRows), [titleRows]);
   const titles = useMemo(() => toTitles(titleRows), [titleRows]);
   const seasons = useMemo(() => toSeasons(seasonRows), [seasonRows]);
 
   const library = useMemo<Library>(
-    () => ({ lists: ownLists, items, watchedEpisodes, watchedMovies, muted, titles, seasons }),
-    [ownLists, items, watchedEpisodes, watchedMovies, muted, titles, seasons],
+    () => ({ lists: ownLists, items, watchedEpisodes, watchedMovies, muted, names, titles, seasons }),
+    [ownLists, items, watchedEpisodes, watchedMovies, muted, names, titles, seasons],
   );
   const settings = useMemo(() => toSettings(settingsRows, phone), [settingsRows, phone]);
   const saved = useMemo(() => groupByTitle(items), [items]);

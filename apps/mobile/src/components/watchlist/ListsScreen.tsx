@@ -11,8 +11,8 @@ import { GridList } from "@/components/shared/ui/GridList";
 import { PaneWidth } from "@/components/shared/ui/PaneWidth";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { useLibraryDb } from "@/data-access-layer/library/provider";
-import type { ReadyCount } from "@/data-access-layer/library/progress/progress-rows";
-import { useReadyCounts } from "@/data-access-layer/library/progress/queries";
+import type { ListCount } from "@/data-access-layer/library/progress/progress-rows";
+import { useListCounts } from "@/data-access-layer/library/progress/queries";
 import { DEFAULT_LIST_ID, type WatchlistSummary } from "@/data-access-layer/library/lists";
 import { createWatchlistMutation, useWatchlists } from "@/data-access-layer/library/watchlist-queries";
 import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
@@ -20,7 +20,7 @@ import { contentWidth, useWindowSize } from "@/hooks/use-window-size";
 import { formatAgoInline } from "@/lib/format-ago";
 import { t } from "@/locales/text";
 import { useLinesLeft } from "@/store/pasted-list-store";
-import { countTitles } from "./list-view-options";
+import { listFacts } from "./list-view-options";
 import { ListDetailScreen } from "./ListDetailScreen";
 import { ListNameDialog } from "./ListNameDialog";
 import { PosterStack } from "./PosterStack";
@@ -79,7 +79,7 @@ function Lists({ openId, onOpen }: { openId: string | null; onOpen: (id: string)
   const onScroll = useTabBarScroll(bottomInset);
   const db = useLibraryDb();
   const lists = useWatchlists();
-  const readyCounts = useReadyCounts();
+  const counts = useListCounts();
   const { mutateAsync: create } = useMutation(createWatchlistMutation(db));
   const { isWide, fontScale } = useWindowSize();
   const columns = isWide ? 2 : 1;
@@ -154,7 +154,7 @@ function Lists({ openId, onOpen }: { openId: string | null; onOpen: (id: string)
             <ListCard
               list={item}
               height={cardHeight}
-              ready={readyCounts.get(item.id)}
+              progress={counts.get(item.id)}
               isOpen={item.id === openId}
               onOpen={() => onOpen(item.id)}
             />
@@ -176,8 +176,8 @@ function Lists({ openId, onOpen }: { openId: string | null; onOpen: (id: string)
   );
 }
 
-function readyText(count: ReadyCount | undefined): string {
-  if (!count) return "";
+function readyText(count: ListCount | undefined): string {
+  if (!count || count.ready + count.in_theatres === 0) return "";
   const parts = [];
   if (count.ready > 0) parts.push(t("lists.ready", { number: count.ready }));
   if (count.in_theatres > 0) parts.push(t("lists.inTheatres", { number: count.in_theatres }));
@@ -189,25 +189,26 @@ function readyText(count: ReadyCount | undefined): string {
 function ListCard({
   list,
   height,
-  ready,
+  progress,
   isOpen,
   onOpen,
 }: {
   list: WatchlistSummary;
   height: number;
-  ready: ReadyCount | undefined;
+  progress: ListCount | undefined;
   /** Shown in the pane next to it. */
   isOpen: boolean;
   onOpen: () => void;
 }) {
   const { colors } = useAppTheme();
-  const nowText = readyText(ready);
+  const nowText = readyText(progress);
+  const facts = listFacts(list.count, progress);
   return (
     <Pressable
       onPress={onOpen}
       accessibilityRole="button"
       accessibilityState={{ selected: isOpen }}
-      accessibilityLabel={[list.name, countTitles(list.count), nowText].filter(Boolean).join(", ")}
+      accessibilityLabel={[list.name, facts, nowText].filter(Boolean).join(", ")}
       android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
       style={[styles.card, { height, backgroundColor: isOpen ? colors.secondaryContainer : colors.surfaceContainerLow }]}
     >
@@ -217,7 +218,7 @@ function ListCard({
           {list.name}
         </Text>
         <Text numberOfLines={1} style={[styles.detail, { color: colors.onSurfaceVariant }]}>
-          {countTitles(list.count)}
+          {facts}
           {list.last_added_at ? ` · ${t("lists.addedToAgo", { ago: formatAgoInline(list.last_added_at) })}` : ""}
         </Text>
         {nowText ? (

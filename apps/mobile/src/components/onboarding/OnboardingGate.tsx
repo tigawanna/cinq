@@ -10,7 +10,8 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   const { ready, isDone, step, finish } = useOnboarding();
   const isSourceReady = useDataSource((s) => s.ready);
   const hasKey = useDataSource((s) => s.tmdbKey !== null);
-  const hasTitles = useLibrary().items.length > 0;
+  const { items, watchedEpisodes, watchedMovies } = useLibrary();
+  const hasTitles = items.length + watchedEpisodes.size + watchedMovies.size > 0;
   const isKnown = ready && isSourceReady;
   const isNeeded = isKnown && needsOnboarding({ isDone, step, hasKey, hasTitles });
 

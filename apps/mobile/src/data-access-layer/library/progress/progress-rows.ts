@@ -2,6 +2,7 @@ import type { MediaType } from "@cinq/tmdb";
 import { addDays, daysBetween } from "@/lib/calendar-date";
 import type { CatalogueSeason, CatalogueTitle } from "../database/tables";
 import type { Library } from "../library";
+import { isInTheMiddle } from "./following";
 import { episodeKey, titleKey } from "./keys";
 
 /**
@@ -34,6 +35,23 @@ function savedTitles({ items }: Library, type: MediaType, listId?: string): Save
   }
   return [...titles.values()];
 }
+
+/** Shows in none of your lists that you are in the middle of. Not those with their alerts off: you are done with them. */
+export function followedShows(library: Library): SavedTitle[] {
+  const saved = new Set(savedTitles(library, "tv").map((show) => show.id));
+  return [...library.watchedEpisodes].flatMap(([id, episodes]) => {
+    const key = titleKey("tv", id);
+    const facts = library.titles.get(key);
+    if (!facts || saved.has(id) || library.muted.has(key)) return [];
+    const watched = [...episodes.values()];
+    if (!isInTheMiddle({ watched, seasons: library.seasons.get(id) ?? [], status: facts.status })) return [];
+    const added_at = watched.reduce((first, row) => Math.min(first, row.watched_at), Infinity);
+    return [{ id, title: facts.title, poster_path: facts.poster_path, release_date: facts.first_date, added_at }];
+  });
+}
+
+/** What the calendar is about: shows in your lists, and those you are in the middle of. */
+const calendarShows = (library: Library) => [...savedTitles(library, "tv"), ...followedShows(library)];
 
 const compare = <T extends string | number>(a: T, b: T) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -76,6 +94,10 @@ export interface ShowProgress {
   /** The last unwatched episode with the same date: a whole season can come out in one day. */
   last_episode_that_day: number | null;
 }
+
+/** You have seen all of it, and there is nothing to wait for. */
+export const isDone = ({ state, episode, watched }: ShowProgress) =>
+  state === "finished" || (state === "waiting" && episode === null && watched > 0);
 
 const STATE_ORDER: Record<ShowState, number> = { ready: 0, upcoming: 1, loading: 2, waiting: 3, finished: 4 };
 
@@ -196,9 +218,9 @@ function seasonRun(show: SavedTitle, season: CatalogueSeason, today: string): Se
   };
 }
 
-/** Every season with a date of every saved show, by the day it starts. */
+/** Every season with a date of the shows in the calendar, by the day it starts. */
 export function readSeasonRuns(library: Library, today: string): SeasonRun[] {
-  const runs = savedTitles(library, "tv").flatMap((show) =>
+  const runs = calendarShows(library).flatMap((show) =>
     (library.seasons.get(show.id) ?? [])
       // Until its episodes are here we can't tell whether a season that started is still running.
       .filter(({ season, is_loaded, air_date }) => season > 0 && (is_loaded || (air_date !== null && air_date > today)))
@@ -216,11 +238,11 @@ export interface AnnouncedSeason {
   season: number;
 }
 
-/** The next season of every saved show that TMDB lists without any date, by title. */
+/** The next season of every show in the calendar that TMDB lists without any date, by title. */
 export function readAnnouncedSeasons(library: Library): AnnouncedSeason[] {
   const hasDate = ({ air_date, episodes }: CatalogueSeason) =>
     air_date !== null || episodes.some((episode) => episode.air_date !== null);
-  return savedTitles(library, "tv")
+  return calendarShows(library)
     .flatMap(({ id, title, poster_path }) => {
       const status = library.titles.get(titleKey("tv", id))?.status;
       if (status === "Ended" || status === "Canceled") return [];
@@ -399,31 +421,33 @@ export function readMovie(library: Library, id: number, today: string): MovieRel
   return movieRelease(library, { id, title, poster_path, release_date: first_date, added_at: 0 }, today);
 }
 
-/** What you can watch in a list right now. */
-export interface ReadyCount {
+/** How far you are with a list: what you can watch right now, and what you are done with. */
+export interface ListCount {
   ready: number;
   in_theatres: number;
+  watched: number;
 }
 
-/** The count per list id. Lists with nothing to watch are left out. */
-export function readReadyCounts(library: Library, today: string): Map<string, ReadyCount> {
-  const ready = new Set<string>();
-  const inTheatres = new Set<string>();
+/** The count per list id. Lists with none of these are left out. */
+export function readListCounts(library: Library, today: string): Map<string, ListCount> {
+  const kinds = new Map<string, keyof ListCount>();
   for (const show of readShowProgress(library, today)) {
-    if (show.state === "ready") ready.add(titleKey("tv", show.id));
+    const key = titleKey("tv", show.id);
+    if (show.state === "ready") kinds.set(key, "ready");
+    else if (isDone(show)) kinds.set(key, "watched");
   }
   for (const movie of readMovies(library, today)) {
-    if (movie.is_watched) continue;
-    if (movie.state === "digital" || movie.state === "released") ready.add(titleKey("movie", movie.id));
-    if (movie.state === "in_theatres") inTheatres.add(titleKey("movie", movie.id));
+    const key = titleKey("movie", movie.id);
+    if (movie.is_watched) kinds.set(key, "watched");
+    else if (movie.state === "digital" || movie.state === "released") kinds.set(key, "ready");
+    else if (movie.state === "in_theatres") kinds.set(key, "in_theatres");
   }
-  const counts = new Map<string, ReadyCount>();
+  const counts = new Map<string, ListCount>();
   for (const { list_id, media_type, id } of library.items) {
-    const key = titleKey(media_type, id);
-    if (!ready.has(key) && !inTheatres.has(key)) continue;
-    const count = counts.get(list_id) ?? { ready: 0, in_theatres: 0 };
-    if (ready.has(key)) count.ready += 1;
-    else count.in_theatres += 1;
+    const kind = kinds.get(titleKey(media_type, id));
+    if (!kind) continue;
+    const count = counts.get(list_id) ?? { ready: 0, in_theatres: 0, watched: 0 };
+    count[kind] += 1;
     counts.set(list_id, count);
   }
   return counts;

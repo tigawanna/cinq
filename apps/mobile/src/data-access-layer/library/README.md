@@ -20,7 +20,8 @@ watchlist-queries.ts  what screens import: hooks and mutations
 saved-titles.ts       which lists hold a title, for the bookmark on every poster
 backup/               the export file
 trakt/                the connection to Trakt, importing from it or from its ZIP, and keeping what was watched in sync
-progress/             what was watched, TMDB's episodes and dates, and what comes next
+progress/             what was watched, TMDB's episodes and dates, and what comes next. tracked.ts is for the Tracked tab,
+                      following.ts says which shows outside the lists still matter
 alerts/               plans the notifications, and checks for new dates in the background
 ```
 
@@ -56,7 +57,7 @@ await db.write(async (tx) => {
 - Tick and untick only with `progress/ticks.ts`. What Trakt has must be removed there too, so that row stays, as `removed`,
   until the next sync. Ticked again before that, it is not sent again: Trakt would count it twice.
 - The default list is a list like any other, and can be deleted. It only shows up by itself while there is no other list.
-  Use `pickList` for a title that has to go somewhere without the user choosing.
+  A title only goes into a list when the user puts it there: ticking and Trakt never do that.
 - Mutations that only write to the phone use `onDevice`: they run offline, and one after the other.
 
 ## Add or change a table
@@ -69,8 +70,10 @@ await db.write(async (tx) => {
 
 ## Shows, movies and their dates
 
-- `refreshCatalogue` asks TMDB only for saved titles that are due (`refresh_after`), and only for the seasons
-  that can still change. It runs when the app opens, after saving a title, on pull-to-refresh and in the background.
+- `refreshCatalogue` asks TMDB only for titles in a list or watched that are due (`refresh_after`), and only for the seasons
+  that can still change. Episodes are only kept for shows in a list and shows you are in the middle of (`needsEpisodes`). It runs when the app opens, after saving a title, on pull-to-refresh and in the background.
+- A title that came from Trakt is only a name until TMDB was asked: `refreshed_at` is 0. `Library.names` has those,
+  `Library.titles` doesn't.
 - A season is one row with its episodes, and is only written when something in it changed.
 - Dates are text, `YYYY-MM-DD`, and compared as text. "Today" is always passed in, from `localToday()` or `useToday()`.
 - Nothing assumes a release pattern. Episodes with the same date are grouped when they are read.

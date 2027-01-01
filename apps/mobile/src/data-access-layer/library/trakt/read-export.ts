@@ -1,9 +1,9 @@
 import { strFromU8, unzipSync } from "fflate";
 import { z } from "zod";
 import { t } from "@/locales/text";
-import { BackupError, type LibraryData } from "../backup/format";
+import { BackupError, type LibraryData, type TitleName } from "../backup/format";
 import { DEFAULT_LIST_ID, MAX_LIST_NAME, watchlistKey, type WatchlistItem } from "../lists";
-import { episodeKey } from "../progress/keys";
+import { episodeKey, titleKey } from "../progress/keys";
 
 /**
  * What Trakt knows about someone, as JSON files in the shape of Trakt's API, with TMDB ids. They come
@@ -13,8 +13,6 @@ import { episodeKey } from "../progress/keys";
  * never stops the rest.
  */
 
-/** Shows you started, because Cinq only follows shows that are in a list. */
-export const WATCHING_LIST_ID = "trakt-watching";
 const FAVORITES_LIST_ID = "trakt-favorites";
 
 const FILES = {
@@ -26,7 +24,6 @@ const FILES = {
   /** One row per time something was watched. Split in parts when it is long. */
   history: /^watched-history(-\d+)?\.json$/,
   movies: /^watched-movies(-\d+)?\.json$/,
-  shows: /^watched-shows(-\d+)?\.json$/,
   dropped: /^hidden-progress-watched(-\d+)?\.json$/,
 };
 /** No real library comes near this. It stops a file that was made to fill the memory. */
@@ -37,8 +34,6 @@ const number = z.number().int().nonnegative();
 const title = z.object({
   title: z.string().nullish(),
   ids: z.object({ tmdb: z.number().int().positive().nullish() }),
-  aired_episodes: number.nullish(),
-  status: z.string().nullish(),
 });
 const historyRow = z.object({
   watched_at: time,
@@ -130,11 +125,11 @@ export function readTraktFiles(files: ReadonlyMap<string, unknown>, now = Date.n
 
   addList(DEFAULT_LIST_ID, t("trakt.watchlist"), FILES.watchlist, 0);
   addList(FAVORITES_LIST_ID, t("trakt.favorites"), FILES.favorites);
-  const names = new Map([...rows(FILES.lists, listInfo)].map((list) => [String(list.ids.trakt), list]));
+  const infos = new Map([...rows(FILES.lists, listInfo)].map((list) => [String(list.ids.trakt), list]));
   for (const name of files.keys()) {
     const id = FILES.list.exec(name)?.[1];
     if (!id) continue;
-    const info = names.get(id);
+    const info = infos.get(id);
     addList(`trakt-${id}`, info?.name ?? t("trakt.traktList"), new RegExp(`^lists-list-${id}-.*\\.json$`), info?.created_at);
   }
 
@@ -142,22 +137,22 @@ export function readTraktFiles(files: ReadonlyMap<string, unknown>, now = Date.n
   const movies = new Map<number, number>();
   const watchMovie = (movie: z.infer<typeof title>, at: number) => {
     const id = movie.ids.tmdb;
-    if (id) movies.set(id, Math.max(at, movies.get(id) ?? 0));
-    else skipped += 1;
+    if (!id) return void (skipped += 1);
+    movies.set(id, Math.max(at, movies.get(id) ?? 0));
+    keepName("movie", movie);
   };
   const episodes = new Map<string, LibraryData["watched_episodes"][number]>();
-  const shows = new Map<number, { show: z.infer<typeof title>; seen: number; last: number }>();
+  const names = new Map<string, TitleName>();
+  const keepName = (media_type: "movie" | "tv", { ids, title: name }: z.infer<typeof title>) => {
+    if (ids.tmdb && name) names.set(titleKey(media_type, ids.tmdb), { id: ids.tmdb, media_type, title: name });
+  };
   for (const { watched_at, movie, show, episode } of rows(FILES.history, historyRow)) {
     if (movie) watchMovie(movie, watched_at);
     else if (show?.ids.tmdb && episode) {
       const show_id = show.ids.tmdb;
       const key = episodeKey(show_id, episode.season, episode.number);
       const known = episodes.get(key);
-      const started = shows.get(show_id) ?? { show, seen: 0, last: 0 };
-      // Specials don't count as aired episodes.
-      if (!known && episode.season > 0) started.seen += 1;
-      started.last = Math.max(started.last, watched_at);
-      shows.set(show_id, started);
+      keepName("tv", show);
       const last = Math.max(watched_at, known?.watched_at ?? 0);
       episodes.set(key, { show_id, season: episode.season, episode: episode.number, watched_at: last });
     } else skipped += 1;
@@ -168,16 +163,10 @@ export function readTraktFiles(files: ReadonlyMap<string, unknown>, now = Date.n
     if (!movie.ids.tmdb || !inHistory.has(movie.ids.tmdb)) watchMovie(movie, last_watched_at);
   }
 
+  // You are done with these, so Cinq keeps quiet about them.
   const dropped = new Set([...rows(FILES.dropped, z.object({ show: title.optional() }))].map((row) => row.show?.ids.tmdb));
-  const details = new Map([...rows(FILES.shows, z.object({ show: title }))].map(({ show }) => [show.ids.tmdb, show]));
-  const before = items.size;
-  for (const [id, { show, seen, last }] of shows) {
-    const { aired_episodes: aired = show.aired_episodes, status } = details.get(id) ?? show;
-    if (!dropped.has(id) && isFollowed({ seen, last, aired, status, now })) {
-      addItem(WATCHING_LIST_ID, "tv", show, last);
-    }
-  }
-  if (items.size > before) lists.set(WATCHING_LIST_ID, { id: WATCHING_LIST_ID, name: t("trakt.watching"), created_at: now });
+  const watchedShows = new Set([...episodes.values()].map((row) => row.show_id));
+  const muted = [...watchedShows].filter((id) => dropped.has(id));
 
   return {
     data: {
@@ -185,27 +174,9 @@ export function readTraktFiles(files: ReadonlyMap<string, unknown>, now = Date.n
       items: [...items.values()],
       watched_episodes: [...episodes.values()],
       watched_movies: [...movies].map(([id, watched_at]) => ({ id, watched_at })),
-      muted_titles: [],
+      muted_titles: muted.map((id) => ({ id, media_type: "tv" as const, muted_at: now })),
+      names: [...names.values()],
     },
     skipped,
   };
-}
-
-const TWO_YEARS = 2 * 365 * 24 * 3_600_000;
-
-interface StartedShow {
-  seen: number;
-  last: number;
-  aired?: number | null;
-  status?: string | null;
-  now: number;
-}
-
-/**
- * Shows with episodes left, and the others when they will come back. Where Trakt doesn't say that,
- * they are followed when they were watched in the last two years.
- */
-function isFollowed({ seen, last, aired, status, now }: StartedShow) {
-  if (aired === undefined || aired === null || seen < aired) return true;
-  return status ? status !== "ended" && status !== "canceled" : last > now - TWO_YEARS;
 }

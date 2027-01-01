@@ -11,9 +11,11 @@ import type { LibraryDb, Transaction } from "../database/database";
 import type { CatalogueSeason, CatalogueTitle } from "../database/tables";
 import { toItems, toTitles } from "../library";
 import { isInAList } from "../watchlist-rows";
+import { isInTheMiddle, TWO_YEARS } from "./following";
 import { titleKey } from "./keys";
 import { updateShowStatus } from "./list-status";
 import { missingSeasons } from "./progress-rows";
+import { isOnlyAName, readTrackedRefs, type TrackedRef } from "./tracked-rows";
 
 /** What TMDB says about titles, next to what the user did with them. */
 
@@ -177,17 +179,31 @@ export interface TitleRef {
   id: number;
 }
 
-export const isSaved = (db: LibraryDb, { media_type, id }: TitleRef) => isInAList(db, media_type, id);
+/** Whether its episodes belong on this phone: it is in a list, or you are in the middle of it. */
+export async function needsEpisodes(db: LibraryDb, details: TvDetails): Promise<boolean> {
+  if (await isInAList(db, "tv", details.id)) return true;
+  const watched = await db.rows("watched_episodes", "WHERE show_id = ? AND trakt IS NOT 'removed'", [details.id]);
+  const seasons = (details.seasons ?? []).map(({ season_number: season, episode_count, air_date }) => ({
+    season,
+    episode_count,
+    air_date: air_date || null,
+  }));
+  return watched.length > 0 && isInTheMiddle({ watched, seasons, status: details.status });
+}
 
-/** Saved titles whose dates or episodes are missing, old, or for another country. New ones first. */
+/**
+ * Titles to ask TMDB about. First those in your lists whose dates or episodes are missing, old, or for another
+ * country. Then what you watched outside them, the last one first: a movie once, a show as long as more can come.
+ */
 export async function readTitlesToRefresh(
   db: LibraryDb,
   { region, now = Date.now() }: { region: string; now?: number },
 ): Promise<TitleRef[]> {
-  const [items, titleRows, unloaded] = await Promise.all([
+  const [items, titleRows, unloaded, tracked] = await Promise.all([
     db.rows("list_items"),
     db.rows("catalogue_titles"),
     db.rows("catalogue_seasons", "WHERE is_loaded = 0"),
+    readTrackedRefs(db),
   ]);
   const titles = toTitles(titleRows);
   const incomplete = new Set(missingSeasons(unloaded).map((season) => season.show_id));
@@ -199,11 +215,28 @@ export async function readTitlesToRefresh(
     if (!facts || facts.refresh_after <= now) return true;
     return media_type === "movie" ? facts.region !== region : incomplete.has(id);
   };
-  // `items` are newest first, and sorting keeps that.
-  return [...saved]
-    .filter(isDue)
-    .sort(([a], [b]) => Number(titles.has(a)) - Number(titles.has(b)))
-    .map(([, title]) => title);
+  const known = new Map(titleRows.map((row) => [titleKey(row.media_type, row.tmdb_id), row]));
+  const isTrackedDue = ({ media_type, id, watched_at }: TrackedRef) => {
+    const facts = known.get(titleKey(media_type, id));
+    if (!facts) return true;
+    if (facts.refresh_after > now) return false;
+    if (isOnlyAName(facts)) return true;
+    // Once a month is enough for what you watched long ago.
+    return media_type === "tv" && (watched_at > now - TWO_YEARS || facts.refreshed_at <= now - 30 * DAY);
+  };
+  const newFirst = (refs: TitleRef[]) => {
+    const isKnown = ({ media_type, id }: TitleRef) => Number(titles.has(titleKey(media_type, id)));
+    return refs.sort((a, b) => isKnown(a) - isKnown(b));
+  };
+  // Both are newest first, and sorting keeps that.
+  return [
+    ...newFirst([...saved].filter(isDue).map(([, title]) => title)),
+    ...newFirst(
+      tracked
+        .filter((ref) => !saved.has(titleKey(ref.media_type, ref.id)) && isTrackedDue(ref))
+        .map(({ media_type, id }) => ({ media_type, id })),
+    ),
+  ];
 }
 
 /** Makes every saved title that can still change due, for pull-to-refresh. */
@@ -225,13 +258,16 @@ export function postponeRefresh(db: LibraryDb, { media_type, id }: TitleRef, now
   );
 }
 
-/** Forgets titles that were only looked at, a month ago. */
+/** Forgets titles that were only looked at, a month ago. Not those in a list, or that were watched. */
 export function pruneCatalogue(db: LibraryDb, now = Date.now()) {
   return db.write(async (tx) => {
     const forgotten = await tx.run(
       "catalogue_titles",
       `DELETE FROM catalogue_titles WHERE refreshed_at < ? AND NOT EXISTS (
-         SELECT 1 FROM list_items i WHERE i.media_type = catalogue_titles.media_type AND i.tmdb_id = catalogue_titles.tmdb_id)`,
+         SELECT 1 FROM list_items i WHERE i.media_type = catalogue_titles.media_type AND i.tmdb_id = catalogue_titles.tmdb_id)
+       AND NOT iif(media_type = 'tv',
+         EXISTS (SELECT 1 FROM watched_episodes w WHERE w.show_id = catalogue_titles.tmdb_id),
+         EXISTS (SELECT 1 FROM watched_movies w WHERE w.tmdb_id = catalogue_titles.tmdb_id))`,
       [now - 30 * DAY],
     );
     if (forgotten === 0) return;

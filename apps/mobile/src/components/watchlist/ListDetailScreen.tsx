@@ -23,6 +23,7 @@ import { MediaCard } from "@/components/tmdb/MediaCard";
 import {
   setEpisodeWatchedMutation,
   setMovieWatchedMutation,
+  useListCounts,
   useMovies,
   useShowProgress,
 } from "@/data-access-layer/library/progress/queries";
@@ -45,8 +46,8 @@ import { formatAgoInline } from "@/lib/format-ago";
 import { useRegion } from "@/data-access-layer/library/settings/queries";
 import { t } from "@/locales/text";
 import type { MediaLike } from "@/types/unified-media";
-import { listSections, type ListRow, type ListSection } from "./list-sections";
-import { changedCount, countTitles, DEFAULT_LIST_VIEW, LIST_SORTS, viewList } from "./list-view-options";
+import { listSections, splitWatched, type ListRow, type ListSection } from "./list-sections";
+import { changedCount, countTitles, DEFAULT_LIST_VIEW, LIST_SORTS, listFacts, viewList } from "./list-view-options";
 import { ListNameDialog } from "./ListNameDialog";
 import { ListViewSheet } from "./ListViewSheet";
 import { WatchRow } from "./WatchRow";
@@ -82,6 +83,7 @@ export function ListDetailScreen({
   const router = useRouter();
   const db = useLibraryDb();
   const list = useWatchlists().find((other) => other.id === id);
+  const progress = useListCounts().get(id);
   const layout = useResponsiveListView({ key: "list_titles", minItemWidth: 100, initial: "list" });
   const { mutateAsync: rename } = useMutation(renameWatchlistMutation(db));
   const remove = useMutation(deleteWatchlistMutation(db));
@@ -131,7 +133,7 @@ export function ListDetailScreen({
                 {list.name}
               </Text>
               <Text numberOfLines={1} style={[styles.facts, { color: colors.onSurfaceVariant }]}>
-                {countTitles(list.count)}
+                {listFacts(list.count, progress)}
                 {list.last_added_at ? ` · ${t("lists.addedToAgo", { ago: formatAgoInline(list.last_added_at) })}` : ""}
               </Text>
             </>
@@ -235,7 +237,8 @@ function ListTitles({
   const [search, setSearch] = useState("");
   const [view, setView] = useState(DEFAULT_LIST_VIEW);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [doneOpen, setDoneOpen] = useState(false);
+  /** Null until somebody opens or closes what was watched. */
+  const [doneOpen, setDoneOpen] = useState<boolean | null>(null);
   const [lastChange, setLastChange] = useState<Undoable | null>(null);
   const { orientation, posterSize } = layout;
 
@@ -246,16 +249,15 @@ function ListTitles({
       if (item.media_type === "tv") return { item, type: "tv", progress: showById.get(item.id) };
       return { item, type: "movie", progress: movieById.get(item.id) };
     });
-    if (view.sort === "next") return listSections(rows);
-    return rows.length > 0 ? [{ title: "", data: rows, isDone: false }] : [];
+    return view.sort === "next" ? listSections(rows) : splitWatched(rows);
   }, [items, shows, movies, view, search]);
   const cards = useMemo(() => sections.flatMap((section) => section.data.map(({ item }) => item)), [sections]);
 
   const isSearching = search.trim() !== "";
   const narrowed = view.show !== "all" || isSearching;
   const sortLabel = LIST_SORTS.find((sort) => sort.value === view.sort)?.label;
-  // A search must not hide what it found.
-  const showDone = doneOpen || isSearching;
+  // A search must not hide what it found, and a list that is all watched must not look empty.
+  const showDone = isSearching || (doneOpen ?? sections.every((section) => section.isDone));
 
   const tick = (row: ListRow) => {
     const { title } = row.item;
@@ -383,7 +385,7 @@ function ListTitles({
               title={section.title}
               count={section.count}
               isOpen={section.isDone ? showDone : undefined}
-              onToggle={() => setDoneOpen(!doneOpen)}
+              onToggle={() => setDoneOpen(!showDone)}
             />
           )}
           stickySectionHeadersEnabled={false}

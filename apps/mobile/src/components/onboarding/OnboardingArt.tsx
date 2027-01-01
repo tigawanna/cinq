@@ -49,7 +49,7 @@ export function OnboardingArt({ step }: { step: OnboardingScreenName }) {
   }
 }
 
-const ICONS = { yours: "bookmark", tmdb: "key", trakt: "sync", alerts: "notifications_active" } as const;
+const ICONS = { list: "view_list", yours: "bookmark", tmdb: "key", trakt: "sync", alerts: "notifications_active" } as const;
 
 function Poster({ icon, label, isRaised = false }: { icon: AppIconName; label?: string; isRaised?: boolean }) {
   const { colors } = useAppTheme();

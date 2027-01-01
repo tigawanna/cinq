@@ -70,10 +70,13 @@ Trakt stays for what you watched.
 
 **Goal:** open Cinq and see what to watch next, on your own phone, with no account, also offline.
 
-- [x] Tabs: Discover, Lists, Calendar, Settings. The app opens on Discover (changed on 26 December 2026)
+- [x] Tabs: Discover, Lists, Tracked, Calendar, Settings. The app opens on Discover (Tracked added on 1 January 2027)
+- [x] Tracked: every show and movie you watched, by month, with a tick for the next episode. Ticking no longer puts a show
+      into a list. Empty, it offers to connect Trakt (1 January 2027)
+- [x] Each list says "3 of 12 watched", and has what you watched below the rest (1 January 2027)
 - [x] Shows: next episode, how many are left, tick it off from the list
 - [x] Inside a list: what is ready to watch, in theatres and coming up, with a tick and a button to remove a title
-- [x] Calendar: every season and movie you saved under the month it starts, with "Running now", "In theatres now" or
+- [x] Calendar: every season and movie you saved, and shows you are in the middle of, under the month it starts, with "Running now", "In theatres now" or
       the dates it aired. What ended more than 90 days ago opens on request. A season that comes back after a long break
       is under the month it returns, and an announced one without a date is at the end
 - [x] Episodes per season on the show's page, each with its own date
@@ -87,8 +90,8 @@ Trakt stays for what you watched.
 - [x] Dates are checked when the app opens. A background task helps between openings, but nothing relies on it
 - [x] The export file also carries what you watched
 - [x] What you watched is one row per season, with the episode numbers in it (26 December)
-- [x] An introduction at the first start: Discover, progress, the calendar and that Cinq needs no account, then the TMDB key,
-      Trakt and alerts. The button and the dots are at the bottom of every step. Each can be skipped, and it goes on where it was when Android closes the app. Who already has a key or a saved title never sees it (27 December)
+- [x] An introduction at the first start: make a first list, Discover, progress, the calendar and that Cinq needs no account, then
+      the TMDB key, Trakt and alerts. The button and the dots are at the bottom of every step. Each can be skipped, and it goes on where it was when Android closes the app. Who already has a key or a saved title never sees it (27 December)
 - [x] Every screen size, and turning the phone. On an unfolded phone or a tablet two screens fit side by side: lists and
       their titles, seasons and their episodes, shows and movies in the calendar (27 December)
 - [x] Turning or unfolding keeps the posters and your place in the list. See "Turning the screen" (27 December)
@@ -491,7 +494,6 @@ What we know:
 - Settings, Trakt, Connect: Cinq shows a code and opens Trakt's page with the code filled in. You approve it
   there. Import then reads the watchlist, favorites, lists, dropped shows and history, 250 rows at a time.
 - The rows have the same shape as the files in the ZIP, so the reader, the preview and the writing are shared.
-- Trakt also says whether a show has ended, so "Watching" is more exact than with the file.
 
 **How the sync works** (`library/trakt/sync.ts`)
 
@@ -517,9 +519,8 @@ What we know:
   Rows that look different are counted and left out.
 - Trakt's watchlist goes into the list Watchlist, favorites into Favorites, and each list becomes a list. Seasons and episodes
   in a list become their show.
-- Cinq only follows shows that are in a list. So shows you started go into a list "Watching", unless they are in a list
-  already or were dropped on Trakt. Finished ones only when they were watched in the last two years: the file doesn't say
-  whether a show will come back.
+- What you watched goes into Tracked, and into no list (since 1 January 2027; before, started shows went into a list "Watching").
+  Shows you dropped on Trakt and that are in no list get their alerts turned off.
 - It shows what will be added first, and never changes or removes anything. Importing twice adds nothing.
 - It is one transaction, 1,000 rows at a time. With Jazz 3,000 episodes took about half a minute on the phone. Not measured yet
   with SQLite.

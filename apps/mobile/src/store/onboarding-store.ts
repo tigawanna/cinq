@@ -4,7 +4,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { hasCinqServer } from "@/lib/env/client-env";
 
 /** What Cinq does. Can be skipped in one go. */
-export const FEATURE_STEPS = ["welcome", "discover", "progress", "calendar", "yours"] as const;
+export const FEATURE_STEPS = ["welcome", "list", "discover", "progress", "calendar", "yours"] as const;
 const ALL_SETUP_STEPS = ["tmdb", "trakt", "alerts"] as const;
 export type OnboardingStep = (typeof FEATURE_STEPS | typeof ALL_SETUP_STEPS)[number];
 /** What is worth setting up. With a Cinq server nobody needs a key of their own. */

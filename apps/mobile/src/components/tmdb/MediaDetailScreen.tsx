@@ -315,6 +315,7 @@ function FloatingHeader({
   const { top } = useSafeAreaInsets();
   const alerts = useTitleAlerts(type, id);
   const isSaved = useSavedIn(type, id).length > 0;
+  const isTracked = useLibrary().watchedEpisodes.has(id) && type === "tv";
   const barStyle = useAnimatedStyle(() => ({
     opacity: interpolate(scrollY.value, [backdrop - 60, backdrop], [0, 1], "clamp"),
   }));
@@ -343,7 +344,7 @@ function FloatingHeader({
       </Animated.View>
       {button(t("common.back"), "arrow_back", onBack)}
       <View style={styles.floatingButtons}>
-        {isSaved
+        {isSaved || isTracked
           ? button(
               alerts.isOn ? t("details.turnOffAlerts") : t("details.turnOnReleaseAlerts"),
               alerts.isOn ? "notifications_active" : "notifications_off",

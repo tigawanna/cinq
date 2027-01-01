@@ -1,5 +1,6 @@
 import type { MediaType } from "@cinq/tmdb";
 import type { WatchlistItem } from "@/data-access-layer/library/lists";
+import type { ListCount } from "@/data-access-layer/library/progress/progress-rows";
 import { t } from "@/locales/text";
 
 export const LIST_SORTS = [
@@ -24,6 +25,10 @@ export const changedCount = (view: ListView) =>
   Number(view.show !== DEFAULT_LIST_VIEW.show) + Number(view.sort !== DEFAULT_LIST_VIEW.sort);
 
 export const countTitles = (count: number) => t("common.titles", { count });
+
+/** "12 titles", and "3 of 12 watched" once you have started. */
+export const listFacts = (count: number, progress: Pick<ListCount, "watched"> | undefined) =>
+  progress?.watched ? t("lists.watchedOf", { watched: progress.watched, total: count }) : countTitles(count);
 
 /** Lower case and without accents, so "amelie" finds "Amélie". */
 const plain = (text: string) =>

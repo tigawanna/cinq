@@ -217,8 +217,6 @@ export async function readHistory(api: TraktApi, onRows?: (added: number) => voi
   const files = new Map<string, unknown[]>();
   files.set("hidden-progress-watched-1.json", (await read("/users/hidden/progress_watched?type=show")).rows);
   files.set("hidden-progress-watched-2.json", (await read("/users/hidden/dropped")).rows);
-  // Says how many episodes are out and whether a show has ended. The history is too long to ask that per row.
-  files.set("watched-shows.json", (await read("/sync/watched/shows?extended=full,noseasons")).rows);
   const history = await read("/sync/history");
   files.set("watched-history.json", history.rows);
   return { files, isComplete: history.isComplete };

@@ -4,9 +4,10 @@ import { BackupError } from "@/data-access-layer/library/backup/format";
 import { readLibrary } from "@/data-access-layer/library/library";
 import { DEFAULT_LIST_ID } from "@/data-access-layer/library/lists";
 import { storeTitle } from "@/data-access-layer/library/progress/catalogue-rows";
+import { readTrackedMovies, readTrackedShows } from "@/data-access-layer/library/progress/tracked";
 import { setEpisodeWatched } from "@/data-access-layer/library/progress/watched-rows";
 import { isEmptyPlan, planImport } from "@/data-access-layer/library/trakt/import";
-import { readTraktExport, WATCHING_LIST_ID } from "@/data-access-layer/library/trakt/read-export";
+import { readTraktExport } from "@/data-access-layer/library/trakt/read-export";
 import { mergeLibrary, toggleInList } from "@/data-access-layer/library/watchlist-rows";
 import { openPhone, type Phone } from "./fake-sqlite";
 
@@ -20,7 +21,7 @@ const NOW = Date.parse("2026-12-25T12:00:00.000Z");
 
 const ids = (tmdb: number | null) => ({ trakt: 1, slug: "x", imdb: "tt1", tmdb });
 const movie = (tmdb: number | null, title = `Movie ${tmdb}`) => ({ title, year: 2020, ids: ids(tmdb) });
-const show = (tmdb: number, aired_episodes?: number) => ({ title: `Show ${tmdb}`, year: 2020, ids: ids(tmdb), aired_episodes });
+const show = (tmdb: number) => ({ title: `Show ${tmdb}`, year: 2020, ids: ids(tmdb) });
 const listed = (rest: object) => ({ rank: 1, id: 1, listed_at: "2026-01-02T03:04:05.000Z", notes: null, ...rest });
 const watched = (tv: object, season: number, number: number, watched_at = "2026-11-01T20:00:00.000Z") => ({
   id: 1,
@@ -64,12 +65,12 @@ describe("reading the export", () => {
   it("reads a history in parts, and keeps the last time of what was watched twice", () => {
     const found = read({
       "watched-history-1.json": [
-        watched(show(5, 3), 1, 1, "2026-11-01T20:00:00.000Z"),
+        watched(show(5), 1, 1, "2026-11-01T20:00:00.000Z"),
         seen(movie(1), "2024-05-01T00:00:00.000Z"),
       ],
       "watched-history-2.json": [
-        watched(show(5, 3), 1, 1, "2020-11-01T20:00:00.000Z"),
-        watched(show(5, 3), 0, 1),
+        watched(show(5), 1, 1, "2020-11-01T20:00:00.000Z"),
+        watched(show(5), 0, 1),
         seen(movie(1), "2025-05-01T00:00:00.000Z"),
       ],
       "watched-movies.json": [
@@ -88,22 +89,22 @@ describe("reading the export", () => {
     ]);
   });
 
-  it("follows the shows that aren't finished, or were watched lately, but not the dropped ones", () => {
-    const old = "2019-01-01T00:00:00.000Z";
+  it("makes no list of what was watched, but keeps the names and which shows were dropped", () => {
     const found = read({
-      "watched-history.json": [
-        watched(show(1, 2), 1, 1, old),
-        watched(show(2, 1), 1, 1, old),
-        // A special is no episode: one is left.
-        watched(show(3, 1), 0, 1, old),
-        watched(show(4, 1), 1, 1),
-        watched(show(5, 9), 1, 1),
-        watched(show(6), 1, 1, old),
+      "watched-history.json": [watched(show(1), 1, 1), watched(show(5), 1, 1), seen(movie(2), "2024-05-01T00:00:00.000Z")],
+      "hidden-progress-watched.json": [
+        { hidden_at: "2019-01-01T00:00:00.000Z", type: "show", show: show(5) },
+        { hidden_at: "2019-01-01T00:00:00.000Z", type: "show", show: show(6) },
       ],
-      "hidden-progress-watched.json": [{ hidden_at: old, type: "show", show: show(5) }],
     });
-    expect(itemsOf(found, WATCHING_LIST_ID)).toEqual(["tv:1", "tv:3", "tv:4", "tv:6"]);
-    expect(found.data.watched_episodes).toHaveLength(6);
+    expect(found.data).toMatchObject({ lists: [], items: [] });
+    expect(found.data.names).toEqual([
+      { id: 1, media_type: "tv", title: "Show 1" },
+      { id: 5, media_type: "tv", title: "Show 5" },
+      { id: 2, media_type: "movie", title: "Movie 2" },
+    ]);
+    // Show 6 was never watched, so there is nothing to keep quiet about.
+    expect(found.data.muted_titles).toEqual([{ id: 5, media_type: "tv", muted_at: NOW }]);
   });
 
   it("counts what it can't use, and goes on", () => {
@@ -137,7 +138,7 @@ describe("adding it to Cinq", () => {
 
   const files = {
     "lists-watchlist.json": [listed({ type: "movie", movie: movie(1) })],
-    "watched-history.json": [watched(show(5, 3), 1, 1), watched(show(6, 3), 1, 1), seen(movie(2), "2024-05-01T00:00:00.000Z")],
+    "watched-history.json": [watched(show(5), 1, 1), watched(show(6), 1, 1), seen(movie(2), "2024-05-01T00:00:00.000Z")],
   };
   const plan = async () => planImport(await readLibrary(phone.db), read(files));
 
@@ -150,15 +151,20 @@ describe("adding it to Cinq", () => {
     await setEpisodeWatched({ db: phone.db, showId: 5, season: 1, episode: 1, watched: true });
 
     const first = await plan();
-    // Show 5 is in a list already.
-    expect(first.data.items.map((item) => item.key)).toEqual([`${DEFAULT_LIST_ID}/movie:1`, `${WATCHING_LIST_ID}/tv:6`]);
+    expect(first.data.items.map((item) => item.key)).toEqual([`${DEFAULT_LIST_ID}/movie:1`]);
     expect(first.data.watched_episodes.map((row) => row.show_id)).toEqual([6]);
-    expect(await mergeLibrary({ db: phone.db, incoming: first.data })).toMatchObject({ added: 2, watched: 2, skipped: 0 });
+    expect(await mergeLibrary({ db: phone.db, incoming: first.data })).toMatchObject({ added: 1, watched: 2, skipped: 0 });
     expect(isEmptyPlan(await plan())).toBe(true);
+
+    // What was watched has a name before TMDB is asked, and the lists are as they were.
+    const library = await readLibrary(phone.db);
+    expect(readTrackedShows(library).map((each) => [each.id, each.title])).toEqual([[5, "Show 5"], [6, "Show 6"]]);
+    expect(readTrackedMovies(library)).toMatchObject([{ id: 2, title: "Movie 2" }]);
+    expect(library.items.map((item) => item.id).sort()).toEqual([1, 5]);
   });
 
   it("adds a long history, and nothing of it when that was stopped", async () => {
-    const history = Array.from({ length: 2300 }, (_, i) => watched(show(1 + Math.floor(i / 100), 200), 1 + (Math.floor(i / 10) % 10), 1 + (i % 10)));
+    const history = Array.from({ length: 2300 }, (_, i) => watched(show(1 + Math.floor(i / 100)), 1 + (Math.floor(i / 10) % 10), 1 + (i % 10)));
     const all = { "watched-history.json": history, "lists-watchlist.json": [listed({ type: "movie", movie: movie(1) })] };
     const planned = async () => planImport(await readLibrary(phone.db), read(all));
     const stopped = mergeLibrary({
@@ -170,7 +176,7 @@ describe("adding it to Cinq", () => {
     });
     await expect(stopped).rejects.toThrow("stopped");
     const left = (await planned()).data;
-    expect(left.items).toHaveLength(24);
+    expect(left.items).toHaveLength(1);
     expect(left.watched_episodes).toHaveLength(2300);
 
     const progress: number[] = [];

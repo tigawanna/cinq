@@ -16,7 +16,7 @@ import {
   readEpisodes,
   readMovie,
   readMovies,
-  readReadyCounts,
+  readListCounts,
   readSeason,
   readSeasonRuns,
   readSeasons,
@@ -24,6 +24,7 @@ import {
   readShowProgress,
 } from "./progress-rows";
 import { loadMissingSeasons, loadSeason, refreshCatalogue, saveOpenedTitle } from "./refresh-catalogue";
+import { readTrackedMovies, readTrackedShows } from "./tracked";
 import { setEpisodeWatched, setMovieWatched, setSeasonWatched, setTitleMuted, setWatchedUpTo } from "./watched-rows";
 
 /** The shows of one list, with where you are in them. */
@@ -33,7 +34,25 @@ export function useShowProgress(listId: string) {
   return useMemo(() => readShowProgress(library, today, listId), [library, today, listId]);
 }
 
-/** The seasons of every saved show, for the calendar. */
+/** What you watched, the last one first. */
+export function useTrackedShows() {
+  const library = useLibrary();
+  return useMemo(() => readTrackedShows(library), [library]);
+}
+
+export function useTrackedMovies() {
+  const library = useLibrary();
+  return useMemo(() => readTrackedMovies(library), [library]);
+}
+
+/** Where you are in one show. Undefined until its details are on this phone. */
+export function useProgressOf(showId: number) {
+  const library = useLibrary();
+  const today = useToday();
+  return useMemo(() => readShow(library, showId, today), [library, showId, today]);
+}
+
+/** The seasons of the shows in your lists and those you are in the middle of, for the calendar. */
 export function useSeasonRuns() {
   const library = useLibrary();
   const today = useToday();
@@ -53,11 +72,11 @@ export function useMovies(listId?: string) {
   return useMemo(() => readMovies(library, today, listId), [library, today, listId]);
 }
 
-/** What you can watch now, per list. */
-export function useReadyCounts() {
+/** What you can watch now and what you are done with, per list. */
+export function useListCounts() {
   const library = useLibrary();
   const today = useToday();
-  return useMemo(() => readReadyCounts(library, today), [library, today]);
+  return useMemo(() => readListCounts(library, today), [library, today]);
 }
 
 /** One movie that was opened or saved before; undefined until its details are on this phone. */
@@ -93,10 +112,11 @@ export function useSeason(showId: number, season: number) {
 
 export const useIsMuted = (type: MediaType, id: number) => useLibrary().muted.has(titleKey(type, id));
 
-/** Keeps the dates of saved titles up to date while the app is open. Renders nothing. */
+/** Keeps the dates of your lists and of what you track up to date while the app is open. Renders nothing. */
 export function CatalogueRefresher() {
   const db = useLibraryDb();
-  const { items } = useLibrary();
+  const { items, watchedEpisodes, watchedMovies } = useLibrary();
+  const tracked = watchedEpisodes.size + watchedMovies.size;
   const region = useRegion();
   const refreshRef = useRef<() => void>(undefined);
 
@@ -126,8 +146,8 @@ export function CatalogueRefresher() {
     };
   }, [db]);
 
-  // At the start, when a title was saved, and when another country was chosen. Below the effect above, which sets the ref.
-  useEffect(() => refreshRef.current?.(), [db, items, region]);
+  // At the start, when a title was saved or tracked, and when another country was chosen. Below the effect above, which sets the ref.
+  useEffect(() => refreshRef.current?.(), [db, items, tracked, region]);
   return null;
 }
 
