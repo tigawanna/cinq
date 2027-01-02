@@ -4,6 +4,7 @@ import {
   EmailAuthProvider,
   getIdToken,
   reauthenticateWithCredential,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
@@ -43,6 +44,11 @@ export async function signUpWithEmail(input: {
     await updateProfile(credential.user, { displayName: input.displayName.trim() });
   }
   return credential.user;
+}
+
+/** Firebase sends the email. It doesn't say whether there is such an account. */
+export async function sendPasswordReset(email: string) {
+  await sendPasswordResetEmail(requireAuth(), email.trim());
 }
 
 export async function signOutUser() {

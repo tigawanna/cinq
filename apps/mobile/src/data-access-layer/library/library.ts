@@ -14,6 +14,8 @@ export interface Library {
   lists: Watchlist[];
   /** Newest first. */
   items: WatchlistItem[];
+  /** What the lists say about a title, by `titleKey`. Your other phones may have watched more than this one knows. */
+  listStatus: ReadonlyMap<string, { status: "watching" | "watched"; status_at: number }>;
   /** Per show, by `episodeKey`. */
   watchedEpisodes: ReadonlyMap<number, ReadonlyMap<string, WatchedEpisode>>;
   /** When each movie was watched. */
@@ -40,6 +42,16 @@ export const toItems = (rows: readonly ItemRow[]): Library["items"] =>
       return { key: watchlistKey(media_type, id, list_id), list_id, id, media_type, ...facts, added_at };
     })
     .sort((a, b) => b.added_at - a.added_at);
+
+export function toListStatus(rows: readonly ItemRow[]): Library["listStatus"] {
+  const statuses = new Map<string, { status: "watching" | "watched"; status_at: number }>();
+  for (const { media_type, tmdb_id, status, status_at } of rows) {
+    const key = titleKey(media_type, tmdb_id);
+    // In several lists: the one that knows most.
+    if (status !== null && statuses.get(key)?.status !== "watched") statuses.set(key, { status, status_at: status_at ?? 0 });
+  }
+  return statuses;
+}
 
 export function toWatchedEpisodes(rows: readonly EpisodeRow[]): Library["watchedEpisodes"] {
   const shows = new Map<number, Map<string, WatchedEpisode>>();
@@ -88,6 +100,7 @@ export async function readLibrary(db: Reader): Promise<Library> {
   return {
     lists: toLists(lists),
     items: toItems(items),
+    listStatus: toListStatus(items),
     watchedEpisodes: toWatchedEpisodes(episodes),
     watchedMovies: toWatchedMovies(movies),
     muted: toMuted(muted),
@@ -117,6 +130,10 @@ function namesOf({ items, names, titles, watchedEpisodes, watchedMovies }: Libra
   };
   return [...[...watchedEpisodes.keys()].flatMap(name("tv")), ...[...watchedMovies.keys()].flatMap(name("movie"))];
 }
+
+/** On this phone, or on another one that said so in a list. */
+export const isMovieWatched = ({ listStatus, watchedMovies }: Library, id: number) =>
+  watchedMovies.has(id) || listStatus.get(titleKey("movie", id))?.status === "watched";
 
 /** The copy of a title in one of the lists, if it is in any. */
 export const savedTitle = ({ items }: Library, type: MediaType, id: number) =>

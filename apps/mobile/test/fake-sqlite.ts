@@ -53,15 +53,16 @@ const noServer: SyncTransport = {
 export async function openPhone(transport = noServer) {
   const folder = mkdtempSync(join(tmpdir(), "cinq-"));
   const openSqlite = fakeExpoSqlite(folder);
-  const open = () => openLibraryDb({ fileName: "library.db", openSqlite, transport });
+  const open = (options?: { joinsAccount: boolean }) =>
+    openLibraryDb({ fileName: "library.db", openSqlite, transport, ...options });
   const phone = {
     db: await open(),
     /** Looks at the file past the app. */
     sqlite: openSqlite("library.db"),
     /** Closes the app and opens it again. */
-    restart: async () => {
+    restart: async (options?: { joinsAccount: boolean }) => {
       await phone.db.close();
-      phone.db = await open();
+      phone.db = await open(options);
     },
     close: async () => {
       await phone.db.close();

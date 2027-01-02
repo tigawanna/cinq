@@ -110,6 +110,7 @@ one person can write in the list of another.
 | `GET /v1/lists/:uid/:listId?after=`   | One list, or what changed in it. A public one needs no account |
 | `PUT /v1/lists/:uid/:listId/read`     | You have seen it up to here, or pin it                         |
 | `/v1/friends`, `/v1/friends/invites`  | Your friends, invites (one person, 7 days), stop being friends |
+| `PUT /v1/account`                     | Starts your account, before lists of another one move to it    |
 | `DELETE /v1/account`                  | Deletes everything we have of you                              |
 
 ### When two phones disagree
@@ -120,11 +121,22 @@ one person can write in the list of another.
 - **Clocks may be wrong.** A change made on our newest version always counts. A time in the future becomes now.
 - **Sending twice does nothing.**
 - **A phone belongs to one library.** After another person signs in, or the account was deleted, it stops and sends nothing.
+  Cinq then asks: add these lists to your account, or start this phone again with the lists that are in your account.
+- **Signing out keeps the lists on the phone,** and so does deleting the account. They only stop syncing.
+
+### What you watched, on a phone without Trakt
+
+Only the status of a title is in the lists. The other phone shows a movie as watched and a show as finished with that, in the
+lists and the calendar, but not in Tracked and not per episode.
+
+- Untick a movie on one phone, and it is unticked on the others too.
+- A phone that knows more wins. Tick one episode on a phone without the history, and the next sync of the phone that has it makes the
+  show finished again.
 
 ## What the simulation showed
 
 `apps/mobile/test/sync` starts the real Worker in Cloudflare's own runtime with a local D1, and opens phones that run the
-app's own code. It covers 17 cases for one person with several phones, 13 for friends and privacy, and a random test: three phones
+app's own code. It covers 17 cases for one person with several phones, 9 for signing in and other accounts, 13 for friends and privacy, and a random test: three phones
 with wrong clocks do 120 things each run, lose their connection and lose answers. After that all phones, the server and a friend who
 only asked for what was new must have exactly the same. About 150 of those runs were done.
 
@@ -153,10 +165,9 @@ phones keep what they have to send. There is no bill.
 - **The model holds.** I would build on it as it is.
 - **Get more than 50 at a time.** With 500 a second phone needs 3 requests instead of 21. The server allows it already
   (`limit=500`). Sending stays at 50.
-- **A second phone without Trakt knows less.** Tick one episode there, and a show you had finished goes back to "watching" in your
-  lists. So ask for Trakt at the moment someone signs in on a second phone.
-- **A change that is refused stays on that phone,** and nobody hears about it. It only happens to rows that our own app can't make,
-  such as a name of over 200 characters, but the account screen should say so.
+- **A second phone without Trakt knows less.** See "What you watched, on a phone without Trakt". So the account card asks for it.
+- **A change that is refused stays on that phone,** and the account card says how many there are. It only happens to rows that our
+  own app can't make, such as a name of over 200 characters.
 
 **Not known yet:** how fast this is on a phone and on a real network, and whether 50 changes stay within the 10 ms of
 computing time that the free plan gives each request. A local Worker doesn't enforce that.
@@ -190,7 +201,7 @@ It is a good fit for friends' lists, which are a copy of what the server has and
 
 ## The screens
 
-Step 1 is built, the rest isn't. The tabs are **Discover, Lists, Tracked, Calendar, Settings**. Five is the most that Material
+Steps 1 and 2 are built, the rest isn't. The tabs are **Discover, Lists, Tracked, Calendar, Settings**. Five is the most that Material
 advises, so friends go inside Lists.
 
 | Screen                     | What it is                                                                                                       | Step |
@@ -201,7 +212,7 @@ advises, so friends go inside Lists.
 | **Trakt** (changes)        | An import fills Tracked, and no longer makes a "Watching" list                                                   | 1    |
 | **Introduction** (changes) | Starts with making a list. Trakt comes after it                                                                  | 1    |
 | **Account** (changes)      | Sign in to have your lists on all your phones. Shows when they were last synced, and what couldn't be sent        | 2    |
-| **Other account** (new)    | The lists on this phone belong to someone else: sign back in, or start this phone again with the new account     | 2    |
+| **Other account** (new)    | The lists on this phone belong to someone else: add them to this account, start again with its lists, or sign out | 2    |
 | **Sharing** (new sheet)    | On a list: only me, friends, or anyone with the link. And "show what I have watched", off at first                | 3    |
 | **Lists, "Friends"** (new) | Friends' lists with how many changes, pinned ones first. No titles yet. Empty: invite a friend                   | 3    |
 | **A friend's list** (new)  | Read only. What is new is marked. Pin it, or add a title to a list of your own                                   | 3    |
@@ -215,7 +226,16 @@ advises, so friends go inside Lists.
 - [x] **SQLite in, Jazz out, the server and its simulation.** Not tried on a phone yet.
 - [x] **1. Lists first:** the Tracked tab and the other screens of step 1 (1 January 2027). Needs no server. Seen in the
       simulator with a stand-in for SQLite, not on a phone yet.
-- [ ] **2. Accounts:** deploy the Worker, sign in, and your lists on all your phones.
+- [x] **2. Accounts, built:** signing in, your lists on all your phones, another account on the same phone, a forgotten password
+      (2 January 2027). Tried in the simulator with the local server and made-up people. It syncs while Cinq is open, not in the
+      background. `EXPO_PUBLIC_ACCOUNTS` keeps it hidden in every build.
+- [ ] **2. Accounts, live.** In this order:
+  - [ ] Check in the Firebase console that signing in with email and password is on. Register `com.tigawanna.cinq.development` there
+        to try it in a development build.
+  - [ ] Two real phones with real sign-ins.
+  - [ ] The website, the privacy policy and Play's data safety form say there is no Cinq account. Change them first. Play also asks
+        for a web page where people can have their account deleted.
+  - [ ] Deploy the Worker with D1, then set `EXPO_PUBLIC_ACCOUNTS` for the builds.
 - [ ] **3. Friends:** sharing, invites, the overview, pins.
 - [ ] **4. Public lists** on the web.
 

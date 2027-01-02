@@ -3,13 +3,10 @@ import { takeOldSettings } from "@/data-access-layer/library/settings/old-settin
 import {
   changeSettings,
   DEFAULT_SETTINGS,
-  keepOwnSettings,
   phoneRegion,
   readRegion,
   readSettings,
-  shareSettings,
 } from "@/data-access-layer/library/settings/settings-rows";
-import { useOwnSettings } from "@/store/own-settings-store";
 import { openPhone, type Phone } from "./fake-sqlite";
 
 const storage = vi.hoisted(
@@ -29,7 +26,6 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
 
 let phone: Phone;
 beforeEach(async () => {
-  useOwnSettings.setState({ phone: null });
   phone = await openPhone();
 });
 afterEach(() => phone.close());
@@ -59,21 +55,6 @@ it("keeps your own text for sharing, until you go back to Cinq's", async () => {
   expect(await readSettings(phone.db)).toMatchObject({ shareText: "Watching {title}", accent: "teal" });
   await changeSettings({ db: phone.db, change: { shareText: null } });
   expect(await readSettings(phone.db)).toMatchObject({ shareText: null, accent: "teal" });
-});
-
-it("lets a phone have its own settings, and go back", async () => {
-  await changeSettings({ db: phone.db, change: { accent: "teal", region: "KE" } });
-  await keepOwnSettings({ db: phone.db, phone: "this-phone" });
-  expect(await readSettings(phone.db)).toMatchObject({ accent: "teal", region: "KE" });
-  await changeSettings({ db: phone.db, change: { accent: "blue" } });
-  expect(await readSettings(phone.db)).toMatchObject({ accent: "blue", region: "KE" });
-  // What another phone of the same account sees.
-  useOwnSettings.setState({ phone: null });
-  expect(await readSettings(phone.db)).toMatchObject({ accent: "teal" });
-  useOwnSettings.setState({ phone: "this-phone" });
-  await shareSettings({ db: phone.db });
-  expect(await readSettings(phone.db)).toMatchObject({ accent: "teal" });
-  expect(await rows()).toHaveLength(1);
 });
 
 it("takes the settings of an older version along, but not over newer ones", async () => {

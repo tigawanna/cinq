@@ -13,7 +13,7 @@ Trakt already keeps. Until we know how Cinq earns money, as much as possible sta
 | Phase | What                                                              | State                                                |
 | ----- | ----------------------------------------------------------------- | ---------------------------------------------------- |
 | 1     | The basics: lists, show progress, calendar, release dates, alerts | built. **Now: the first release on Google Play**     |
-| 2     | Your account: the same Cinq on all your phones                    | built, **on hold** until there is a server           |
+| 2     | Your account: the same Cinq on all your phones                    | built for lists, on our own server. Not live         |
 | 3     | Trakt: import, and the only sync                                  | built. The sync still has to run with a real account |
 | 4     | Rating, kept in Trakt too                                         | researched, next                                     |
 | 5     | Sharing and community                                             | permissions built and tested, needs a server         |
@@ -34,8 +34,8 @@ hold) and 3, the website, and what Google Play asks for. Nothing of it is in `ma
 7. **Phase 4: ratings**, which also go to Trakt.
 8. **Accounts and sharing**, in the order of [DATA-MODEL.md](DATA-MODEL.md).
 
-Phase 2 waits. Don't deploy the whole server (`apps/api/wrangler.jsonc`) or set `EXPO_PUBLIC_ACCOUNTS`: without that the app
-doesn't offer accounts.
+Accounts are built but not live. What has to happen first is step 2 in [DATA-MODEL.md](DATA-MODEL.md). Until then, don't deploy the
+whole server (`apps/api/wrangler.jsonc`) or set `EXPO_PUBLIC_ACCOUNTS`: without that the app doesn't offer accounts.
 
 **The beta uses our TMDB server** (31 December 2026), so testers don't need a key of their own. It is a second, smaller worker,
 `cinq-tmdb`, with only the TMDB proxy (`apps/api/wrangler.tmdb.jsonc`, `pnpm --filter @cinq/api run deploy:tmdb`). It fits
@@ -397,8 +397,9 @@ real requests.
 
 ## Phase 2: your account, the same Cinq on all your phones
 
-**On hold since 25 December 2026.** Trakt is the only sync for now. The code stays and is tested, and the app hides it while
-it has no server address. Before it is used again: decide what still belongs in it, because what was watched is in Trakt.
+**Replaced on 2 January 2027** by step 2 in [DATA-MODEL.md](DATA-MODEL.md): only the lists are in your account, on a plain Worker.
+What was watched stays in Trakt, settings stay on the phone, and signing out keeps the lists there. What follows is how it was
+with Jazz.
 
 ### From phone to phone, without a server
 

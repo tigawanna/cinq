@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { ReleaseAlerts } from "@/components/alerts/ReleaseAlerts";
+import { OtherAccountPrompt } from "@/components/auth/OtherAccountScreen";
 import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
 import { PosterFlights } from "@/components/shared/transitions/PosterFlights";
 import { SafeSides } from "@/components/shared/ui/SafeSides";
@@ -9,6 +10,7 @@ import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
 import { LoadingScreen } from "@/components/state-screens/LoadingScreen";
 import { StartupScreen } from "@/components/state-screens/StartupScreen";
 import { QuickAdd } from "@/components/watchlist/quick-add/QuickAdd";
+import { AccountSync } from "@/data-access-layer/library/account/queries";
 import { CatalogueRefresher } from "@/data-access-layer/library/progress/queries";
 import { LibraryProvider, useSettings } from "@/data-access-layer/library/provider";
 import { TraktSync } from "@/data-access-layer/library/trakt/queries";
@@ -113,10 +115,12 @@ export default function ContainerLayout() {
               <PosterFlights />
               <QuickAdd />
               <ReleaseAlerts />
+              <OtherAccountPrompt />
             </OnboardingGate>
             {/* These also run during the introduction, where an import from Trakt can start. */}
             <CatalogueRefresher />
             <TraktSync />
+            <AccountSync />
             <OnMount run={onMounted} />
           </>
         ) : null}

@@ -1,15 +1,23 @@
-import { apiDelete } from "@/data-access-layer/api/client";
-import { confirmPassword, deleteCurrentUser } from "@/data-access-layer/auth/auth-api";
+import { apiDelete, apiPut } from "@/data-access-layer/api/client";
+import { confirmPassword, deleteCurrentUser, signOutUser } from "@/data-access-layer/auth/auth-api";
+import { clearAccountProblem, forgetAccount } from "@/store/account-store";
 
 /**
- * Accounts are off in every build (`hasAccounts`). Our server can keep the lists of
- * an account, and nothing sends them yet: step 2 in `DATA-MODEL.md`. Until then the lists on the phone
- * stay as they are when someone signs in or out.
+ * An account only has a copy of the lists. Everything on the phone works without it, so signing out or deleting the
+ * account leaves the phone as it is. It only stops syncing.
  */
+export async function signOut() {
+  await signOutUser();
+  clearAccountProblem();
+}
 
-/** Deletes the account, here and on the server. */
+/** Before this account gets lists that were synced with another one: the server has to know it. */
+export const prepareAccount = () => apiPut<void>("/v1/account");
+
+/** Deletes the account and what it has, on the server. Trying again after it failed halfway is fine. */
 export async function deleteAccount(password: string) {
   await confirmPassword(password);
   await apiDelete("/v1/account");
   await deleteCurrentUser();
+  forgetAccount();
 }

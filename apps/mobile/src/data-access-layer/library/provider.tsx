@@ -1,16 +1,17 @@
 import { useLiveQuery } from "@tanstack/react-db";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { useOwnSettings } from "@/store/own-settings-store";
 import { createLibraryCollections, type LibraryCollections } from "./database/collections";
 import type { LibraryDb } from "./database/database";
-import { openLibrary } from "./database/open-library";
-import { toItems, toLists, toMuted, toNames, toSeasons, toTitles, toWatchedEpisodes, toWatchedMovies, type Library } from "./library";
+import { openLibrary, reopenLibrary, type Reopening } from "./database/open-library";
+import { toItems, toLists, toListStatus, toMuted, toNames, toSeasons, toTitles, toWatchedEpisodes, toWatchedMovies, type Library } from "./library";
 import { groupByTitle, SavedTitlesContext } from "./saved-titles";
 import { toSettings, type Settings } from "./settings/settings-rows";
 
 interface OpenLibrary {
   db: LibraryDb;
   collections: LibraryCollections;
+  /** Starts all screens again, on the library as it is for another account. */
+  reopen: (how: Reopening) => void;
 }
 
 const OpenLibraryContext = createContext<OpenLibrary | null>(null);
@@ -29,19 +30,25 @@ const toError = (error: unknown) => (error instanceof Error ? error : new Error(
 
 /** Opens the library and renders `children` as soon as everything in it can be read. */
 export function LibraryProvider({ children, fallback, errorFallback }: LibraryProviderProps) {
-  const [attempt, setAttempt] = useState(0);
+  // A new one each time it has to be opened.
+  const [attempt, setAttempt] = useState<{ how?: Reopening }>({});
   const [open, setOpen] = useState<OpenLibrary | null>(null);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
     let isOver = false;
     let collections: LibraryCollections | undefined;
-    openLibrary()
+    // Screens are gone by now: this runs after the fallback took their place.
+    (attempt.how ? reopenLibrary(attempt.how) : openLibrary())
       .then(async (db) => {
         if (isOver) return;
         collections = createLibraryCollections(db);
         await Promise.all(Object.values(collections).map((collection) => collection.preload()));
-        if (!isOver) setOpen({ db, collections });
+        const reopen = (how: Reopening) => {
+          setOpen(null);
+          setAttempt({ how });
+        };
+        if (!isOver) setOpen({ db, collections, reopen });
       })
       .catch((reason: unknown) => {
         if (!isOver) setError(toError(reason));
@@ -54,7 +61,7 @@ export function LibraryProvider({ children, fallback, errorFallback }: LibraryPr
     };
   }, [attempt]);
 
-  if (error) return errorFallback({ error, retry: () => setAttempt((count) => count + 1) });
+  if (error) return errorFallback({ error, retry: () => setAttempt({}) });
   if (!open) return fallback;
   return (
     <OpenLibraryContext value={open}>
@@ -76,23 +83,23 @@ function LibraryReader({ collections, children }: { collections: LibraryCollecti
   const titleRows = useLiveQuery(collections.catalogue_titles).data;
   const seasonRows = useLiveQuery(collections.catalogue_seasons).data;
   const settingsRows = useLiveQuery(collections.settings).data;
-  const phone = useOwnSettings((s) => s.phone);
 
   // One by one, so that a watched episode doesn't make the lists look changed.
   const ownLists = useMemo(() => toLists(lists), [lists]);
   const items = useMemo(() => toItems(itemRows), [itemRows]);
   const watchedEpisodes = useMemo(() => toWatchedEpisodes(episodes), [episodes]);
   const watchedMovies = useMemo(() => toWatchedMovies(movies), [movies]);
+  const listStatus = useMemo(() => toListStatus(itemRows), [itemRows]);
   const muted = useMemo(() => toMuted(mutedRows), [mutedRows]);
   const names = useMemo(() => toNames(titleRows), [titleRows]);
   const titles = useMemo(() => toTitles(titleRows), [titleRows]);
   const seasons = useMemo(() => toSeasons(seasonRows), [seasonRows]);
 
   const library = useMemo<Library>(
-    () => ({ lists: ownLists, items, watchedEpisodes, watchedMovies, muted, names, titles, seasons }),
-    [ownLists, items, watchedEpisodes, watchedMovies, muted, names, titles, seasons],
+    () => ({ lists: ownLists, items, listStatus, watchedEpisodes, watchedMovies, muted, names, titles, seasons }),
+    [ownLists, items, listStatus, watchedEpisodes, watchedMovies, muted, names, titles, seasons],
   );
-  const settings = useMemo(() => toSettings(settingsRows, phone), [settingsRows, phone]);
+  const settings = useMemo(() => toSettings(settingsRows), [settingsRows]);
   const saved = useMemo(() => groupByTitle(items), [items]);
 
   return (
@@ -126,6 +133,9 @@ function useOpenLibrary() {
 
 /** For writing. Always the same one. */
 export const useLibraryDb = (): LibraryDb => useOpenLibrary().db;
+
+/** For lists of another account, see `Reopening`. */
+export const useReopenLibrary = () => useOpenLibrary().reopen;
 
 /** The tables themselves, for a `useLiveQuery` on rows that `useLibrary` leaves out. */
 export const useLibraryCollections = (): LibraryCollections => useOpenLibrary().collections;

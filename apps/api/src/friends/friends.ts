@@ -20,6 +20,9 @@ const putUser = (db: SqlDatabaseLike, user: AuthUser) =>
     .prepare("INSERT INTO users VALUES (?, ?, ?, 0) ON CONFLICT DO UPDATE SET name = excluded.name")
     .bind(user.uid, displayName(user), crypto.randomUUID());
 
+/** Starts an account without a change to store. */
+export const createAccount = (db: SqlDatabaseLike, user: AuthUser) => db.batch([putUser(db, user)]);
+
 /** Each code is for one person. */
 export async function createInvite(db: SqlDatabaseLike, user: AuthUser): Promise<FriendInvite> {
   const code = newCode();

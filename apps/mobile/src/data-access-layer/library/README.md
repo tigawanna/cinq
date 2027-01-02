@@ -4,13 +4,14 @@ Everything Cinq keeps on the phone is in **SQLite** (`expo-sqlite` with `event-s
 what TMDB said about those titles. There is no other store and no copy. The model, and what comes next, is in
 [DATA-MODEL.md](../../../../../DATA-MODEL.md).
 
-Nothing leaves the phone, except what was watched, to people's own Trakt.
+Nothing leaves the phone, except what was watched, to people's own Trakt, and the lists of who signs in, to our server.
+No build offers signing in yet.
 
 ```
 database/             tables.ts (the schema and its migrations), database.ts (reading, and one write at a time),
                       collections.ts (each table as a TanStack DB collection), open-library.ts
-sync/                 sends the lists to our server. Nothing starts it while accounts are off
-account/              deleting an account. Accounts are off in every build
+sync/                 the connection between the lists and our server
+account/              when to sync and what to do with the result (sync-lists.ts, queries.tsx), signing out, deleting an account
 settings/             theme, accent and country
 provider.tsx          opens the library and reads everything: `useLibrary` to read, `useLibraryDb` to write
 library.ts            rows to the shape the app reads (`Library`), and `readLibrary` for outside React

@@ -36,12 +36,12 @@ export async function createWorld() {
     const requests: { path: string; status: number; cost: Cost }[] = [];
 
     async function call<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
-      if (!settings.online) throw new TypeError("Network request failed");
+      if (!settings.online) throw new ApiError({ status: 0, code: "network_error", message: "Network request failed" });
       const answer = await server.request(path, { ...options, token: settings.token });
       requests.push({ path: `${options.method ?? "GET"} ${path.split("?")[0]}`, status: answer.status, cost: answer.cost });
       if (options.method === "POST" && settings.loseAnswers > 0) {
         settings.loseAnswers -= 1;
-        throw new TypeError("Network request failed");
+        throw new ApiError({ status: 0, code: "network_error", message: "Network request failed" });
       }
       if (answer.status < 300) return answer.body as T;
       const { error } = answer.body as { error: { code: string; message: string } };
@@ -60,24 +60,33 @@ export async function createWorld() {
       }),
     );
     phones.push(opened);
-    const { db } = opened;
 
     return {
       uid,
-      db,
+      get db() {
+        return opened.db;
+      },
       settings,
       requests,
       call,
       async sync() {
-        const result = await db.events.sync();
+        const result = await opened.db.events.sync();
         if (result.pushError) throw result.pushError;
         return result;
       },
-      lists: () => db.rows("lists").then((rows) => rows.sort((a, b) => a.id.localeCompare(b.id))),
-      items: () => db.rows("list_items").then((rows) => rows.sort((a, b) => a.key.localeCompare(b.key))),
+      lists: () => opened.db.rows("lists").then((rows) => rows.sort((a, b) => a.id.localeCompare(b.id))),
+      items: () => opened.db.rows("list_items").then((rows) => rows.sort((a, b) => a.key.localeCompare(b.key))),
+      /** Someone else signs in on this phone. `joins`: and wants to have the lists that are on it. */
+      async signIn(other: string, { joins = false } = {}) {
+        settings.token = await server.signIn(other);
+        if (!joins) return;
+        // As `OtherAccountScreen` does.
+        await call("/v1/account", { method: "PUT" });
+        await opened.restart({ joinsAccount: true });
+      },
       /** What the settings of a list will do. */
       share: (id: string, { visibility, show_status }: Partial<Pick<ListRow, "visibility" | "show_status">>) =>
-        db.write((tx) =>
+        opened.db.write((tx) =>
           tx.run("lists", "UPDATE lists SET visibility = ifnull(?, visibility), show_status = ifnull(?, show_status) WHERE id = ?", [
             visibility ?? null,
             show_status === undefined ? null : Number(show_status),

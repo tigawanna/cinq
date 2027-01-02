@@ -6,7 +6,7 @@ const envSchema = z.object({
    * gets everything from TMDB with the user's own key. `pnpm dev` fills it in.
    */
   EXPO_PUBLIC_API_URL: z.string().optional(),
-  /** "1" when that server keeps accounts. None does now: see step 4 in `DATA-MODEL.md`. */
+  /** "1" when that server keeps accounts. Only the one on your own computer does: see step 2 in `DATA-MODEL.md`. */
   EXPO_PUBLIC_ACCOUNTS: z.string().optional(),
 });
 

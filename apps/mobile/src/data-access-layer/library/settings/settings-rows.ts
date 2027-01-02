@@ -1,5 +1,4 @@
 import type { AccentId } from "@/hooks/theme/brand";
-import { ownSettingsReady, useOwnSettings } from "@/store/own-settings-store";
 import type { LibraryDb, Reader } from "../database/database";
 import type { SettingsRow } from "../database/tables";
 
@@ -23,12 +22,11 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = { appearance: "system", dynamicColor: true, accent: "cinq", region: null, shareText: null };
 
-/** The `phone` of the settings for all phones. */
-const ALL_PHONES = "";
+/** There is one row. The column is from when a phone could have its own settings next to those of an account. */
+const PHONE = "";
 
-/** The settings of this phone: its own if it has them, else the ones for all phones. */
-export function toSettings(rows: readonly SettingsRow[], phone: string | null): Settings {
-  const row = rows.find((each) => each.phone === phone) ?? rows.find((each) => each.phone === ALL_PHONES);
+export function toSettings(rows: readonly SettingsRow[]): Settings {
+  const row = rows.find((each) => each.phone === PHONE);
   if (!row) return DEFAULT_SETTINGS;
   // An accent of a newer version falls back to the brand in `accentById`.
   return {
@@ -41,38 +39,13 @@ export function toSettings(rows: readonly SettingsRow[], phone: string | null): 
 }
 
 /** Outside React. Screens get them from `useSettings`. */
-export async function readSettings(reader: Reader): Promise<Settings> {
-  await ownSettingsReady;
-  return toSettings(await reader.rows("settings"), useOwnSettings.getState().phone);
-}
+export const readSettings = async (reader: Reader): Promise<Settings> => toSettings(await reader.rows("settings"));
 
-function save(db: LibraryDb, phone: string | null, change: Partial<Settings>) {
-  return db.write(async (tx) => {
-    const settings = { ...toSettings(await tx.rows("settings"), phone), ...change };
-    const { dynamicColor: dynamic_color, shareText: share_text, ...rest } = settings;
-    await tx.put("settings", [{ phone: phone ?? ALL_PHONES, ...rest, dynamic_color, share_text }]);
+export const changeSettings = ({ db, change }: { db: LibraryDb; change: Partial<Settings> }) =>
+  db.write(async (tx) => {
+    const { dynamicColor: dynamic_color, shareText: share_text, ...rest } = { ...(await readSettings(tx)), ...change };
+    await tx.put("settings", [{ phone: PHONE, ...rest, dynamic_color, share_text }]);
   });
-}
-
-export async function changeSettings({ db, change }: { db: LibraryDb; change: Partial<Settings> }) {
-  await ownSettingsReady;
-  await save(db, useOwnSettings.getState().phone, change);
-}
-
-/** Gives this phone its own settings, starting with the ones it has now. */
-export async function keepOwnSettings({ db, phone }: { db: LibraryDb; phone: string }) {
-  await save(db, phone, {});
-  useOwnSettings.getState().setPhone(phone);
-}
-
-/** Goes back to the settings for all phones, and forgets this phone's own. */
-export async function shareSettings({ db }: { db: LibraryDb }) {
-  await ownSettingsReady;
-  const { phone, setPhone } = useOwnSettings.getState();
-  if (phone === null) return;
-  setPhone(null);
-  await db.write((tx) => tx.run("settings", "DELETE FROM settings WHERE phone = ?", [phone]));
-}
 
 /** The country in the phone's language setting, such as KE in "en-KE". */
 export function phoneRegion(locale = Intl.DateTimeFormat().resolvedOptions().locale): string {

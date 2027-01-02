@@ -1,17 +1,20 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Keyboard, StyleSheet, Switch, Text, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { Button, Dialog, HelperText, Portal, TextInput } from "react-native-paper";
+import { AppIcon } from "@/components/shared/icons/AppIcon";
 import { AppDialog, useAboveKeyboard } from "@/components/shared/ui/AppDialog";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
-import { describeAuthError, signOutUser } from "@/data-access-layer/auth/auth-api";
+import { describeAuthError } from "@/data-access-layer/auth/auth-api";
 import { useAuthUser } from "@/data-access-layer/auth/use-auth-user";
-import { deleteAccount } from "@/data-access-layer/library/account/account-session";
-import { useSharedSettingsSwitch } from "@/data-access-layer/library/settings/queries";
-import { useAppTheme } from "@/hooks/theme/use-app-theme";
+import { deleteAccountMutation, signOutMutation, syncNow } from "@/data-access-layer/library/account/queries";
+import { useAppTheme, withAlpha } from "@/hooks/theme/use-app-theme";
+import { formatAgoInline } from "@/lib/format-ago";
 import { MutationButton } from "@/lib/tanstack/query/MutationButton";
 import { t } from "@/locales/text";
+import { useAccount } from "@/store/account-store";
+import { useTrakt } from "@/store/trakt-store";
 import { Divider, Row, settingsStyles } from "./settings-ui";
 
 /** The account: offered where there is a server, and never needed. */
@@ -36,12 +39,63 @@ export function AccountSection() {
   );
 }
 
+/** How syncing goes, in words for the user. */
+function describeSync({ problem, isSyncing, syncedAt, waiting, refused }: ReturnType<typeof useAccount.getState>) {
+  if (problem === "signedOut") return t("account.signInAgain");
+  if (problem === "otherAccount") return t("account.otherHint");
+  if (isSyncing) return t("account.syncing");
+  const parts: string[] = [];
+  if (problem === "offline") parts.push(t("account.offline"));
+  else if (problem === "server") parts.push(t("account.serverProblem"));
+  else if (syncedAt !== null) parts.push(t("account.synced", { ago: formatAgoInline(syncedAt) }));
+  if (problem !== null && waiting > 0) parts.push(t("account.waiting", { count: waiting }));
+  if (refused > 0) parts.push(t("account.refused", { count: refused }));
+  return parts.join(" ");
+}
+
+function ListsRow() {
+  const router = useRouter();
+  const account = useAccount();
+  const signingIn = useMutation({ ...signOutMutation(), onSuccess: () => router.push("/signin") });
+  let button = <ActionButton label={t("account.syncNow")} variant="text" disabled={account.isSyncing} onPress={syncNow} />;
+  if (account.problem === "signedOut") {
+    button = <ActionButton label={t("common.signIn")} variant="tonal" disabled={signingIn.isPending} onPress={() => signingIn.mutate()} />;
+  } else if (account.problem === "otherAccount") {
+    button = <ActionButton label={t("account.choose")} variant="tonal" onPress={() => router.push("/other-account")} />;
+  }
+  return <Row icon="sync" title={t("backup.yourLists")} subtitle={describeSync(account)} trailing={button} />;
+}
+
+/** The account has lists only. Trakt has what was watched, and each phone needs it. */
+function WatchedRow() {
+  const { colors } = useAppTheme();
+  const router = useRouter();
+  const isInSync = useTrakt((s) => s.isConnected && s.isInSync);
+  if (isInSync) return null;
+  return (
+    <>
+      <Divider />
+      <Pressable
+        onPress={() => router.push("/trakt")}
+        accessibilityRole="button"
+        android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
+      >
+        <Row
+          icon="check"
+          title={t("account.whatYouWatched")}
+          subtitle={t("account.whatYouWatchedHint")}
+          trailing={<AppIcon name="chevron_right" size={24} color={colors.onSurfaceVariant} />}
+        />
+      </Pressable>
+    </>
+  );
+}
+
 function SignedIn() {
   const { colors } = useAppTheme();
   const { user } = useAuthUser();
-  const shared = useSharedSettingsSwitch();
   const [isDeleting, setIsDeleting] = useState(false);
-  const leaving = useMutation({ networkMode: "always", mutationFn: signOutUser });
+  const leaving = useMutation(signOutMutation());
   const name = user?.displayName || user?.email || t("account.yourAccount");
 
   return (
@@ -54,25 +108,14 @@ function SignedIn() {
           <Text numberOfLines={1} style={[styles.accountName, { color: colors.onSurface }]}>
             {name}
           </Text>
-          <Text style={[settingsStyles.rowSubtitle, { color: colors.onSurfaceVariant }]}>{user?.email}</Text>
+          {name === user?.email ? null : (
+            <Text style={[settingsStyles.rowSubtitle, { color: colors.onSurfaceVariant }]}>{user?.email}</Text>
+          )}
         </View>
       </View>
       <Divider />
-      <Row
-        icon="settings"
-        title={t("account.sameSettings")}
-        subtitle={t("account.sameSettingsHint")}
-        trailing={
-          <Switch
-            accessibilityLabel={t("account.sameSettings")}
-            value={shared.isShared}
-            disabled={shared.isPending}
-            onValueChange={shared.setIsShared}
-            trackColor={{ false: colors.surfaceContainerHighest, true: colors.primary }}
-            thumbColor={shared.isShared ? colors.onPrimary : colors.outline}
-          />
-        }
-      />
+      <ListsRow />
+      <WatchedRow />
       <Divider />
       <Row
         icon="logout"
@@ -110,7 +153,7 @@ function DeleteAccountDialog({ onDismiss }: { onDismiss: () => void }) {
   const { colors } = useAppTheme();
   const aboveKeyboard = useAboveKeyboard();
   const [password, setPassword] = useState("");
-  const deleting = useMutation({ mutationFn: deleteAccount });
+  const deleting = useMutation(deleteAccountMutation());
   return (
     <Portal>
       <AppDialog

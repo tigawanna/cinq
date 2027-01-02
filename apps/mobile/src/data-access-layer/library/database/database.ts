@@ -40,8 +40,8 @@ export interface LibraryDb extends Reader {
   alone: <T>(work: () => Promise<T>) => Promise<T>;
   subscribe: (listener: Listener) => () => void;
   /**
-   * Records every change to the lists, whoever makes it, until our server has it. Nothing calls `sync` yet:
-   * that waits for accounts, step 2 in `DATA-MODEL.md`. Never call it inside `write`.
+   * Records every change to the lists, whoever makes it, until our server has it. To sync, call `syncLists` instead
+   * of `events.sync`. Never inside `write`.
    */
   events: EventLog;
   close: () => Promise<void>;
@@ -115,11 +115,17 @@ export async function openLibraryDb({
   fileName,
   openSqlite,
   transport,
+  joinsAccount = false,
 }: {
   fileName: string;
   /** `openDatabaseSync` of expo-sqlite. */
   openSqlite: typeof openDatabaseSync;
   transport: SyncTransport;
+  /**
+   * Gives these lists to whoever is signed in, although they were synced with another account. Without it
+   * a sync with another account fails before anything is sent.
+   */
+  joinsAccount?: boolean;
 }): Promise<LibraryDb> {
   const sqlite = openSqlite(fileName);
   const opened: { close: () => Promise<void> }[] = [{ close: () => sqlite.closeAsync() }];
@@ -138,6 +144,7 @@ export async function openLibraryDb({
       sendPrevious: true,
       // So that it knows an edit was made on its newest version, and the clock of this phone doesn't matter then.
       conflictDetection: true,
+      backendMismatch: joinsAccount ? "resetCursor" : "fail",
     });
     opened.push(events);
     const writer = openSqlite(fileName, { useNewConnection: true });

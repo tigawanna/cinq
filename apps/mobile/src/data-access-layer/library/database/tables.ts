@@ -104,7 +104,7 @@ export const MIGRATIONS: readonly string[] = [
 ];
 
 /**
- * What goes to our server, once there are accounts. What was watched goes to Trakt instead, and the
+ * What goes to our server, for who has an account. What was watched goes to Trakt instead, and the
  * rest stays on this phone.
  */
 export const SYNCED = { lists: {}, list_items: {} } as const;
@@ -169,7 +169,7 @@ export interface MutedRow {
 }
 
 export interface SettingsRow {
-  /** The id a phone gave itself when it stopped sharing its settings. Empty: for all phones. */
+  /** Always empty. See `PHONE` in `settings-rows.ts`. */
   phone: string;
   appearance: "system" | "light" | "dark";
   /** The colours of the wallpaper, on phones that have them. Wins over the accent. */

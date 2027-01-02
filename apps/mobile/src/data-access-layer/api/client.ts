@@ -29,7 +29,7 @@ export function buildApiUrl(path: string, params?: Record<string, QueryValue>): 
 }
 
 interface SendOptions {
-  method: "GET" | "POST" | "DELETE";
+  method: "GET" | "POST" | "PUT" | "DELETE";
   token: string | null;
   body?: unknown;
   signal?: AbortSignal;
@@ -104,6 +104,9 @@ export const apiGet = <T>(path: string, options: ApiRequestOptions = {}) =>
 
 export const apiDelete = <T>(path: string, options: ApiRequestOptions = {}) =>
   request<T>("DELETE", path, options);
+
+export const apiPut = <T>(path: string, options: ApiRequestOptions = {}) =>
+  request<T>("PUT", path, options);
 
 export const apiPost = <T>(path: string, body?: unknown, options: ApiRequestOptions = {}) =>
   request<T>("POST", path, { ...options, body });

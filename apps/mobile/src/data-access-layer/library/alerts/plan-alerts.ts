@@ -1,7 +1,7 @@
 import type { MediaType } from "@cinq/tmdb";
 import { addDays, atHour, formatDate, formatWeekday, localToday } from "@/lib/calendar-date";
 import { t } from "@/locales/text";
-import type { Library } from "../library";
+import { isMovieWatched, type Library } from "../library";
 import { episodeKey, titleKey } from "../progress/keys";
 import { followedShows, readEpisodes } from "../progress/progress-rows";
 
@@ -90,9 +90,9 @@ function wantedTitles(library: Library): SavedTitle[] {
   return [...titles.values(), ...followed];
 }
 
-function movieAlerts({ titles, watchedMovies }: Library, { id, title, added_at }: SavedTitle): WantedAlert[] {
-  const facts = titles.get(titleKey("movie", id));
-  if (!facts || watchedMovies.has(id)) return [];
+function movieAlerts(library: Library, { id, title, added_at }: SavedTitle): WantedAlert[] {
+  const facts = library.titles.get(titleKey("movie", id));
+  if (!facts || isMovieWatched(library, id)) return [];
   const { theatrical_date, theatrical_country, digital_date, digital_country, first_date } = facts;
   const alert = (kind: Kind, release_date: string, country: string | null, date = release_date): WantedAlert => ({
     id: `${titleKey("movie", id)}:${kind}`,

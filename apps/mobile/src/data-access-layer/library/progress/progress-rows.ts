@@ -1,7 +1,7 @@
 import type { MediaType } from "@cinq/tmdb";
-import { addDays, daysBetween } from "@/lib/calendar-date";
+import { addDays, daysBetween, localToday } from "@/lib/calendar-date";
 import type { CatalogueSeason, CatalogueTitle } from "../database/tables";
-import type { Library } from "../library";
+import { isMovieWatched, type Library } from "../library";
 import { isInTheMiddle } from "./following";
 import { episodeKey, titleKey } from "./keys";
 
@@ -110,7 +110,12 @@ function showState(next: EpisodeRow | undefined, facts: CatalogueTitle | undefin
 
 function showProgress(library: Library, { id, title, poster_path }: SavedTitle, today: string): ShowProgress {
   const facts = library.titles.get(titleKey("tv", id));
-  const episodes = readEpisodes(library, id).filter((row) => row.season > 0);
+  // Another phone watched all there was at that time. Which episodes it ticked isn't in the lists.
+  const inList = library.listStatus.get(titleKey("tv", id));
+  const seenUntil = inList?.status === "watched" ? localToday(new Date(inList.status_at)) : null;
+  const episodes = readEpisodes(library, id)
+    .filter((row) => row.season > 0)
+    .map((row) => ({ ...row, is_watched: row.is_watched || (seenUntil !== null && isOut(row.air_date, seenUntil)) }));
   const aired = episodes.filter((row) => isOut(row.air_date, today));
   const unwatched = episodes.filter((row) => !row.is_watched);
   // What is out first, then what has a date, then the rest.
@@ -380,7 +385,7 @@ function movieRelease(library: Library, { id, title, poster_path, release_date }
     title,
     poster_path,
     state: movieState(dates, facts?.status ?? null, today),
-    is_watched: library.watchedMovies.has(id),
+    is_watched: isMovieWatched(library, id),
     ...dates,
     theatrical_country: facts?.theatrical_country ?? null,
     digital_country: facts?.digital_country ?? null,
