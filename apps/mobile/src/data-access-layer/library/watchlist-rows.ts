@@ -88,6 +88,19 @@ export function renameWatchlist({ db, id, name }: { db: LibraryDb; id: string; n
   });
 }
 
+/** Decides who else can see a list. It counts once the list has synced, and not without an account. */
+export function shareWatchlist({
+  db,
+  id,
+  visibility,
+  show_status,
+}: { db: LibraryDb; id: string } & Pick<ListRow, "visibility" | "show_status">) {
+  return db.write(async (tx) => {
+    await needList(tx, id);
+    await tx.run("lists", "UPDATE lists SET visibility = ?, show_status = ? WHERE id = ?", [visibility, Number(show_status), id]);
+  });
+}
+
 /** Deletes the list and what is in it. */
 export function deleteWatchlist({ db, id }: { db: LibraryDb; id: string }) {
   return db.write(async (tx) => {

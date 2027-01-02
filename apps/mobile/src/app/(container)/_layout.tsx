@@ -104,6 +104,9 @@ export default function ContainerLayout() {
                   <Stack.Screen name="(tabs)" />
                   <Stack.Screen name="list/[id]" />
                   <Stack.Screen name="paste" />
+                  <Stack.Screen name="friends" />
+                  <Stack.Screen name="friend-list/[uid]/[listId]" />
+                  <Stack.Screen name="join" />
                   <Stack.Screen name="show/[id]" />
                   <Stack.Screen name="trakt" />
                   <Stack.Screen name="season/[showId]/[season]" options={SEASON_OPTIONS} />

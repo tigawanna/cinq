@@ -1,9 +1,9 @@
 /** Lists of other people. This is the only place that decides who may see one. */
 import type {
   FriendListsResponse,
-  ListItemRow,
   ListVisibility,
   ReadListResponse,
+  SharedListItem,
 } from "../contract";
 import { first } from "../lib/database";
 import type { AuthUser, SqlDatabaseLike } from "../lib/env";
@@ -32,8 +32,9 @@ export async function readList(
   const [lists, items] = await db.batch<JsonRow>([
     db
       .prepare(
-        `SELECT l.id, l.name, l.visibility, l.show_status, u.name AS owner_name
+        `SELECT l.id, l.name, l.visibility, l.show_status, u.name AS owner_name, r.seen_seq, r.pinned_at
          FROM lists l JOIN users u ON u.uid = l.owner_uid
+         LEFT JOIN list_reads r ON r.uid = ?1 AND r.owner_uid = l.owner_uid AND r.list_id = l.id
          WHERE l.owner_uid = ?2 AND l.id = ?3 AND ${MAY_READ}`,
       )
       .bind(...params),
@@ -67,21 +68,42 @@ export async function readList(
         return {
           ...row,
           ...(showsStatus ? {} : { status: null, status_at: null }),
-        } as unknown as ListItemRow;
+          seq: raw.shared_seq,
+        } as unknown as SharedListItem;
       }),
+    reader: {
+      seen: (list.seen_seq as number | null) ?? 0,
+      pinned: (list.pinned_at ?? null) !== null,
+    },
     removed: page.filter((raw) => raw.is_deleted === 1).map((raw) => raw.key as string),
     cursor: (page.at(-1)?.shared_seq as number | undefined) ?? after,
     hasMore: items!.results.length > limit,
   };
 }
 
-/** Which friends have which lists, and how much is new. A page is a number of friends, so that it stays cheap. */
+/** The lists of `f.friend_uid` that ?1 may see. */
+const overviewOf = (friends: string, where = "") =>
+  `SELECT l.owner_uid, u.name AS owner_name, l.id, l.name, r.pinned_at,
+     l.item_count AS count,
+     iif(r.seen_seq > 0, (SELECT count(*) FROM list_items i
+      WHERE i.owner_uid = l.owner_uid AND i.list_id = l.id AND i.shared_seq > r.seen_seq), l.item_count) AS changes
+   FROM ${friends} f
+   CROSS JOIN lists l ON l.owner_uid = f.friend_uid
+   JOIN users u ON u.uid = l.owner_uid
+   LEFT JOIN list_reads r ON r.uid = ?1 AND r.owner_uid = l.owner_uid AND r.list_id = l.id
+   WHERE l.visibility <> 'private' AND l.is_deleted = 0 ${where}
+   ORDER BY l.owner_uid, l.created_at, l.id`;
+
+/**
+ * Which friends have which lists, and how much is new. A page is a number of friends, so that it stays cheap.
+ * What you pinned comes with the first page, whoever it is from.
+ */
 export async function readFriendLists(
   db: SqlDatabaseLike,
   user: AuthUser,
   { after, limit }: { after: string; limit: number },
 ): Promise<FriendListsResponse> {
-  const [friends, lists] = await db.batch<JsonRow>([
+  const [friends, lists, pinned] = await db.batch<JsonRow>([
     db
       .prepare(
         "SELECT friend_uid FROM friends WHERE uid = ? AND friend_uid > ? ORDER BY friend_uid LIMIT ?",
@@ -89,22 +111,35 @@ export async function readFriendLists(
       .bind(user.uid, after, limit + 1),
     db
       .prepare(
-        `SELECT l.owner_uid, u.name AS owner_name, l.id, l.name, r.pinned_at,
-           l.item_count AS count,
-           iif(r.seen_seq > 0, (SELECT count(*) FROM list_items i
-            WHERE i.owner_uid = l.owner_uid AND i.list_id = l.id AND i.shared_seq > r.seen_seq), l.item_count) AS changes
-         FROM (SELECT friend_uid FROM friends WHERE uid = ?1 AND friend_uid > ?2 ORDER BY friend_uid LIMIT ?3) f
-         CROSS JOIN lists l ON l.owner_uid = f.friend_uid
-         JOIN users u ON u.uid = l.owner_uid
-         LEFT JOIN list_reads r ON r.uid = ?1 AND r.owner_uid = l.owner_uid AND r.list_id = l.id
-         WHERE l.visibility <> 'private' AND l.is_deleted = 0
-         ORDER BY l.owner_uid, l.created_at, l.id`,
+        overviewOf(
+          "(SELECT friend_uid FROM friends WHERE uid = ?1 AND friend_uid > ?2 ORDER BY friend_uid LIMIT ?3)",
+        ),
       )
       .bind(user.uid, after, limit),
+    ...(after === ""
+      ? [
+          db
+            .prepare(
+              overviewOf(
+                `(SELECT p.owner_uid AS friend_uid, p.list_id FROM list_reads p
+                  JOIN friends ON friends.uid = p.uid AND friends.friend_uid = p.owner_uid
+                  WHERE p.uid = ?1 AND p.pinned_at IS NOT NULL)`,
+                "AND l.id = f.list_id",
+              ),
+            )
+            .bind(user.uid),
+        ]
+      : []),
   ]);
   const uids = friends!.results.map((row) => row.friend_uid as string);
+  const page = new Map(
+    [...lists!.results, ...(pinned?.results ?? [])].map((raw) => [
+      `${raw.owner_uid as string}/${raw.id as string}`,
+      raw,
+    ]),
+  );
   return {
-    lists: lists!.results.map((raw) => ({
+    lists: [...page.values()].map((raw) => ({
       owner: { uid: raw.owner_uid as string, name: raw.owner_name as string },
       id: raw.id as string,
       name: raw.name as string | null,

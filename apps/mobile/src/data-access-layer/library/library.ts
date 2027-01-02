@@ -8,12 +8,21 @@ import { isOnlyAName } from "./progress/tracked-rows";
 
 export type WatchedEpisode = LibraryData["watched_episodes"][number];
 
+/** What the others see of a shared list. */
+export interface ListSharing {
+  visibility: Exclude<ListRow["visibility"], "private">;
+  /** Whether they see what you have watched. */
+  show_status: boolean;
+}
+
 /** Everything on the phone, in the shape the app reads. Each part is made from the rows of its own table. */
 export interface Library {
   /** Without the default list, until something is put in it. */
   lists: Watchlist[];
   /** Newest first. */
   items: WatchlistItem[];
+  /** Who else can see a list, by its id. Only the lists that friends can see are in it. */
+  sharing: ReadonlyMap<string, ListSharing>;
   /** What the lists say about a title, by `titleKey`. Your other phones may have watched more than this one knows. */
   listStatus: ReadonlyMap<string, { status: "watching" | "watched"; status_at: number }>;
   /** Per show, by `episodeKey`. */
@@ -34,6 +43,9 @@ export interface Library {
 
 export const toLists = (rows: readonly ListRow[]): Library["lists"] =>
   rows.map(({ id, name, created_at }) => ({ id, name: name ?? DEFAULT_LIST_NAME, created_at }));
+
+export const toSharing = (rows: readonly ListRow[]): Library["sharing"] =>
+  new Map(rows.flatMap(({ id, visibility, show_status }) => (visibility === "private" ? [] : [[id, { visibility, show_status }]])));
 
 export const toItems = (rows: readonly ItemRow[]): Library["items"] =>
   rows
@@ -99,6 +111,7 @@ export async function readLibrary(db: Reader): Promise<Library> {
   ]);
   return {
     lists: toLists(lists),
+    sharing: toSharing(lists),
     items: toItems(items),
     listStatus: toListStatus(items),
     watchedEpisodes: toWatchedEpisodes(episodes),

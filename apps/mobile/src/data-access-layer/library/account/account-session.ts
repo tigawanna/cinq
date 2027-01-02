@@ -11,7 +11,7 @@ export async function signOut() {
   clearAccountProblem();
 }
 
-/** Before this account gets lists that were synced with another one: the server has to know it. */
+/** Makes sure that our server knows this account, by the name it has now. Lists of another account need that first. */
 export const prepareAccount = () => apiPut<void>("/v1/account");
 
 /** Deletes the account and what it has, on the server. Trying again after it failed halfway is fine. */

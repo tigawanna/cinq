@@ -1,4 +1,4 @@
-import type { ListItemRow, ReadListResponse } from "@cinq/api/contract";
+import type { SharedListItem, ReadListResponse } from "@cinq/api/contract";
 import { afterAll, beforeAll, expect, it, vi } from "vite-plus/test";
 import { setMovieWatched } from "@/data-access-layer/library/progress/watched-rows";
 import { createWatchlist, deleteWatchlist, renameWatchlist, toggleInList } from "@/data-access-layer/library/watchlist-rows";
@@ -37,9 +37,9 @@ async function doSomething({ db, lists, share }: SyncedPhone, { chance, pick }: 
 
 /** Someone who follows lists by only ever asking for what is new. */
 function createFollower(who: SyncedPhone, owner: SyncedPhone) {
-  const following = new Map<string, { cursor: number; items: Map<string, ListItemRow> }>();
+  const following = new Map<string, { cursor: number; items: Map<string, SharedListItem> }>();
   const look = async (id: string) => {
-    const known = following.get(id) ?? { cursor: 0, items: new Map<string, ListItemRow>() };
+    const known = following.get(id) ?? { cursor: 0, items: new Map<string, SharedListItem>() };
     for (let more = true; more;) {
       const page = await who.call<ReadListResponse>(`/v1/lists/${owner.uid}/${id}?after=${known.cursor}&limit=3`);
       for (const item of page.items) known.items.set(item.key, item);
@@ -87,6 +87,9 @@ it.each(SEEDS)("ends up the same everywhere, whatever happens (%i)", async (seed
     const visible = items
       .filter((item) => item.list_id === list.id)
       .map((item) => (list.show_status ? item : { ...item, status: null, status_at: null }));
-    expect(await follower.look(list.id)).toEqual(visible);
+    const followed = await follower.look(list.id);
+    expect(followed.map(({ seq: _, ...item }) => item)).toEqual(visible);
+    // Also what decides which titles are new.
+    expect(followed).toEqual(await createFollower(friend, phones[0]!).look(list.id));
   }
 }, 30_000);

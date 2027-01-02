@@ -27,7 +27,8 @@ import {
   useMovies,
   useShowProgress,
 } from "@/data-access-layer/library/progress/queries";
-import { useLibraryDb } from "@/data-access-layer/library/provider";
+import { useMe } from "@/data-access-layer/friends/queries";
+import { useLibrary, useLibraryDb } from "@/data-access-layer/library/provider";
 import type { WatchlistItem, WatchlistSummary } from "@/data-access-layer/library/lists";
 import {
   deleteWatchlistMutation,
@@ -50,6 +51,7 @@ import { listSections, splitWatched, type ListRow, type ListSection } from "./li
 import { changedCount, countTitles, DEFAULT_LIST_VIEW, LIST_SORTS, listFacts, viewList } from "./list-view-options";
 import { ListNameDialog } from "./ListNameDialog";
 import { ListViewSheet } from "./ListViewSheet";
+import { SharingDialog } from "./SharingDialog";
 import { WatchRow } from "./WatchRow";
 
 type Card = MediaLike & { key: string };
@@ -69,6 +71,11 @@ function toCard(item: WatchlistItem): Card {
 
 const SHOWING = { all: t("lists.moviesShows"), movie: t("common.movies"), tv: t("common.shows") } as const;
 
+function describeDelete(count: number, isSignedIn: boolean) {
+  if (isSignedIn) return count > 0 ? t("lists.deleteEverywhere", { count }) : t("lists.deleteEmptyEverywhere");
+  return count > 0 ? t("lists.deleteWithTitles", { count }) : t("lists.deleteEmptyList");
+}
+
 /** One watchlist: search it, filter and sort it, rename or delete it. */
 export function ListDetailScreen({
   id,
@@ -87,7 +94,9 @@ export function ListDetailScreen({
   const layout = useResponsiveListView({ key: "list_titles", minItemWidth: 100, initial: "list" });
   const { mutateAsync: rename } = useMutation(renameWatchlistMutation(db));
   const remove = useMutation(deleteWatchlistMutation(db));
-  const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"rename" | "delete" | "share" | null>(null);
+  const { me, available } = useMe();
+  const isShared = useLibrary().sharing.has(id) && me !== null;
 
   const goBack = () => {
     if (isPane) return;
@@ -136,6 +145,11 @@ export function ListDetailScreen({
                 {listFacts(list.count, progress)}
                 {list.last_added_at ? ` · ${t("lists.addedToAgo", { ago: formatAgoInline(list.last_added_at) })}` : ""}
               </Text>
+              {isShared ? (
+                <Text numberOfLines={1} style={[styles.facts, { color: colors.primary }]}>
+                  {t("sharing.shared")}
+                </Text>
+              ) : null}
             </>
           ) : null}
         </View>
@@ -144,6 +158,15 @@ export function ListDetailScreen({
             <OverflowMenu
               label={t("lists.listOptions")}
               items={[
+                ...(available
+                  ? [
+                      {
+                        label: t("sharing.share"),
+                        icon: "group",
+                        onPress: () => (me === null ? router.push("/signin") : setDialog("share")),
+                      } as const,
+                    ]
+                  : []),
                 {
                   label: t("lists.pasteTitles"),
                   icon: "content_paste",
@@ -173,6 +196,7 @@ export function ListDetailScreen({
           onDismiss={() => setDialog(null)}
         />
       ) : null}
+      {list && me !== null && dialog === "share" ? <SharingDialog id={id} me={me} onDismiss={() => setDialog(null)} /> : null}
       {list && dialog === "delete" ? (
         <Portal>
           <AppDialog
@@ -183,9 +207,8 @@ export function ListDetailScreen({
             <Dialog.Title>{t("lists.deleteQuestion", { list: list.name })}</Dialog.Title>
             <Dialog.Content>
               <Text style={[styles.dialogText, { color: colors.onSurfaceVariant }]}>
-                {list.count > 0
-                  ? t("lists.deleteWithTitles", { count: list.count })
-                  : t("lists.deleteEmptyList")}
+                {describeDelete(list.count, me !== null)}
+                {isShared ? ` ${t("sharing.deleteHint")}` : ""}
               </Text>
               {remove.isError ? (
                 <Text style={[styles.dialogText, { color: colors.error }]}>{t("lists.couldntDeleteItTryAgain")}</Text>

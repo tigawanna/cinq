@@ -9,19 +9,27 @@ import { useAppTheme } from "@/hooks/theme/use-app-theme";
 import { useAppForm } from "@/lib/tanstack/form";
 import { t } from "@/locales/text";
 
-const nameSchema = z.object({ name: z.string().trim().min(1, t("lists.giveTheListAName")).max(MAX_LIST_NAME) });
+const nameSchema = (missing: string) => z.object({ name: z.string().trim().min(1, missing).max(MAX_LIST_NAME) });
 
-/** Asks for a list's name, to create or rename it. Closes itself once that is saved. */
+/** Asks for the name of a list, or of yourself. Closes itself once that is saved. */
 export function ListNameDialog({
   title,
+  hint,
   submitLabel,
   initialName = "",
+  missing = t("lists.giveTheListAName"),
+  failure = t("lists.couldntSave"),
   onSubmit,
   onDismiss,
 }: {
   title: string;
+  hint?: string;
   submitLabel: string;
   initialName?: string;
+  /** Under the field when it is empty. */
+  missing?: string;
+  /** When `onSubmit` fails. */
+  failure?: string;
   onSubmit: (name: string) => Promise<unknown>;
   onDismiss: () => void;
 }) {
@@ -37,7 +45,7 @@ export function ListNameDialog({
   const form = useAppForm({
     defaultValues: { name: initialName },
     validationLogic: revalidateLogic(),
-    validators: { onDynamic: nameSchema },
+    validators: { onDynamic: nameSchema(missing) },
     onSubmit: async ({ value }) => {
       setFailed(false);
       try {
@@ -54,6 +62,7 @@ export function ListNameDialog({
       <AppDialog visible onDismiss={close} style={[aboveKeyboard, { backgroundColor: colors.surfaceContainerHigh }]}>
         <Dialog.Title>{title}</Dialog.Title>
         <Dialog.Content>
+          {hint ? <Text style={[styles.hint, { color: colors.onSurfaceVariant }]}>{hint}</Text> : null}
           <form.AppField name="name">
             {(field) => (
               <field.TextField
@@ -70,7 +79,7 @@ export function ListNameDialog({
           </form.AppField>
           {failed ? (
             <Text accessibilityLiveRegion="polite" style={[styles.error, { color: colors.error }]}>
-              {t("lists.couldntSave")}
+              {failure}
             </Text>
           ) : null}
         </Dialog.Content>
@@ -86,5 +95,6 @@ export function ListNameDialog({
 }
 
 const styles = StyleSheet.create({
+  hint: { fontSize: 14, lineHeight: 20, marginBottom: 12 },
   error: { fontSize: 13, marginTop: 8 },
 });

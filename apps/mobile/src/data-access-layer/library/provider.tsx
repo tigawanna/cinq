@@ -3,7 +3,19 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { createLibraryCollections, type LibraryCollections } from "./database/collections";
 import type { LibraryDb } from "./database/database";
 import { openLibrary, reopenLibrary, type Reopening } from "./database/open-library";
-import { toItems, toLists, toListStatus, toMuted, toNames, toSeasons, toTitles, toWatchedEpisodes, toWatchedMovies, type Library } from "./library";
+import {
+  type Library,
+  toItems,
+  toLists,
+  toListStatus,
+  toMuted,
+  toNames,
+  toSeasons,
+  toSharing,
+  toTitles,
+  toWatchedEpisodes,
+  toWatchedMovies,
+} from "./library";
 import { groupByTitle, SavedTitlesContext } from "./saved-titles";
 import { toSettings, type Settings } from "./settings/settings-rows";
 
@@ -86,6 +98,7 @@ function LibraryReader({ collections, children }: { collections: LibraryCollecti
 
   // One by one, so that a watched episode doesn't make the lists look changed.
   const ownLists = useMemo(() => toLists(lists), [lists]);
+  const sharing = useMemo(() => toSharing(lists), [lists]);
   const items = useMemo(() => toItems(itemRows), [itemRows]);
   const watchedEpisodes = useMemo(() => toWatchedEpisodes(episodes), [episodes]);
   const watchedMovies = useMemo(() => toWatchedMovies(movies), [movies]);
@@ -96,8 +109,8 @@ function LibraryReader({ collections, children }: { collections: LibraryCollecti
   const seasons = useMemo(() => toSeasons(seasonRows), [seasonRows]);
 
   const library = useMemo<Library>(
-    () => ({ lists: ownLists, items, listStatus, watchedEpisodes, watchedMovies, muted, names, titles, seasons }),
-    [ownLists, items, listStatus, watchedEpisodes, watchedMovies, muted, names, titles, seasons],
+    () => ({ lists: ownLists, sharing, items, listStatus, watchedEpisodes, watchedMovies, muted, names, titles, seasons }),
+    [ownLists, sharing, items, listStatus, watchedEpisodes, watchedMovies, muted, names, titles, seasons],
   );
   const settings = useMemo(() => toSettings(settingsRows), [settingsRows]);
   const saved = useMemo(() => groupByTitle(items), [items]);

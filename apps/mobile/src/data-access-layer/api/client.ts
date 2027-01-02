@@ -105,7 +105,7 @@ export const apiGet = <T>(path: string, options: ApiRequestOptions = {}) =>
 export const apiDelete = <T>(path: string, options: ApiRequestOptions = {}) =>
   request<T>("DELETE", path, options);
 
-export const apiPut = <T>(path: string, options: ApiRequestOptions = {}) =>
+export const apiPut = <T>(path: string, options: ApiRequestOptions & { body?: unknown } = {}) =>
   request<T>("PUT", path, options);
 
 export const apiPost = <T>(path: string, body?: unknown, options: ApiRequestOptions = {}) =>

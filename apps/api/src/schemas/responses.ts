@@ -87,6 +87,7 @@ export const readListResponse = z
       owner: friend,
     }),
     items: z.array(z.record(z.string(), z.unknown())),
+    reader: z.object({ seen: z.number(), pinned: z.boolean() }),
     removed: z.array(z.string()),
     cursor: z.number(),
     hasMore: z.boolean(),

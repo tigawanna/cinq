@@ -20,13 +20,19 @@ async function open({ joinsAccount }: { joinsAccount?: boolean } = {}): Promise<
 
 /**
  * What to do with lists that were synced with another account than the one that is signed in now.
- * - `join`: this account gets them too, next to what it has.
+ * - `join`: this account gets them too, next to what it has. None of them is shared any more.
  * - `empty`: they go, with everything else the library has except the settings. This phone starts again.
  */
 export type Reopening = "join" | "empty";
 
 async function reopen(db: LibraryDb, how: Reopening): Promise<LibraryDb> {
   const settings = await db.rows("settings");
+  // They were shared with the friends of the other account, not with those of this one.
+  if (how === "join") {
+    await db.write((tx) =>
+      tx.run("lists", "UPDATE lists SET visibility = 'private', show_status = 0 WHERE visibility <> 'private' OR show_status <> 0"),
+    );
+  }
   // Lets what is being written finish.
   await db.alone(() => db.close());
   if (how === "join") return open({ joinsAccount: true });

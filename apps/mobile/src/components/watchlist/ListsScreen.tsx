@@ -1,16 +1,21 @@
 import { useMutation } from "@tanstack/react-query";
-import { useIsFocused, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FriendLists, FriendsSignedOut } from "@/components/friends/FriendLists";
+import { useInvite } from "@/components/friends/use-invite";
 import { ActionButton } from "@/components/shared/ui/ActionButton";
 import { AppIcon } from "@/components/shared/icons/AppIcon";
+import type { AppIconName } from "@/components/shared/icons/app-icons";
 import { useTabBarInset } from "@/components/shared/ui/TabBar";
 import { useTabBarScroll } from "@/components/shared/ui/tab-bar-scroll";
 import { GridList } from "@/components/shared/ui/GridList";
 import { PaneWidth } from "@/components/shared/ui/PaneWidth";
+import { SegmentedSwitch } from "@/components/shared/ui/SegmentedSwitch";
 import { EmptyScreen } from "@/components/state-screens/EmptyScreen";
-import { useLibraryDb } from "@/data-access-layer/library/provider";
+import { useMe } from "@/data-access-layer/friends/queries";
+import { useLibrary, useLibraryDb } from "@/data-access-layer/library/provider";
 import type { ListCount } from "@/data-access-layer/library/progress/progress-rows";
 import { useListCounts } from "@/data-access-layer/library/progress/queries";
 import { DEFAULT_LIST_ID, type WatchlistSummary } from "@/data-access-layer/library/lists";
@@ -30,8 +35,58 @@ const PADDING = 12;
 
 const openList = (id: string) => ({ pathname: "/list/[id]", params: { id } }) as const;
 
-/** The Lists tab: every watchlist on this phone. On an unfolded phone or a tablet, with an open list next to them. */
+const PARTS = [
+  { value: "yours", label: t("lists.yours") },
+  { value: "friends", label: t("friends.friends") },
+] as const;
+type Part = (typeof PARTS)[number]["value"];
+
+/** The Lists tab: your own lists, and in builds with accounts those of your friends. */
 export function ListsScreen() {
+  const router = useRouter();
+  const { me, available } = useMe();
+  // In the address, so that joining somebody ends at their lists.
+  const { part } = useLocalSearchParams<{ part?: Part }>();
+  if (!available) return <YourLists />;
+  const isFriends = part === "friends";
+  const switcher = (
+    <View style={[contentWidth.page, styles.parts]}>
+      <SegmentedSwitch
+        size="medium"
+        options={PARTS}
+        value={isFriends ? "friends" : "yours"}
+        onChange={(next) => router.setParams({ part: next })}
+      />
+    </View>
+  );
+  return isFriends ? <FriendsPart me={me} switcher={switcher} /> : <YourLists switcher={switcher} />;
+}
+
+function FriendsPart({ me, switcher }: { me: string | null; switcher: ReactNode }) {
+  const { colors } = useAppTheme();
+  return (
+    <View style={[styles.container, { backgroundColor: colors.surface }]}>
+      {me === null ? <Header title={t("friends.friendsLists")} /> : <FriendsHeader me={me} />}
+      {switcher}
+      {me === null ? <FriendsSignedOut /> : <FriendLists key={me} me={me} />}
+    </View>
+  );
+}
+
+function FriendsHeader({ me }: { me: string }) {
+  const router = useRouter();
+  const { invite, dialog } = useInvite(me);
+  return (
+    <Header title={t("friends.friendsLists")}>
+      <RoundButton icon="group" label={t("friends.yourFriends")} onPress={() => router.push("/friends")} />
+      <MainButton icon="person_add" label={t("friends.invite")} onPress={invite} />
+      {dialog}
+    </Header>
+  );
+}
+
+/** Every watchlist on this phone. On an unfolded phone or a tablet, with an open list next to them. */
+function YourLists({ switcher }: { switcher?: ReactNode }) {
   const { colors } = useAppTheme();
   const router = useRouter();
   const lists = useWatchlists();
@@ -54,6 +109,7 @@ export function ListsScreen() {
     <View style={[styles.panes, { backgroundColor: colors.surface }]}>
       <PaneWidth width={listWidth}>
         <Lists
+          switcher={switcher}
           openId={hasPane ? open.id : null}
           onOpen={(id) => (hasPane ? setChosen(id) : router.push(openList(id)))}
         />
@@ -71,15 +127,65 @@ export function ListsScreen() {
 const isUntouched = (lists: WatchlistSummary[]) =>
   lists.length === 1 && lists[0]?.id === DEFAULT_LIST_ID && lists[0].count === 0;
 
-function Lists({ openId, onOpen }: { openId: string | null; onOpen: (id: string) => void }) {
+function Header({ title, children }: { title: string; children?: ReactNode }) {
   const { colors } = useAppTheme();
   const { top } = useSafeAreaInsets();
+  return (
+    <View style={[contentWidth.page, styles.header, { paddingTop: top + 16 }]}>
+      <Text accessibilityRole="header" numberOfLines={1} style={[styles.heading, { color: colors.onSurface }]}>
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+interface HeaderButtonProps {
+  icon: AppIconName;
+  label: string;
+  onPress: () => void;
+}
+
+function RoundButton({ icon, label, onPress }: HeaderButtonProps) {
+  const { colors } = useAppTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
+      style={[styles.round, { backgroundColor: colors.surfaceContainerHigh }]}
+    >
+      <AppIcon name={icon} size={20} color={colors.onSurface} />
+    </Pressable>
+  );
+}
+
+function MainButton({ icon, label, onPress }: HeaderButtonProps) {
+  const { colors } = useAppTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      android_ripple={{ color: withAlpha(colors.onPrimary, 0.16) }}
+      style={[styles.main, { backgroundColor: colors.primary }]}
+    >
+      <AppIcon name={icon} size={20} color={colors.onPrimary} />
+      <Text style={[styles.mainLabel, { color: colors.onPrimary }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Lists({ switcher, openId, onOpen }: { switcher: ReactNode; openId: string | null; onOpen: (id: string) => void }) {
+  const { colors } = useAppTheme();
   const router = useRouter();
   const bottomInset = useTabBarInset();
   const onScroll = useTabBarScroll(bottomInset);
   const db = useLibraryDb();
   const lists = useWatchlists();
   const counts = useListCounts();
+  const { me } = useMe();
+  const { sharing } = useLibrary();
   const { mutateAsync: create } = useMutation(createWatchlistMutation(db));
   const { isWide, fontScale } = useWindowSize();
   const columns = isWide ? 2 : 1;
@@ -92,29 +198,11 @@ function Lists({ openId, onOpen }: { openId: string | null; onOpen: (id: string)
 
   return (
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
-      <View style={[contentWidth.page, styles.header, { paddingTop: top + 16 }]}>
-        <Text accessibilityRole="header" style={[styles.heading, { color: colors.onSurface }]}>
-          {t("lists.yourLists")}
-        </Text>
-        <Pressable
-          onPress={paste}
-          accessibilityRole="button"
-          accessibilityLabel={t("lists.pasteFromNotes")}
-          android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
-          style={[styles.paste, { backgroundColor: colors.surfaceContainerHigh }]}
-        >
-          <AppIcon name="content_paste" size={20} color={colors.onSurface} />
-        </Pressable>
-        <Pressable
-          onPress={() => setNaming(true)}
-          accessibilityRole="button"
-          android_ripple={{ color: withAlpha(colors.onPrimary, 0.16) }}
-          style={[styles.newList, { backgroundColor: colors.primary }]}
-        >
-          <AppIcon name="add" size={20} color={colors.onPrimary} />
-          <Text style={[styles.newListLabel, { color: colors.onPrimary }]}>{t("lists.newList")}</Text>
-        </Pressable>
-      </View>
+      <Header title={t("lists.yourLists")}>
+        <RoundButton icon="content_paste" label={t("lists.pasteFromNotes")} onPress={paste} />
+        <MainButton icon="add" label={t("lists.newList")} onPress={() => setNaming(true)} />
+      </Header>
+      {switcher}
 
       {linesLeft > 0 ? (
         <View style={[contentWidth.page, styles.continueRow]}>
@@ -155,6 +243,7 @@ function Lists({ openId, onOpen }: { openId: string | null; onOpen: (id: string)
               list={item}
               height={cardHeight}
               progress={counts.get(item.id)}
+              isShared={me !== null && sharing.has(item.id)}
               isOpen={item.id === openId}
               onOpen={() => onOpen(item.id)}
             />
@@ -190,12 +279,15 @@ function ListCard({
   list,
   height,
   progress,
+  isShared,
   isOpen,
   onOpen,
 }: {
   list: WatchlistSummary;
   height: number;
   progress: ListCount | undefined;
+  /** Friends can see it. */
+  isShared: boolean;
   /** Shown in the pane next to it. */
   isOpen: boolean;
   onOpen: () => void;
@@ -208,15 +300,18 @@ function ListCard({
       onPress={onOpen}
       accessibilityRole="button"
       accessibilityState={{ selected: isOpen }}
-      accessibilityLabel={[list.name, facts, nowText].filter(Boolean).join(", ")}
+      accessibilityLabel={[list.name, isShared ? t("sharing.shared") : "", facts, nowText].filter(Boolean).join(", ")}
       android_ripple={{ color: withAlpha(colors.onSurface, 0.12) }}
       style={[styles.card, { height, backgroundColor: isOpen ? colors.secondaryContainer : colors.surfaceContainerLow }]}
     >
       <PosterStack posters={list.posters} />
       <View style={styles.cardText}>
-        <Text numberOfLines={1} style={[styles.name, { color: colors.onSurface }]}>
-          {list.name}
-        </Text>
+        <View style={styles.nameLine}>
+          <Text numberOfLines={1} style={[styles.name, { color: colors.onSurface }]}>
+            {list.name}
+          </Text>
+          {isShared ? <AppIcon name="group" size={16} color={colors.onSurfaceVariant} /> : null}
+        </View>
         <Text numberOfLines={1} style={[styles.detail, { color: colors.onSurfaceVariant }]}>
           {facts}
           {list.last_added_at ? ` · ${t("lists.addedToAgo", { ago: formatAgoInline(list.last_added_at) })}` : ""}
@@ -244,7 +339,8 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   heading: { flex: 1, fontSize: 28, fontWeight: "700", letterSpacing: -0.4 },
-  paste: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  round: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  parts: { paddingHorizontal: PADDING, paddingBottom: 12 },
   continueRow: { paddingHorizontal: PADDING, paddingBottom: 10 },
   continue: {
     minHeight: 52,
@@ -258,7 +354,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   continueText: { flex: 1, fontSize: 15, fontWeight: "600" },
-  newList: {
+  main: {
     height: 44,
     flexDirection: "row",
     alignItems: "center",
@@ -268,7 +364,7 @@ const styles = StyleSheet.create({
     paddingRight: 18,
     overflow: "hidden",
   },
-  newListLabel: { fontSize: 14, fontWeight: "700" },
+  mainLabel: { fontSize: 14, fontWeight: "700" },
   content: { paddingHorizontal: PADDING, paddingTop: 4 },
   card: {
     flexDirection: "row",
@@ -280,7 +376,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   cardText: { flex: 1, gap: 4 },
-  name: { fontSize: 16, fontWeight: "600" },
+  nameLine: { flexDirection: "row", alignItems: "center", gap: 6 },
+  name: { flexShrink: 1, fontSize: 16, fontWeight: "600" },
   detail: { fontSize: 13 },
   now: { fontSize: 13, fontWeight: "600" },
 });

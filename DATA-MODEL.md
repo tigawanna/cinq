@@ -25,13 +25,13 @@ Cinq is about **lists**. Everything else supports them.
 **Use one table that does both jobs.** Each row is the newest state of one thing, with a number (`seq`) that goes up at
 every change. A phone asks for "everything after number 120, 50 at a time", exactly as with an event log.
 
-|                                    | Full event log                  | Newest row with a `seq`              |
-| ---------------------------------- | ------------------------------- | ------------------------------------ |
-| Get what is new                    | `seq > 120 LIMIT 50`            | the same                             |
-| A friend opens a list of 50 titles | replays everything ever done    | reads 50 rows                        |
-| Tick, untick, tick                 | 3 rows, forever                 | 1 row                                |
-| A separate table for public lists  | needed sooner or later          | not needed: it is the same table     |
-| What you lose                      | nothing                         | the steps in between                 |
+|                                    | Full event log               | Newest row with a `seq`          |
+| ---------------------------------- | ---------------------------- | -------------------------------- |
+| Get what is new                    | `seq > 120 LIMIT 50`         | the same                         |
+| A friend opens a list of 50 titles | replays everything ever done | reads 50 rows                    |
+| Tick, untick, tick                 | 3 rows, forever              | 1 row                            |
+| A separate table for public lists  | needed sooner or later       | not needed: it is the same table |
+| What you lose                      | nothing                      | the steps in between             |
 
 We lose only the history of a row: we know that you watched it and when, not that you first unticked it. "Ann finished
 Severance" still works, because the row has a status and a time.
@@ -102,16 +102,16 @@ The tables are in `apps/api/migrations/0001_lists.sql`: `users`, `lists`, `list_
 **Only the owner changes a list.** The owner comes from the sign-in and is part of every key, so there is no request with which
 one person can write in the list of another.
 
-| Route                                 | What it does                                                   |
-| ------------------------------------- | -------------------------------------------------------------- |
-| `POST /v1/sync`                       | Up to 50 changes from your phone. Each gets its own answer     |
-| `GET /v1/sync?since=`                 | What your other phones changed, 50 at a time                   |
-| `GET /v1/lists/friends`               | Friends' lists with how much is new, 50 friends at a time      |
-| `GET /v1/lists/:uid/:listId?after=`   | One list, or what changed in it. A public one needs no account |
-| `PUT /v1/lists/:uid/:listId/read`     | You have seen it up to here, or pin it                         |
-| `/v1/friends`, `/v1/friends/invites`  | Your friends, invites (one person, 7 days), stop being friends |
-| `PUT /v1/account`                     | Starts your account, before lists of another one move to it    |
-| `DELETE /v1/account`                  | Deletes everything we have of you                              |
+| Route                                | What it does                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `POST /v1/sync`                      | Up to 50 changes from your phone. Each gets its own answer                                       |
+| `GET /v1/sync?since=`                | What your other phones changed, 50 at a time                                                     |
+| `GET /v1/lists/friends`              | Friends' lists with how much is new, 50 friends at a time. Pinned ones are all on the first page |
+| `GET /v1/lists/:uid/:listId?after=`  | One list, or what changed in it. A public one needs no account                                   |
+| `PUT /v1/lists/:uid/:listId/read`    | You have seen it up to here, or pin it                                                           |
+| `/v1/friends`, `/v1/friends/invites` | Your friends, invites (one person, 7 days), stop being friends                                   |
+| `PUT /v1/account`                    | Starts your account, before lists of another one move to it                                      |
+| `DELETE /v1/account`                 | Deletes everything we have of you                                                                |
 
 ### When two phones disagree
 
@@ -122,6 +122,7 @@ one person can write in the list of another.
 - **Sending twice does nothing.**
 - **A phone belongs to one library.** After another person signs in, or the account was deleted, it stops and sends nothing.
   Cinq then asks: add these lists to your account, or start this phone again with the lists that are in your account.
+- **Lists that move to another account become private.** They were shared with the friends of the last one.
 - **Signing out keeps the lists on the phone,** and so does deleting the account. They only stop syncing.
 
 ### What you watched, on a phone without Trakt
@@ -136,7 +137,7 @@ lists and the calendar, but not in Tracked and not per episode.
 ## What the simulation showed
 
 `apps/mobile/test/sync` starts the real Worker in Cloudflare's own runtime with a local D1, and opens phones that run the
-app's own code. It covers 17 cases for one person with several phones, 9 for signing in and other accounts, 13 for friends and privacy, and a random test: three phones
+app's own code. It covers 17 cases for one person with several phones, 9 for signing in and other accounts, 13 for friends and privacy, 10 for the app's side of sharing, and a random test: three phones
 with wrong clocks do 120 things each run, lose their connection and lose answers. After that all phones, the server and a friend who
 only asked for what was new must have exactly the same. About 150 of those runs were done.
 
@@ -197,29 +198,30 @@ TanStack also has a package that stores a collection in Expo's SQLite. I would n
 - One tick changes three tables, and that has to be one transaction.
 - Its published version names Expo SQLite 55 and 57. Cinq is on 58.
 
-It is a good fit for friends' lists, which are a copy of what the server has and can be fetched again.
+It would fit friends' lists, which are a copy of what the server has. They are plain TanStack Query for now, in memory only: without
+a connection you don't see them after a restart.
 
 ## The screens
 
-Steps 1 and 2 are built, the rest isn't. The tabs are **Discover, Lists, Tracked, Calendar, Settings**. Five is the most that Material
+Steps 1, 2 and 3 are built. The tabs are **Discover, Lists, Tracked, Calendar, Settings**. Five is the most that Material
 advises, so friends go inside Lists.
 
-| Screen                     | What it is                                                                                                       | Step |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---- |
+| Screen                     | What it is                                                                                                        | Step |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---- |
 | **Tracked** (new tab)      | What you watched, grouped by show and movie, newest first. Empty: what it is for, and **Connect Trakt**           | 1    |
-| **Lists** (changes)        | Each list shows how far you are: "3 of 12 watched"                                                               | 1    |
-| **A list** (changes)       | What is left first, what you watched below it                                                                    | 1    |
-| **Trakt** (changes)        | An import fills Tracked, and no longer makes a "Watching" list                                                   | 1    |
-| **Introduction** (changes) | Starts with making a list. Trakt comes after it                                                                  | 1    |
+| **Lists** (changes)        | Each list shows how far you are: "3 of 12 watched"                                                                | 1    |
+| **A list** (changes)       | What is left first, what you watched below it                                                                     | 1    |
+| **Trakt** (changes)        | An import fills Tracked, and no longer makes a "Watching" list                                                    | 1    |
+| **Introduction** (changes) | Starts with making a list. Trakt comes after it                                                                   | 1    |
 | **Account** (changes)      | Sign in to have your lists on all your phones. Shows when they were last synced, and what couldn't be sent        | 2    |
 | **Other account** (new)    | The lists on this phone belong to someone else: add them to this account, start again with its lists, or sign out | 2    |
-| **Sharing** (new sheet)    | On a list: only me, friends, or anyone with the link. And "show what I have watched", off at first                | 3    |
-| **Lists, "Friends"** (new) | Friends' lists with how many changes, pinned ones first. No titles yet. Empty: invite a friend                   | 3    |
-| **A friend's list** (new)  | Read only. What is new is marked. Pin it, or add a title to a list of your own                                   | 3    |
-| **Invite** (new sheet)     | A code and a link for one person                                                                                 | 3    |
-| **Join** (new)             | "Ann wants to share lists with you", from the link or by typing the code                                         | 3    |
-| **Friends** (new)          | Who they are, and stop being friends                                                                             | 3    |
-| **Public list** (web)      | A page for a public link, for people without Cinq                                                                | 4    |
+| **Sharing** (new sheet)    | On a list: only me, or my friends. And "show what I've watched", off at first. Anyone with the link: step 4       | 3    |
+| **Lists, "Friends"** (new) | Friends' lists with how many changes, pinned ones first. No titles yet. Empty: invite a friend                    | 3    |
+| **A friend's list** (new)  | Read only. What is new is marked. Pin it, or add a title to a list of your own                                    | 3    |
+| **Invite** (new sheet)     | A code for one person, to send in any app. It asks for your name first. A link needs the website: see below       | 3    |
+| **Join** (new)             | "Ann wants to share lists with you", after typing the code. `/join?code=` is ready for a link                     | 3    |
+| **Friends** (new)          | Who they are, and stop being friends                                                                              | 3    |
+| **Public list** (web)      | A page for a public link, for people without Cinq                                                                 | 4    |
 
 ## The order
 
@@ -236,16 +238,21 @@ advises, so friends go inside Lists.
   - [ ] The website, the privacy policy and Play's data safety form say there is no Cinq account. Change them first. Play also asks
         for a web page where people can have their account deleted.
   - [ ] Deploy the Worker with D1, then set `EXPO_PUBLIC_ACCOUNTS` for the builds.
-- [ ] **3. Friends:** sharing, invites, the overview, pins.
+- [x] **3. Friends, built:** sharing a list, inviting with a code, joining, friends' lists with how much is new, pins, and who your
+      friends are (2 January 2027). Tried in the simulator with the local server and a made-up friend. Hidden together with accounts.
+- [ ] **3. Friends, live.** After step 2 is live:
+  - [ ] Two real people who share a list, and take it back.
+  - [ ] A link in the invite: a page on the website with the code and where to get Cinq, which opens `/join?code=` in the app.
+  - [ ] The privacy policy and Play's data safety form: friends see your name, and the lists you share.
 - [ ] **4. Public lists** on the web.
 
 ## To decide
 
-| Question                                         | My choice                                                                                         |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| Which tab does Cinq open on?                     | Lists, once you have one. Now it is always Discover                                               |
-| Who can see a list marked "friends"?             | All your friends. Choosing people per list can come later, with one more table                    |
-| Do friends see what you have watched?            | Only if you turn it on for that list. Off at first                                                |
-| Can friends add to your list?                    | No, as you said                                                                                   |
-| Is an account needed?                            | Only for lists on several phones, and for friends                                                 |
-| Name of the tab                                  | "Tracked", because it also works without Trakt                                                    |
+| Question                              | My choice                                                                      |
+| ------------------------------------- | ------------------------------------------------------------------------------ |
+| Which tab does Cinq open on?          | Lists, once you have one. Now it is always Discover                            |
+| Who can see a list marked "friends"?  | All your friends. Choosing people per list can come later, with one more table |
+| Do friends see what you have watched? | Only if you turn it on for that list. Off at first                             |
+| Can friends add to your list?         | No, as you said                                                                |
+| Is an account needed?                 | Only for lists on several phones, and for friends                              |
+| Name of the tab                       | "Tracked", because it also works without Trakt                                 |

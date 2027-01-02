@@ -12,6 +12,7 @@ import {
   mergeLibrary,
   renameWatchlist,
   restoreToList,
+  shareWatchlist,
   toggleInList,
 } from "./watchlist-rows";
 
@@ -56,6 +57,13 @@ export function renameWatchlistMutation(db: LibraryDb) {
   return mutationOptions({
     ...onDevice,
     mutationFn: (input: { id: string; name: string }) => renameWatchlist({ db, ...input }),
+  });
+}
+
+export function shareWatchlistMutation(db: LibraryDb) {
+  return mutationOptions({
+    ...onDevice,
+    mutationFn: (input: Omit<Parameters<typeof shareWatchlist>[0], "db">) => shareWatchlist({ db, ...input }),
   });
 }
 

@@ -94,16 +94,24 @@ export interface FriendList {
 }
 
 export interface FriendListsResponse {
+  /** The first page also has every list you pinned, so a later page can have one of those again. */
   lists: FriendList[];
   /** Pass as `after` for the next friends. Null: these were all. */
   next: string | null;
+}
+
+export interface SharedListItem extends ListItemRow {
+  /** Above `reader.seen`: added or changed since they last looked. */
+  seq: number;
 }
 
 /** One page of someone's list, as it looks to whoever asks. */
 export interface ReadListResponse {
   list: Pick<ListRow, "id" | "name" | "visibility" | "show_status"> & { owner: Friend };
   /** What was added or changed after `after`, oldest change first. */
-  items: ListItemRow[];
+  items: SharedListItem[];
+  /** What we remember for whoever asks. `seen` is 0 before the first time. */
+  reader: { seen: number; pinned: boolean };
   /** Keys of titles that were taken out. */
   removed: string[];
   cursor: number;

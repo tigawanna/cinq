@@ -26,6 +26,7 @@ export const composeIcons = {
   edit: require("../../../../assets/icons/edit.xml"),
   delete: require("../../../../assets/icons/delete.xml"),
   content_paste: require("../../../../assets/icons/content_paste.xml"),
+  group: require("../../../../assets/icons/group.xml"),
 } as const;
 
 /** Icons available to Compose `<Icon>` (need a vector drawable in /assets/icons). */
@@ -58,6 +59,7 @@ export const vectorIconNames = {
   edit: "edit",
   delete: "delete-outline",
   content_paste: "content-paste",
+  group: "group",
   settings: "settings",
   palette: "palette",
   dark_mode: "dark-mode",
@@ -89,6 +91,8 @@ export const vectorIconNames = {
   public: "public",
   calendar: "calendar-month",
   history: "history",
+  person_add: "person-add",
+  push_pin: "push-pin",
 } as const satisfies Record<ComposeIconName, string> & Record<string, string>;
 
 export type AppIconName = keyof typeof vectorIconNames;

@@ -40,16 +40,16 @@ each phase should ship on its own and not need the next one.
 
 ### Public / private · `future`
 
-- [x] `visibility` per list (`private`, `friends` or `public`); private by default. No screen uses it yet.
+- [x] `visibility` per list (`private`, `friends` or `public`); private by default.
 - [ ] Public lists are readable by anyone with the link (the server can do it, and is not deployed; step 4 of DATA-MODEL.md).
-- [ ] Visibility toggle and share action on the list detail screen.
+- [x] Visibility and sharing on the list detail screen: only me, or my friends.
 
 ### Shared lists with friends · `future`
 
-Friends read along, and only the owner changes a list. The server is built, the screens are not: see [DATA-MODEL.md](DATA-MODEL.md).
+Friends read along, and only the owner changes a list. Built, not live: see [DATA-MODEL.md](DATA-MODEL.md).
 
-- [ ] Invite a friend, who then sees the lists you share with friends.
-- [ ] Invite links and codes first; finding friends by handle comes later.
+- [x] Invite a friend with a code, who then sees the lists you share with friends.
+- [ ] Invite links. Finding friends by handle comes later.
 
 ### Community lists · `future`
 

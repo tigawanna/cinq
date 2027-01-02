@@ -9,7 +9,7 @@ import {
   signOut,
   updateProfile,
 } from "@react-native-firebase/auth";
-import { getCurrentUser, getFirebaseAuth } from "@/lib/react-native-firebase/auth";
+import { getCurrentUser, getFirebaseAuth, type FirebaseUser } from "@/lib/react-native-firebase/auth";
 import { t } from "@/locales/text";
 
 export class AuthUnavailableError extends Error {
@@ -30,6 +30,22 @@ export async function signInWithEmail(email: string, password: string) {
   return credential.user;
 }
 
+/** Our server reads the name from the token, and the old token still has the old one. */
+async function saveName(user: FirebaseUser, name: string) {
+  await updateProfile(user, { displayName: name.trim() });
+  await getIdToken(user, true);
+}
+
+/** Null when they never gave one. */
+export const getDisplayName = () => getCurrentUser()?.displayName?.trim() || null;
+
+/** What friends see. */
+export async function setDisplayName(name: string) {
+  const user = getCurrentUser();
+  if (!user) throw new AuthUnavailableError();
+  await saveName(user, name);
+}
+
 export async function signUpWithEmail(input: {
   email: string;
   password: string;
@@ -40,9 +56,7 @@ export async function signUpWithEmail(input: {
     input.email.trim(),
     input.password,
   );
-  if (input.displayName?.trim()) {
-    await updateProfile(credential.user, { displayName: input.displayName.trim() });
-  }
+  if (input.displayName?.trim()) await saveName(credential.user, input.displayName);
   return credential.user;
 }
 
